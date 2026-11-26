@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
 import type { Conversation } from '../api/client'
+import { snippetParts } from '../lib/search'
 import { shortDate } from '../lib/format'
 
 interface Props {
-  items: Conversation[]
+  items: (Conversation & { snippet?: string | null })[]
   selectedIndex: number
   openThreadId: string | null
   onSelect: (index: number) => void
@@ -75,7 +76,13 @@ export function ConversationList(props: Props) {
             </span>
           </div>
           <div className="conv-subject">{c.subject || '(no subject)'}</div>
-          <div className="conv-preview">{c.preview}</div>
+          <div className="conv-preview">
+            {c.snippet
+              ? snippetParts(c.snippet).map((part, i) =>
+                  part.hit ? <mark key={i}>{part.text}</mark> : <span key={i}>{part.text}</span>,
+                )
+              : c.preview}
+          </div>
         </li>
       ))}
       {hasMore && (

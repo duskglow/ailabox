@@ -31,3 +31,12 @@ All notable changes to this project are documented here. The format follows
   (Stalwart's FUTURERELEASE) so cancelling really stops it. Display name and
   signature for each sending address. Outgoing HTML is cleaned and gets a plain-text
   alternative; Bcc recipients are never exposed in headers.
+- Search: a query language (from:, to:, subject:, label:, in:, is:, has:, filename:,
+  dates, sizes, list:, phrases, OR, NOT, grouping) shown back as chips with warnings
+  for parts it can't read; full-text search over subjects, people, attachment names
+  and message text, ranked; optional search by meaning with an embedding model
+  (pgvector, combined by reciprocal rank fusion); highlighted snippets; background
+  indexing with progress; `neutron reindex`.
+- AI: pluggable providers (Ollama, OpenAI-compatible, Claude). With a language model,
+  "Describe it" turns plain language into a search, and Ask answers questions from
+  your mail with cited sources.

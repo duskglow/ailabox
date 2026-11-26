@@ -37,13 +37,19 @@ class _TextExtractor(HTMLParser):
         | {"blockquote", "pre", "hr"}
     )
 
+    HIDDEN = frozenset({"style", "script", "head", "title", "template", "noscript"})
+
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.out: list[str] = []
+        self.hidden = 0  # inside <style>, <script>, ...: not visible text
         self.href: str | None = None
         self.link_text: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in self.HIDDEN:
+            self.hidden += 1
+            return
         if tag in self.BLOCK:
             self.out.append("\n")
         if tag == "blockquote":
@@ -55,6 +61,9 @@ class _TextExtractor(HTMLParser):
             self.link_text = []
 
     def handle_endtag(self, tag: str) -> None:
+        if tag in self.HIDDEN:
+            self.hidden = max(0, self.hidden - 1)
+            return
         if tag == "blockquote":
             self.out.append(f"\n{_QUOTE_OUT}\n")
         if tag == "a" and self.href is not None:
@@ -64,8 +73,12 @@ class _TextExtractor(HTMLParser):
             self.href = None
         if tag in self.BLOCK and tag != "li":
             self.out.append("\n")
+        elif tag in ("td", "th"):
+            self.out.append(" ")  # keep table cells apart
 
     def handle_data(self, data: str) -> None:
+        if self.hidden:
+            return
         if self.href is not None:
             self.link_text.append(data)
         self.out.append(re.sub(r"\s+", " ", data))

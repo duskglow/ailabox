@@ -20,10 +20,12 @@ import uuid
 
 from sqlalchemy import select
 
+from neutron.ai.providers import embedder_from_settings
 from neutron.config import Settings
 from neutron.db import engine as db_engine
 from neutron.db.models import Account
 from neutron.jmap.client import JmapClient
+from neutron.search.indexer import Indexer
 from neutron.stalwart import client_for
 from neutron.sync.engine import AccountSync
 
@@ -38,9 +40,18 @@ class Worker:
         self.jmap: JmapClient = client_for(settings)
         self.wakeups: dict[str, asyncio.Event] = {}  # by JMAP account id
         self.tasks: dict[uuid.UUID, asyncio.Task[None]] = {}
+        self.index_tasks: dict[uuid.UUID, asyncio.Task[None]] = {}
+        self.index_wakeups: dict[uuid.UUID, asyncio.Event] = {}
+        self.indexer: Indexer | None = None
 
     async def run(self) -> None:
         db_engine.init_engine(self.settings)
+        self.indexer = Indexer(
+            self.jmap,
+            db_engine.session_factory(),
+            self.settings,
+            embedder_from_settings(self.settings.ai),
+        )
         push = asyncio.create_task(self._push_loop(), name="push")
         try:
             while True:
@@ -48,7 +59,7 @@ class Worker:
                 await asyncio.sleep(ACCOUNT_RESCAN_SECONDS)
         finally:
             push.cancel()
-            for t in self.tasks.values():
+            for t in [*self.tasks.values(), *self.index_tasks.values()]:
                 t.cancel()
             await self.jmap.aclose()
             await db_engine.dispose_engine()
@@ -71,6 +82,13 @@ class Worker:
                 self.tasks[account_id] = asyncio.create_task(
                     self._account_loop(account_id, jmap_id), name=f"sync-{account_id}"
                 )
+            itask = self.index_tasks.get(account_id)
+            if self.indexer is not None and (itask is None or itask.done()):
+                wake = self.index_wakeups.setdefault(account_id, asyncio.Event())
+                self.index_tasks[account_id] = asyncio.create_task(
+                    self.indexer.run_account(account_id, jmap_id, wake),
+                    name=f"index-{account_id}",
+                )
 
     async def _account_loop(self, account_id: uuid.UUID, jmap_id: str) -> None:
         syncer = AccountSync(self.jmap, db_engine.session_factory(), account_id, jmap_id)
@@ -82,6 +100,8 @@ class Worker:
             try:
                 if await syncer.sync():
                     log.info("Account %s: index updated", account_id)
+                    if account_id in self.index_wakeups:
+                        self.index_wakeups[account_id].set()
                 failures = 0
             except asyncio.CancelledError:
                 raise

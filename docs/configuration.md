@@ -189,7 +189,7 @@ Language model for natural-language search, Ask mode and routing suggestions. Wi
 - Default: `""`
 - Environment: `NEUTRON_AI__LLM_MODEL`
 
-Language model name at the provider.
+Language model name at the provider. Empty means the provider's default (claude-opus-5-5 for anthropic).
 
 
 ### `ai.ollama_url`
@@ -217,6 +217,38 @@ Base URL of an OpenAI-compatible API (vLLM, llama.cpp, LM Studio...).
 - Environment: `NEUTRON_AI__API_KEY`
 
 API key for a cloud or OpenAI-compatible provider.
+
+
+## `[search]`
+
+Search indexing.
+
+
+### `search.language`
+
+- Type: `str`
+- Default: `"english"`
+- Environment: `NEUTRON_SEARCH__LANGUAGE`
+
+PostgreSQL text-search configuration used for stemming subjects and bodies (e.g. english, german, french, simple). Changing it applies to newly indexed mail; run `neutron reindex` to redo existing mail.
+
+
+### `search.embed_batch_size`
+
+- Type: `int`
+- Default: `16`
+- Environment: `NEUTRON_SEARCH__EMBED_BATCH_SIZE`
+
+Texts sent to the embedding model per request while indexing.
+
+
+### `search.index_pause_seconds`
+
+- Type: `float`
+- Default: `0.5`
+- Environment: `NEUTRON_SEARCH__INDEX_PAUSE_SECONDS`
+
+Pause between indexing batches, so a large first index doesn't monopolise a small server.
 
 
 ## `[security]`

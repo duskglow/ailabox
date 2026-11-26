@@ -20,6 +20,8 @@ dependencies = [
   "tomli-w>=1.1",
   "nh3>=0.2.18",
   "python-multipart>=0.0.18",
+  "pgvector>=0.3.6",
+  "anthropic>=1.0",
 ]
 
 [project.optional-dependencies]

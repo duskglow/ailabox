@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     DateTime,
     ForeignKey,
@@ -19,7 +22,7 @@ from sqlalchemy import (
     Text,
     func,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 NAMING_CONVENTION = {
@@ -183,6 +186,13 @@ class Message(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
     )
+    # Search index, filled in the background by the indexer (see neutron/search/indexer.py).
+    search_tsv: Mapped[Any | None] = mapped_column(TSVECTOR)
+    attachment_names: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default="{}"
+    )
+    text_indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    embedded_model: Mapped[str | None] = mapped_column(String(200))
 
     __table_args__ = (
         Index("uq_message_account_id_jmap_id", "account_id", "jmap_id", unique=True),
@@ -190,6 +200,41 @@ class Message(Base):
         Index("ix_message_account_thread", "account_id", "thread_jmap_id"),
         Index("ix_message_mailbox_ids", "mailbox_ids", postgresql_using="gin"),
     )
+
+
+class MessageText(Base):
+    """Plain text of a message body, for search snippets and Ask mode."""
+
+    __tablename__ = "message_text"
+
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("message.id", ondelete="CASCADE"), primary_key=True
+    )
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class MessageChunk(Base):
+    """A slice of a message's text with its embedding, for semantic search.
+
+    ``embedding`` has no fixed dimension so the model can change; the vector index is
+    created per model by the indexer (an expression index on the cast column).
+    """
+
+    __tablename__ = "message_chunk"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False
+    )
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("message.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    chunk: Mapped[int] = mapped_column(nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    model: Mapped[str] = mapped_column(String(200), nullable=False)
+    embedding: Mapped[Any] = mapped_column(Vector(), nullable=False)
+
+    __table_args__ = (Index("ix_message_chunk_account_model", "account_id", "model"),)
 
 
 class SyncState(Base):

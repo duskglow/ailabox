@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   api,
   unwrap,
@@ -21,11 +21,14 @@ import {
   useMailboxes,
   type ActionRequest,
 } from '../lib/mail'
+import { useSearch, useSearchStatus, type SearchSort } from '../lib/search'
+import { AskPanel } from './AskPanel'
 import { CommandBar, type Command } from './CommandBar'
 import type { SentInfo } from './Composer'
 import { ConversationList } from './ConversationList'
 import { Logo } from './Logo'
 import { SecuritySettings } from './SecuritySettings'
+import { SearchBar } from './SearchBar'
 import { ThreadView } from './ThreadView'
 
 // The editor is large; load it the first time someone writes.
@@ -89,11 +92,25 @@ export function Shell({ user }: { user: User }) {
   // Start in the inbox once mailboxes are known.
   const mailboxId = chosenMailbox ?? system[0]?.id ?? null
 
-  const conversations = useConversations(mailboxId)
+  const [search, setSearch] = useState<{ q: string; sort: SearchSort } | null>(null)
+  const [askQuestion, setAskQuestion] = useState<string | null>(null)
+  const searchInput = useRef<HTMLInputElement>(null)
+  const searchStatus = useSearchStatus()
+  const mailboxList = useConversations(search ? null : mailboxId)
+  const searchList = useSearch(search?.q ?? null, search?.sort ?? 'relevance')
+  const conversations = search ? searchList : mailboxList
+  const listKey = useMemo(
+    () => (search ? ['search', search.q, search.sort] : ['conversations', mailboxId]),
+    [search, mailboxId],
+  )
   const items = useMemo(
-    () => conversations.data?.pages.flatMap((p) => p.items) ?? [],
+    () =>
+      (conversations.data?.pages.flatMap((p) => p.items) ?? []) as (Conversation & {
+        snippet?: string | null
+      })[],
     [conversations.data],
   )
+  const searchMeta = search ? searchList.data?.pages[0] : undefined
   const current = boxes.find((b) => b.id === mailboxId)
   const currentName = current ? (current.role ? ROLE_NAMES[current.role] ?? current.name : current.name) : ''
 
@@ -107,7 +124,7 @@ export function Shell({ user }: { user: User }) {
       if (REMOVES.has(req.action) && req.threadIds) {
         // Take it off the list now; the server confirms in the background.
         const remove = new Set(req.threadIds)
-        qc.setQueryData<InfiniteData<Page>>(['conversations', mailboxId], (data) =>
+        qc.setQueryData<InfiniteData<Page>>(listKey, (data) =>
           data && {
             ...data,
             pages: data.pages.map((p) => ({ ...p, items: p.items.filter((c) => !remove.has(c.thread_id)) })),
@@ -117,7 +134,7 @@ export function Shell({ user }: { user: User }) {
       }
       action.mutate(req)
     },
-    [action, qc, mailboxId, openThread],
+    [action, qc, listKey, openThread],
   )
 
   const open = useCallback(
@@ -125,14 +142,14 @@ export function Shell({ user }: { user: User }) {
       const c = items[index]
       if (!c) return
       setSelected(index)
-      if (current?.role === 'drafts') {
+      if (current?.role === 'drafts' && !search) {
         compose({ kind: 'draft', draftId: c.message_id })
         return
       }
       setOpenThread(c.thread_id)
       if (c.unread) action.mutate({ action: 'read', threadIds: [c.thread_id] })
     },
-    [items, action, current?.role, compose],
+    [items, action, current?.role, compose, search],
   )
 
   /** Reply to or forward the newest message of the open conversation. */
@@ -153,7 +170,16 @@ export function Shell({ user }: { user: User }) {
     [openThread, qc, compose],
   )
 
+  const startSearch = (q: string) => {
+    setSearch({ q, sort: search?.sort ?? 'relevance' })
+    setAskQuestion(null)
+    setSelected(0)
+    setOpenThread(null)
+  }
+
   const selectMailbox = (id: string) => {
+    setSearch(null)
+    setAskQuestion(null)
     setMailboxId(id)
     setSelected(0)
     setOpenThread(null)
@@ -209,7 +235,7 @@ export function Shell({ user }: { user: User }) {
           if (t.length) run({ action: 'read', threadIds: t })
           break
         case '/':
-          setPaletteOpen(true)
+          searchInput.current?.focus()
           break
         case 'c':
           compose({ kind: 'new' })
@@ -307,7 +333,65 @@ export function Shell({ user }: { user: User }) {
 
       <section className="list" aria-label={currentName}>
         <header className="pane-head">
-          <h2>{currentName}</h2>
+          <SearchBar
+            ref={searchInput}
+            initial=""
+            canInterpret={!!searchStatus.data?.language_model}
+            onSearch={startSearch}
+            onAsk={(question) => {
+              setAskQuestion(question)
+              setOpenThread(null)
+            }}
+            onClear={() => {
+              setSearch(null)
+              setAskQuestion(null)
+            }}
+          />
+          {search ? (
+            <div className="search-meta">
+              <div className="chips">
+                {searchMeta?.chips.map((c, i) => (
+                  <span key={i} className={c.negated ? 'chip negated' : 'chip'}>
+                    {c.negated ? 'not ' : ''}
+                    {c.field ? <strong>{c.field}: </strong> : null}
+                    {c.value}
+                  </span>
+                ))}
+                {searchMeta?.semantic && (
+                  <span className="badge ok" title="Also matched by meaning, not just words">
+                    + meaning
+                  </span>
+                )}
+              </div>
+              <div className="search-sort">
+                <button
+                  className={search.sort === 'relevance' ? 'link active' : 'link'}
+                  onClick={() => setSearch({ ...search, sort: 'relevance' })}
+                >
+                  Best match
+                </button>
+                <button
+                  className={search.sort === 'date' ? 'link active' : 'link'}
+                  onClick={() => setSearch({ ...search, sort: 'date' })}
+                >
+                  Newest
+                </button>
+              </div>
+              {searchMeta?.warnings.map((w) => (
+                <p key={w} className="error small">
+                  {w}
+                </p>
+              ))}
+            </div>
+          ) : (
+            <h2>{currentName}</h2>
+          )}
+          {searchStatus.data && searchStatus.data.text_indexed < searchStatus.data.total && (
+            <p className="muted small">
+              Indexing message text: {searchStatus.data.text_indexed.toLocaleString()} of{' '}
+              {searchStatus.data.total.toLocaleString()}. Search covers subjects until then.
+            </p>
+          )}
         </header>
         {mailboxes.data?.length === 0 ? (
           <div className="empty">
@@ -319,7 +403,7 @@ export function Shell({ user }: { user: User }) {
         ) : conversations.isError ? (
           <div className="empty error">{conversations.error.message}</div>
         ) : items.length === 0 ? (
-          <div className="empty muted">Nothing here.</div>
+          <div className="empty muted">{search ? 'No matches.' : 'Nothing here.'}</div>
         ) : (
           <ConversationList
             items={items}
@@ -330,13 +414,20 @@ export function Shell({ user }: { user: User }) {
             hasMore={!!conversations.hasNextPage}
             loadingMore={conversations.isFetchingNextPage}
             onLoadMore={() => void conversations.fetchNextPage()}
-            showRecipients={current?.role === 'sent' || current?.role === 'drafts'}
+            showRecipients={!search && (current?.role === 'sent' || current?.role === 'drafts')}
           />
         )}
       </section>
 
       <section className="reader" aria-label="Conversation">
-        {openThread ? (
+        {askQuestion && !openThread ? (
+          <AskPanel
+            key={askQuestion}
+            question={askQuestion}
+            onOpen={(thread) => setOpenThread(thread)}
+            onClose={() => setAskQuestion(null)}
+          />
+        ) : openThread ? (
           <ThreadView
             key={openThread}
             threadId={openThread}

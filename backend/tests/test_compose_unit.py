@@ -68,3 +68,11 @@ def test_html_to_text_quotes_and_links() -> None:
     assert "- one\n- two" in text
     assert "> Lunch?" in text and "> > older" in text
     assert text.rstrip().endswith("Bye")
+
+
+def test_html_to_text_skips_invisible_content() -> None:
+    text = html_to_text(
+        "<html><head><title>T</title><style>.a{color:red}</style></head>"
+        "<body><script>x()</script><p>Visible</p></body></html>"
+    )
+    assert text.strip() == "Visible"

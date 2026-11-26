@@ -34,6 +34,8 @@ nav:
       - Install: install.md
       - DNS and deliverability: dns.md
       - Migrate from Proton or IMAP: migration.md
+  - Use:
+      - Search: search.md
   - Operate:
       - Configuration reference: configuration.md
       - AI providers: ai.md

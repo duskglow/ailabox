@@ -573,6 +573,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Search with Neutron's query language. See the docs for the syntax.
+         */
+        get: operations["search_api_v1_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Status
+         * @description How much mail is indexed, and which AI features are available.
+         */
+        get: operations["search_status_api_v1_search_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search/interpret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Interpret
+         * @description Turn a plain-language description into a search query (not run).
+         */
+        post: operations["interpret_api_v1_search_interpret_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description Answer a question from your mail, citing the messages used.
+         */
+        post: operations["ask_api_v1_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -605,6 +685,50 @@ export interface components {
             name: string;
             /** Email */
             email: string;
+        };
+        /** AskIn */
+        AskIn: {
+            /** Question */
+            question: string;
+        };
+        /** AskOut */
+        AskOut: {
+            /** Answer */
+            answer: string;
+            /** Found */
+            found: boolean;
+            /** Sources */
+            sources: components["schemas"]["AskSource"][];
+            /** Considered */
+            considered: number;
+            /** Model */
+            model: string;
+            /**
+             * Sent To Cloud
+             * @description Whether message excerpts went to a cloud provider.
+             */
+            sent_to_cloud: boolean;
+        };
+        /** AskSource */
+        AskSource: {
+            /** Number */
+            number: number;
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Thread Id */
+            thread_id: string;
+            /** Subject */
+            subject: string;
+            /** Sender */
+            sender: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
         };
         /** AttachmentIn */
         AttachmentIn: {
@@ -649,6 +773,15 @@ export interface components {
              * Format: uuid
              */
             draft_id: string;
+        };
+        /** ChipOut */
+        ChipOut: {
+            /** Field */
+            field: string | null;
+            /** Value */
+            value: string;
+            /** Negated */
+            negated: boolean;
         };
         /** ComposeIn */
         ComposeIn: {
@@ -791,6 +924,18 @@ export interface components {
             name?: string | null;
             /** Html Signature */
             html_signature?: string | null;
+        };
+        /** InterpretIn */
+        InterpretIn: {
+            /** Text */
+            text: string;
+        };
+        /** InterpretOut */
+        InterpretOut: {
+            /** Query */
+            query: string;
+            /** Explanation */
+            explanation: string;
         };
         /** LinkIn */
         LinkIn: {
@@ -947,6 +1092,85 @@ export interface components {
              * @default
              */
             name: string;
+        };
+        /** SearchHit */
+        SearchHit: {
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Subject */
+            subject: string;
+            /** Preview */
+            preview: string;
+            /** Senders */
+            senders: string[];
+            /** From */
+            from: components["schemas"]["Address"][];
+            /**
+             * To
+             * @description Recipients of the latest message.
+             */
+            to: components["schemas"]["Address"][];
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Count */
+            count: number;
+            /** Unread */
+            unread: boolean;
+            /** Flagged */
+            flagged: boolean;
+            /** Has Attachment */
+            has_attachment: boolean;
+            /** Mailbox Ids */
+            mailbox_ids: string[];
+            /**
+             * Matched Message Id
+             * Format: uuid
+             */
+            matched_message_id: string;
+            /**
+             * Snippet
+             * @description Matching text, with matches between \u0002 and \u0003.
+             */
+            snippet: string | null;
+        };
+        /** SearchPage */
+        SearchPage: {
+            /** Items */
+            items: components["schemas"]["SearchHit"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Chips */
+            chips: components["schemas"]["ChipOut"][];
+            /** Warnings */
+            warnings: string[];
+            /**
+             * Semantic
+             * @description Whether semantic (meaning-based) matching was used.
+             */
+            semantic: boolean;
+        };
+        /** SearchStatus */
+        SearchStatus: {
+            /** Total */
+            total: number;
+            /** Text Indexed */
+            text_indexed: number;
+            /** Embedded */
+            embedded: number;
+            /** Embedding Model */
+            embedding_model: string | null;
+            /** Language Model */
+            language_model: string | null;
+            /** Language Model Is Cloud */
+            language_model_is_cloud: boolean;
         };
         /** SendIn */
         SendIn: {
@@ -2052,6 +2276,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CancelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_v1_search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                sort?: "relevance" | "date";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_status_api_v1_search_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchStatus"];
+                };
+            };
+        };
+    };
+    interpret_api_v1_search_interpret_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterpretIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterpretOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_v1_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskOut"];
                 };
             };
             /** @description Validation Error */

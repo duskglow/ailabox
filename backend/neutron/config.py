@@ -132,13 +132,42 @@ class AISettings(BaseModel):
             "With ``anthropic`` or another cloud provider, message content is sent to it."
         ),
     )
-    llm_model: str = Field("", description="Language model name at the provider.")
+    llm_model: str = Field(
+        "",
+        description=(
+            "Language model name at the provider. Empty means the provider's default "
+            "(claude-opus-5-5 for anthropic)."
+        ),
+    )
     ollama_url: str = Field("http://ollama:11434", description="Base URL of an Ollama server.")
     openai_compatible_url: str = Field(
         "", description="Base URL of an OpenAI-compatible API (vLLM, llama.cpp, LM Studio...)."
     )
     api_key: SecretStr = Field(
         SecretStr(""), description="API key for a cloud or OpenAI-compatible provider."
+    )
+
+
+class SearchSettings(BaseModel):
+    """Search indexing."""
+
+    language: str = Field(
+        "english",
+        description=(
+            "PostgreSQL text-search configuration used for stemming subjects and bodies "
+            "(e.g. english, german, french, simple). Changing it applies to newly indexed "
+            "mail; run `neutron reindex` to redo existing mail."
+        ),
+    )
+    embed_batch_size: int = Field(
+        16, description="Texts sent to the embedding model per request while indexing."
+    )
+    index_pause_seconds: float = Field(
+        0.5,
+        description=(
+            "Pause between indexing batches, so a large first index doesn't monopolise "
+            "a small server."
+        ),
     )
 
 
@@ -180,6 +209,7 @@ class Settings(BaseSettings):
     database: DatabaseSettings = Field(default_factory=DatabaseSettings)
     stalwart: StalwartSettings = Field(default_factory=StalwartSettings)
     ai: AISettings = Field(default_factory=AISettings)
+    search: SearchSettings = Field(default_factory=SearchSettings)
     security: SecuritySettings = Field(default_factory=SecuritySettings)
 
     @classmethod

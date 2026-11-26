@@ -1255,6 +1255,199 @@
           }
         }
       }
+    },
+    "/api/v1/search": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Search",
+        "description": "Search with Neutron's query language. See the docs for the syntax.",
+        "operationId": "search_api_v1_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 1000,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "relevance",
+                "date"
+              ],
+              "type": "string",
+              "default": "relevance",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search/status": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Search Status",
+        "description": "How much mail is indexed, and which AI features are available.",
+        "operationId": "search_status_api_v1_search_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search/interpret": {
+      "post": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Interpret",
+        "description": "Turn a plain-language description into a search query (not run).",
+        "operationId": "interpret_api_v1_search_interpret_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterpretIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterpretOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ask": {
+      "post": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Ask",
+        "description": "Answer a question from your mail, citing the messages used.",
+        "operationId": "ask_api_v1_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1346,6 +1539,103 @@
           "email"
         ],
         "title": "Address"
+      },
+      "AskIn": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Question"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "AskIn"
+      },
+      "AskOut": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "found": {
+            "type": "boolean",
+            "title": "Found"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/AskSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "considered": {
+            "type": "integer",
+            "title": "Considered"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "sent_to_cloud": {
+            "type": "boolean",
+            "title": "Sent To Cloud",
+            "description": "Whether message excerpts went to a cloud provider."
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer",
+          "found",
+          "sources",
+          "considered",
+          "model",
+          "sent_to_cloud"
+        ],
+        "title": "AskOut"
+      },
+      "AskSource": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "sender": {
+            "type": "string",
+            "title": "Sender"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "message_id",
+          "thread_id",
+          "subject",
+          "sender",
+          "received_at"
+        ],
+        "title": "AskSource"
       },
       "AttachmentIn": {
         "properties": {
@@ -1456,6 +1746,36 @@
           "draft_id"
         ],
         "title": "CancelOut"
+      },
+      "ChipOut": {
+        "properties": {
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "negated": {
+            "type": "boolean",
+            "title": "Negated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "value",
+          "negated"
+        ],
+        "title": "ChipOut"
       },
       "ComposeIn": {
         "properties": {
@@ -1845,6 +2165,39 @@
         },
         "type": "object",
         "title": "IdentityPatch"
+      },
+      "InterpretIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "InterpretIn"
+      },
+      "InterpretOut": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "explanation"
+        ],
+        "title": "InterpretOut"
       },
       "LinkIn": {
         "properties": {
@@ -2305,6 +2658,216 @@
           "email"
         ],
         "title": "RecipientIn"
+      },
+      "SearchHit": {
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id"
+          },
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "preview": {
+            "type": "string",
+            "title": "Preview"
+          },
+          "senders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Senders"
+          },
+          "from": {
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            },
+            "type": "array",
+            "title": "From"
+          },
+          "to": {
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            },
+            "type": "array",
+            "title": "To",
+            "description": "Recipients of the latest message."
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "unread": {
+            "type": "boolean",
+            "title": "Unread"
+          },
+          "flagged": {
+            "type": "boolean",
+            "title": "Flagged"
+          },
+          "has_attachment": {
+            "type": "boolean",
+            "title": "Has Attachment"
+          },
+          "mailbox_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Mailbox Ids"
+          },
+          "matched_message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Matched Message Id"
+          },
+          "snippet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snippet",
+            "description": "Matching text, with matches between \\u0002 and \\u0003."
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_id",
+          "message_id",
+          "subject",
+          "preview",
+          "senders",
+          "from",
+          "to",
+          "received_at",
+          "count",
+          "unread",
+          "flagged",
+          "has_attachment",
+          "mailbox_ids",
+          "matched_message_id",
+          "snippet"
+        ],
+        "title": "SearchHit"
+      },
+      "SearchPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "chips": {
+            "items": {
+              "$ref": "#/components/schemas/ChipOut"
+            },
+            "type": "array",
+            "title": "Chips"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "semantic": {
+            "type": "boolean",
+            "title": "Semantic",
+            "description": "Whether semantic (meaning-based) matching was used."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor",
+          "chips",
+          "warnings",
+          "semantic"
+        ],
+        "title": "SearchPage"
+      },
+      "SearchStatus": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "text_indexed": {
+            "type": "integer",
+            "title": "Text Indexed"
+          },
+          "embedded": {
+            "type": "integer",
+            "title": "Embedded"
+          },
+          "embedding_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedding Model"
+          },
+          "language_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language Model"
+          },
+          "language_model_is_cloud": {
+            "type": "boolean",
+            "title": "Language Model Is Cloud"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "text_indexed",
+          "embedded",
+          "embedding_model",
+          "language_model",
+          "language_model_is_cloud"
+        ],
+        "title": "SearchStatus"
       },
       "SendIn": {
         "properties": {

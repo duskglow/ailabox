@@ -91,6 +91,33 @@ async def _with_db(fn: Any) -> Any:
         await db_engine.dispose_engine()
 
 
+@app.command()
+def reindex(
+    embeddings_only: Annotated[
+        bool, typer.Option(help="Keep the text index; only redo embeddings.")
+    ] = False,
+) -> None:
+    """Rebuild the search index in the background (e.g. after changing search.language).
+
+    Marks every message for indexing again; the worker works through them newest first.
+    Search keeps working meanwhile, with partial results for mail not yet redone.
+    """
+    from sqlalchemy import update
+
+    from neutron.db.models import Message
+
+    async def run(db: Any) -> int:
+        values: dict[str, Any] = {"embedded_model": None}
+        if not embeddings_only:
+            values["text_indexed_at"] = None
+        result = await db.execute(update(Message).values(**values))
+        await db.commit()
+        return int(result.rowcount or 0)
+
+    count = asyncio.run(_with_db(run))
+    typer.echo(f"Marked {count} messages for reindexing. The worker will pick them up.")
+
+
 @app.command("setup-token")
 def setup_token() -> None:
     """Issue a new setup token for the web setup wizard (only while setup is pending)."""

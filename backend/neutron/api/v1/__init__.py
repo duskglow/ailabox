@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from neutron.api.v1 import auth, compose, mail, system, tokens
+from neutron.api.v1 import auth, compose, mail, search, system, tokens
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(system.router)
@@ -8,3 +8,4 @@ router.include_router(auth.router)
 router.include_router(tokens.router)
 router.include_router(mail.router)
 router.include_router(compose.router)
+router.include_router(search.router)

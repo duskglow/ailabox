@@ -15,6 +15,9 @@ export type ComposeBody = components['schemas']['SendIn']
 export type Recipient = components['schemas']['RecipientIn']
 export type OutgoingAttachment = components['schemas']['AttachmentIn']
 export type DraftDetail = components['schemas']['DraftDetail']
+export type SearchHit = components['schemas']['SearchHit']
+export type SearchChip = components['schemas']['ChipOut']
+export type AskAnswer = components['schemas']['AskOut']
 
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
