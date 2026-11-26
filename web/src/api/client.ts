@@ -18,6 +18,9 @@ export type DraftDetail = components['schemas']['DraftDetail']
 export type SearchHit = components['schemas']['SearchHit']
 export type SearchChip = components['schemas']['ChipOut']
 export type AskAnswer = components['schemas']['AskOut']
+export type SavedView = components['schemas']['ViewOut']
+export type Rule = components['schemas']['RuleOut']
+export type RuleAction = components['schemas']['RuleAction']
 
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 

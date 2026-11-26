@@ -14,10 +14,13 @@ interface Props {
   onLoadMore: () => void
   /** In Sent and Drafts, show who it's to rather than who it's from. */
   showRecipients?: boolean
+  checked: Set<string>
+  onCheck: (index: number, range: boolean) => void
 }
 
 export function ConversationList(props: Props) {
-  const { items, selectedIndex, openThreadId, hasMore, loadingMore, onLoadMore, showRecipients } = props
+  const { items, selectedIndex, openThreadId, hasMore, loadingMore, onLoadMore, showRecipients, checked } =
+    props
   const sentinel = useRef<HTMLLIElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
 
@@ -50,10 +53,23 @@ export function ConversationList(props: Props) {
             c.unread ? 'unread' : '',
             i === selectedIndex ? 'selected' : '',
             c.thread_id === openThreadId ? 'open' : '',
+            checked.has(c.thread_id) ? 'checked' : '',
+            checked.size > 0 ? 'selecting' : '',
           ].join(' ')}
           onClick={() => props.onOpen(i)}
           onMouseDown={() => props.onSelect(i)}
         >
+          <input
+            type="checkbox"
+            className="conv-check"
+            checked={checked.has(c.thread_id)}
+            aria-label={`Select ${c.subject || 'conversation'}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              props.onCheck(i, e.shiftKey)
+            }}
+            onChange={() => undefined}
+          />
           <div className="conv-top">
             <span className="conv-senders">
               {showRecipients

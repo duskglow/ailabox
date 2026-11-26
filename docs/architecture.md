@@ -43,7 +43,7 @@ Browser ─► Caddy (TLS) ─► web (static app)  │
    a per-user credential is planned.
 3. Compose and send: identities, attachments, inline images, drafts, undo send (done)
 4. Search: query language, full-text and semantic search, natural-language queries, Ask mode (done)
-5. Views and rules: saved views, bulk actions, rule engine, command bar actions
+5. Views and rules: saved views, bulk actions, rule engine, command bar actions (done)
 6. AI routing: suggestions, feedback, AI views
 7. Aliases, snooze, send later, undo send, domain admin
 8. Import and migration tools

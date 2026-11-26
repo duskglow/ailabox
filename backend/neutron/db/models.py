@@ -193,6 +193,10 @@ class Message(Base):
     )
     text_indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     embedded_model: Mapped[str | None] = mapped_column(String(200))
+    # Set for newly arrived inbox mail; cleared once rules have run on it.
+    rules_pending: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
     __table_args__ = (
         Index("uq_message_account_id_jmap_id", "account_id", "jmap_id", unique=True),
@@ -235,6 +239,63 @@ class MessageChunk(Base):
     embedding: Mapped[Any] = mapped_column(Vector(), nullable=False)
 
     __table_args__ = (Index("ix_message_chunk_account_model", "account_id", "model"),)
+
+
+class SavedView(TimestampMixin, Base):
+    """A named search shown in the sidebar."""
+
+    __tablename__ = "saved_view"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    query: Mapped[str] = mapped_column(Text, nullable=False)
+    sort: Mapped[str] = mapped_column(String(20), nullable=False, default="date")
+    icon: Mapped[str | None] = mapped_column(String(16))
+    position: Mapped[int] = mapped_column(nullable=False, default=0)
+
+
+class Rule(TimestampMixin, Base):
+    """When new mail matches ``query``, apply ``actions``."""
+
+    __tablename__ = "rule"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    query: Mapped[str] = mapped_column(Text, nullable=False)
+    # [{"type": "add_label", "mailbox_id": "..."}, {"type": "archive"}, ...]
+    actions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    stop: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    position: Mapped[int] = mapped_column(nullable=False, default=0)
+    match_count: Mapped[int] = mapped_column(nullable=False, default=0)
+    last_matched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RuleLog(Base):
+    """What a rule did to which message, for 'why did this happen?'."""
+
+    __tablename__ = "rule_log"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False
+    )
+    rule_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("rule.id", ondelete="SET NULL"), index=True
+    )
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("message.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    actions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
 
 
 class SyncState(Base):

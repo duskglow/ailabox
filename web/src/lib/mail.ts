@@ -53,6 +53,8 @@ export interface ActionRequest {
   threadIds?: string[]
   messageIds?: string[]
   mailboxId?: string
+  /** Act on every message matching this search ("select all"). */
+  query?: string
 }
 
 export function useMailAction() {
@@ -66,6 +68,7 @@ export function useMailAction() {
             thread_ids: req.threadIds ?? [],
             message_ids: req.messageIds ?? [],
             mailbox_id: req.mailboxId ?? null,
+            query: req.query ?? null,
           },
         }),
       ),
@@ -77,6 +80,8 @@ export function refreshMail(qc: ReturnType<typeof useQueryClient>) {
   void qc.invalidateQueries({ queryKey: ['conversations'] })
   void qc.invalidateQueries({ queryKey: ['mailboxes'] })
   void qc.invalidateQueries({ queryKey: ['thread'] })
+  void qc.invalidateQueries({ queryKey: ['views'] })
+  void qc.invalidateQueries({ queryKey: ['search'] })
 }
 
 /** Refreshes mail queries when the server says mail changed. */

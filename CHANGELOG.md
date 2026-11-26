@@ -40,3 +40,10 @@ All notable changes to this project are documented here. The format follows
 - AI: pluggable providers (Ollama, OpenAI-compatible, Claude). With a language model,
   "Describe it" turns plain language into a search, and Ask answers questions from
   your mail with cited sources.
+- Views and rules: saved searches in the sidebar with unread counts; selecting
+  conversations (checkboxes, x, shift-click ranges, select all matching) with bulk
+  archive, read, unread, star, label and trash, up to 10,000 messages per action;
+  rules that act on newly arrived inbox mail matching a search (add label, mark read,
+  star, skip the inbox, Spam or Trash; ordered, with stop), run once the text is
+  indexed, never on older or imported mail, with apply-now, match counts and a
+  per-message "filed by" note.

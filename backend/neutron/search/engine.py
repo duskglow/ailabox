@@ -80,6 +80,70 @@ async def _mailboxes(db: AsyncSession, account_id: uuid.UUID) -> list[Any]:
     return build_mailboxes([tuple(r) for r in rows])  # type: ignore[misc]
 
 
+@dataclass
+class Matches:
+    message_ids: list[uuid.UUID]
+    truncated: bool
+    warnings: list[str]
+
+
+async def matching_messages(
+    db: AsyncSession,
+    account_id: uuid.UUID,
+    q: str,
+    *,
+    language: str,
+    limit: int,
+    within: list[uuid.UUID] | None = None,
+    mailboxes: list[Any] | None = None,
+) -> Matches:
+    """Every message matching a query (no ranking), newest first, up to ``limit``.
+
+    ``within`` restricts matching to those message ids (used by rules).
+    """
+    mailboxes = mailboxes if mailboxes is not None else await _mailboxes(db, account_id)
+    compiled = Compiler(mailboxes, language).compile(parse(q))
+    extra = " AND m.id = ANY(:within)" if within is not None else ""
+    rows = (
+        await db.execute(
+            text(
+                f"""
+                SELECT m.id FROM message m
+                WHERE m.account_id = :a AND ({compiled.where}){extra}
+                ORDER BY m.received_at DESC
+                LIMIT :lim
+                """  # noqa: S608 - the condition comes from the query compiler
+            ),
+            {**compiled.params, "a": account_id, "within": within, "lim": limit + 1},
+        )
+    ).scalars()
+    ids = list(rows)
+    return Matches(ids[:limit], len(ids) > limit, compiled.warnings)
+
+
+async def count_matches(
+    db: AsyncSession, account_id: uuid.UUID, q: str, *, language: str
+) -> tuple[int, int, int]:
+    """(messages, conversations, unread conversations) matching a query."""
+    mailboxes = await _mailboxes(db, account_id)
+    compiled = Compiler(mailboxes, language).compile(parse(q))
+    row = (
+        await db.execute(
+            text(
+                f"""
+                SELECT count(*) AS messages,
+                       count(DISTINCT thread_jmap_id) AS conversations,
+                       count(DISTINCT thread_jmap_id) FILTER (WHERE NOT is_seen) AS unread
+                FROM message m
+                WHERE m.account_id = :a AND ({compiled.where})
+                """  # noqa: S608 - the condition comes from the query compiler
+            ),
+            {**compiled.params, "a": account_id},
+        )
+    ).one()
+    return int(row.messages), int(row.conversations), int(row.unread)
+
+
 async def search(
     db: AsyncSession,
     account_id: uuid.UUID,

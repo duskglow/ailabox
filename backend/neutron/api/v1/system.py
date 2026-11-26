@@ -80,11 +80,11 @@ async def setup_admin(
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Setup token is incorrect.")
     if not USERNAME_RE.match(body.username):
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="User name may contain letters, digits and . _ @ + - only.",
         )
     if problem := validate_password_strength(body.password):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=problem)
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=problem)
     user = await create_admin(db, body.username, body.password)
     await create_session(db, user, request, response, settings)
     await db.commit()

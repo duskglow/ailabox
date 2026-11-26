@@ -17,6 +17,7 @@ from neutron.mail.html import sanitize, text_to_html
 from neutron.sync.engine import EMAIL_PROPERTIES, AccountSync, email_row
 
 MAX_BODY_BYTES = 4 * 1024 * 1024
+ACTION_CHUNK = 250  # messages per JMAP request
 
 Action = Literal[
     "read", "unread", "flag", "unflag", "archive", "inbox", "trash", "spam", "not_spam",
@@ -250,8 +251,15 @@ async def apply_action(
             p["keywords/$notjunk"] = True
         patches[m.jmap_id] = p
 
-    result = await jmap.call("Email/set", {"accountId": jmap_account_id, "update": patches})
-    failed = result.get("notUpdated") or {}
+    # Servers cap objects per request; send large selections in chunks.
+    failed: dict[str, Any] = {}
+    items = list(patches.items())
+    for i in range(0, len(items), ACTION_CHUNK):
+        result = await jmap.call(
+            "Email/set",
+            {"accountId": jmap_account_id, "update": dict(items[i : i + ACTION_CHUNK])},
+        )
+        failed.update(result.get("notUpdated") or {})
     if failed and len(failed) == len(patches):
         first = next(iter(failed.values()))
         raise MailError(
@@ -259,21 +267,23 @@ async def apply_action(
         )
 
     # Refresh the changed rows now, rather than waiting for the worker.
-    got = await jmap.call(
-        "Email/get",
-        {
-            "accountId": jmap_account_id,
-            "ids": [m.jmap_id for m in messages],
-            "properties": EMAIL_PROPERTIES,
-        },
-    )
-    rows = [email_row(e, account_id) for e in got.get("list", [])]
-    if rows:
-        syncer = AccountSync(jmap, sessionmaker, account_id, jmap_account_id)
-        await syncer._upsert_emails(db, rows)
-        await db.commit()
-        await syncer.sync_mailboxes()  # unread counts changed too
-        await syncer._notify(["Email", "Mailbox"])  # refresh other open windows
+    syncer = AccountSync(jmap, sessionmaker, account_id, jmap_account_id)
+    ids = [m.jmap_id for m in messages]
+    for i in range(0, len(ids), ACTION_CHUNK):
+        got = await jmap.call(
+            "Email/get",
+            {
+                "accountId": jmap_account_id,
+                "ids": ids[i : i + ACTION_CHUNK],
+                "properties": EMAIL_PROPERTIES,
+            },
+        )
+        rows = [email_row(e, account_id) for e in got.get("list", [])]
+        if rows:
+            await syncer._upsert_emails(db, rows)
+    await db.commit()
+    await syncer.sync_mailboxes()  # unread counts changed too
+    await syncer._notify(["Email", "Mailbox"])  # refresh other open windows
     return len(patches) - len(failed)
 
 

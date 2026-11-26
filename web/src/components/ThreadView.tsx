@@ -1,5 +1,6 @@
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import type { Mailbox, MessageDetail, MessageSummary } from '../api/client'
+import { api, unwrap, type Mailbox, type MessageDetail, type MessageSummary } from '../api/client'
 import { addressList, displayName, fileSize, fullDate, shortDate } from '../lib/format'
 import { useMessage, useThread, type ActionRequest } from '../lib/mail'
 
@@ -143,6 +144,12 @@ function MessageCard(props: {
 function MessageBody({ summary: m, onCompose }: { summary: MessageSummary; onCompose: Props['onCompose'] }) {
   const [images, setImages] = useState(false)
   const detail = useMessage(m.id, images)
+  const rules = useQuery({
+    queryKey: ['rulelog', m.id],
+    staleTime: 60_000,
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/messages/{message_id}/rules', { params: { path: { message_id: m.id } } })),
+  })
 
   return (
     <div className="message-body">
@@ -186,6 +193,11 @@ function MessageBody({ summary: m, onCompose }: { summary: MessageSummary; onCom
             </ul>
           )}
           {detail.data.list_unsubscribe && <Unsubscribe header={detail.data.list_unsubscribe} />}
+          {rules.data && rules.data.length > 0 && (
+            <p className="small muted rule-note">
+              Filed by {rules.data.map((r) => (r.rule_name ? `the rule "${r.rule_name}"` : 'a deleted rule')).join(', ')}.
+            </p>
+          )}
           <div className="reply-bar">
             <button onClick={() => onCompose('reply', m, detail.data)} title="Reply (r)">
               ↩ Reply

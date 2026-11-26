@@ -1258,3 +1258,183 @@ mark {
 .ask-sources li {
   margin-bottom: 0.3rem;
 }
+
+/* Selection */
+
+.conversation {
+  position: relative;
+}
+
+.conv-check {
+  position: absolute;
+  left: 0.35rem;
+  top: 0.8rem;
+  width: auto;
+  margin: 0;
+  opacity: 0;
+}
+
+.conversation:hover .conv-check,
+.conversation.selecting .conv-check,
+.conv-check:focus-visible {
+  opacity: 1;
+}
+
+.conversation.checked {
+  background: var(--accent-soft);
+}
+
+.selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.25rem;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-left: auto;
+}
+
+.selection-actions button,
+.selection-actions select {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.selection-actions select {
+  font: inherit;
+  font-size: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.search-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.2rem 0;
+}
+
+.search-tools input {
+  width: 12rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.rail-foot {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Rules */
+
+.dialog.wide {
+  width: min(760px, 100%);
+}
+
+.rule-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.rule {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.rule.disabled {
+  opacity: 0.6;
+}
+
+.rule-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.rule-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rule-toggle input {
+  width: auto;
+}
+
+.rule-query {
+  overflow-wrap: anywhere;
+}
+
+.rule-buttons {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.2rem;
+  flex-shrink: 0;
+}
+
+.rule-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-top: 0.5rem;
+}
+
+.rule-actions {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.9rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.rule-actions legend {
+  font-weight: 600;
+  padding: 0 0.3rem;
+}
+
+.rule-actions label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.rule-actions label > span {
+  min-width: 5.5rem;
+}
+
+.rule-actions input[type='checkbox'] {
+  width: auto;
+}
+
+.rule-actions select {
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.3rem 0.5rem;
+}
+
+.rule-note {
+  margin: 0.75rem 0 0;
+}

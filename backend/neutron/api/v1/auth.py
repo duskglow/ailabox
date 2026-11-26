@@ -143,7 +143,7 @@ async def change_password(
         throttle.failure(user.username, ip)
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Current password is incorrect.")
     if problem := validate_password_strength(body.new_password):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=problem)
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=problem)
     user.password_hash = hash_password(body.new_password)
     await db.execute(
         delete(Session).where(Session.user_id == user.id, Session.id != principal.session_id)
@@ -177,7 +177,7 @@ async def totp_enable(body: TotpCodeIn, principal: SessionPrincipal, db: DB) -> 
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Start two-factor setup first.")
     counter = verify_totp(user.totp_secret, body.code, None)
     if counter is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Incorrect code.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Incorrect code.")
     user.totp_enabled = True
     user.totp_last_counter = counter
     await db.commit()

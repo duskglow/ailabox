@@ -36,6 +36,7 @@ nav:
       - Migrate from Proton or IMAP: migration.md
   - Use:
       - Search: search.md
+      - Views and rules: rules.md
   - Operate:
       - Configuration reference: configuration.md
       - AI providers: ai.md

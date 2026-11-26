@@ -29,9 +29,12 @@ from neutron.mail.service import (
     link_check,
     message_blob_ids,
 )
+from neutron.search.engine import matching_messages
 from neutron.stalwart import find_account, shared_client
 
 router = APIRouter(tags=["mail"])
+
+MAX_BULK = 10_000
 
 ReadPrincipal = Annotated[Principal, Depends(require_scope("mail:read"))]
 WritePrincipal = Annotated[Principal, Depends(require_scope("mail:write"))]
@@ -166,10 +169,19 @@ class ActionIn(BaseModel):
     mailbox_id: uuid.UUID | None = Field(
         default=None, description="The label for add_label, remove_label and move."
     )
+    query: str | None = Field(
+        default=None,
+        max_length=1000,
+        description=(
+            "Act on every message matching this search (newest 10,000), in addition to "
+            "any ids given. Use it for 'select all'."
+        ),
+    )
 
 
 class ActionOut(BaseModel):
     updated: int
+    capped: bool = False
 
 
 # --- helpers ---------------------------------------------------------------------------
@@ -357,7 +369,7 @@ async def list_conversations(
             at, mid = cursor.split("|", 1)
             cur_at, cur_id = datetime.fromisoformat(at), uuid.UUID(mid)
         except ValueError as e:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Bad cursor.") from e
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Bad cursor.") from e
     rows = (
         await db.execute(
             _CONVERSATIONS_SQL,
@@ -533,14 +545,21 @@ async def proxy_image(principal: ReadPrincipal, u: str, s: str) -> Response:
 
 @router.post("/messages/actions", response_model=ActionOut)
 async def message_action(
-    body: ActionIn, principal: WritePrincipal, db: DB, jmap: Jmap
+    body: ActionIn, principal: WritePrincipal, db: DB, jmap: Jmap, settings: AppSettings
 ) -> ActionOut:
     """Mark, flag, archive, trash, label or move messages or whole conversations."""
     account = await linked_account(principal, db)
     assert account.jmap_account_id
-    if not body.message_ids and not body.thread_ids:
+    if not body.message_ids and not body.thread_ids and not body.query:
         return ActionOut(updated=0)
+    capped = False
     conditions = []
+    if body.query:
+        matches = await matching_messages(
+            db, account.id, body.query, language=settings.search.language, limit=MAX_BULK
+        )
+        capped = matches.truncated
+        conditions.append(Message.id.in_(matches.message_ids))
     if body.message_ids:
         conditions.append(Message.id.in_(body.message_ids))
     if body.thread_ids:
@@ -574,7 +593,7 @@ async def message_action(
         raise _mail_error(e) from e
     except JmapError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=f"Stalwart error: {e}") from e
-    return ActionOut(updated=updated)
+    return ActionOut(updated=updated, capped=capped)
 
 
 # --- live updates ----------------------------------------------------------------------

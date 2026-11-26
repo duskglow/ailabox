@@ -159,7 +159,7 @@ async def search(
         try:
             offset = max(0, int(cursor))
         except ValueError as e:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Bad cursor.") from e
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Bad cursor.") from e
     result = await engine.search(
         db,
         account.id,
@@ -216,6 +216,26 @@ async def search(
         warnings=result.warnings,
         semantic=result.semantic,
     )
+
+
+class CountOut(BaseModel):
+    messages: int
+    conversations: int
+    unread_conversations: int
+
+
+@router.get("/search/count", response_model=CountOut)
+async def search_count(
+    account: Linked,
+    db: DB,
+    settings: AppSettings,
+    q: Annotated[str, Query(max_length=1000)] = "",
+) -> CountOut:
+    """How much mail matches a query (for rule previews and 'select all')."""
+    messages, conversations, unread = await engine.count_matches(
+        db, account.id, q, language=settings.search.language
+    )
+    return CountOut(messages=messages, conversations=conversations, unread_conversations=unread)
 
 
 @router.get("/search/status", response_model=SearchStatus)

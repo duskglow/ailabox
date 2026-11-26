@@ -360,6 +360,23 @@ class AccountSync:
             async with self.sessionmaker() as db:
                 if rows:
                     await self._upsert_emails(db, rows)
+                created = result.get("created", [])
+                if created:
+                    # Newly arrived inbox mail is queued for rules. Only recent mail:
+                    # an import of old messages also shows up as "created".
+                    await db.execute(
+                        text(
+                            """
+                            UPDATE message SET rules_pending = true
+                            WHERE account_id = :a AND jmap_id = ANY(:ids) AND NOT is_draft
+                              AND received_at > now() - interval '1 day'
+                              AND mailbox_ids && CAST(ARRAY(
+                                    SELECT jmap_id FROM mailbox
+                                    WHERE account_id = :a AND role = 'inbox') AS varchar[])
+                            """
+                        ),
+                        {"a": self.account_id, "ids": created},
+                    )
                 if destroyed:
                     await db.execute(
                         delete(Message).where(

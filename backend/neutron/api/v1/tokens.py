@@ -66,14 +66,14 @@ async def create_token(body: TokenIn, principal: SessionPrincipal, db: DB) -> To
     unknown = set(body.scopes) - KNOWN_SCOPES
     if unknown:
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f"Unknown scopes: {sorted(unknown)}"
+            status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"Unknown scopes: {sorted(unknown)}"
         )
     if "admin" in body.scopes and not principal.user.is_admin:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, detail="Only administrators can grant admin."
         )
     if body.expires_at is not None and body.expires_at <= utcnow():
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Expiry is in the past.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Expiry is in the past.")
     token, prefix, token_hash = new_api_token()
     row = ApiToken(
         account_id=principal.account_id,

@@ -218,13 +218,13 @@ async def test_sync_read_and_act(
         json={"action": "archive", "thread_ids": [lunch["thread_id"]]},
         headers=_csrf(c),
     )
-    assert r.json() == {"updated": 2}
+    assert r.json()["updated"] == 2
     r = await c.post(
         "/api/v1/messages/actions",
         json={"action": "read", "message_ids": [digest["message_id"]]},
         headers=_csrf(c),
     )
-    assert r.json() == {"updated": 1}
+    assert r.json()["updated"] == 1
 
     page = (await c.get("/api/v1/conversations", params={"mailbox_id": inbox["id"]})).json()
     assert [i["subject"] for i in page["items"]] == ["Weekly digest", "Your receipt"]

@@ -184,7 +184,9 @@ async def _outgoing(
         None,
     )
     if identity is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown sender identity.")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Unknown sender identity."
+        )
     in_reply_to: list[str] = []
     references: list[str] = []
     if body.reply_to_message_id:
@@ -470,7 +472,7 @@ async def send(body: SendIn, principal: WritePrincipal, db: DB, jmap: Jmap) -> S
     recipients = list(dict.fromkeys(r.email.lower() for r in (*body.to, *body.cc, *body.bcc)))
     if not recipients:
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Add at least one recipient."
+            status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Add at least one recipient."
         )
     msg, identity = await _outgoing(db, jmap, account, body)
     drafts = await _role(db, account, "drafts")

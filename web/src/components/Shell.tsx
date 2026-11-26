@@ -6,6 +6,7 @@ import {
   type Conversation,
   type Mailbox,
   type MessageDetail,
+  type SavedView,
   type MessageSummary,
   type User,
 } from '../api/client'
@@ -22,12 +23,21 @@ import {
   type ActionRequest,
 } from '../lib/mail'
 import { useSearch, useSearchStatus, type SearchSort } from '../lib/search'
+import {
+  mailboxQuery,
+  useDeleteView,
+  useMatchCount,
+  useSaveView,
+  useUpdateView,
+  useViews,
+} from '../lib/views'
 import { AskPanel } from './AskPanel'
 import { CommandBar, type Command } from './CommandBar'
 import type { SentInfo } from './Composer'
 import { ConversationList } from './ConversationList'
 import { Logo } from './Logo'
 import { SecuritySettings } from './SecuritySettings'
+import { RulesDialog } from './RulesDialog'
 import { SearchBar } from './SearchBar'
 import { ThreadView } from './ThreadView'
 
@@ -93,6 +103,18 @@ export function Shell({ user }: { user: User }) {
   const mailboxId = chosenMailbox ?? system[0]?.id ?? null
 
   const [search, setSearch] = useState<{ q: string; sort: SearchSort } | null>(null)
+  const [activeViewId, setActiveViewId] = useState<string | null>(null)
+  const [searchKey, setSearchKey] = useState(0) // remounts the search box with new text
+  const [checked, setChecked] = useState<Set<string>>(new Set())
+  const [anchor, setAnchor] = useState<number | null>(null)
+  const [allMatching, setAllMatching] = useState(false)
+  const [rulesOpen, setRulesOpen] = useState<{ query?: string } | null>(null)
+  const [savingView, setSavingView] = useState(false)
+  const [viewName, setViewName] = useState('')
+  const views = useViews()
+  const saveView = useSaveView()
+  const updateView = useUpdateView()
+  const deleteView = useDeleteView()
   const [askQuestion, setAskQuestion] = useState<string | null>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const searchStatus = useSearchStatus()
@@ -113,6 +135,32 @@ export function Shell({ user }: { user: User }) {
   const searchMeta = search ? searchList.data?.pages[0] : undefined
   const current = boxes.find((b) => b.id === mailboxId)
   const currentName = current ? (current.role ? ROLE_NAMES[current.role] ?? current.name : current.name) : ''
+  const activeView = views.data?.find((v) => v.id === activeViewId) ?? null
+  // The search that means "everything in this list", for select-all and bulk actions.
+  const listQuery = search ? search.q : current ? mailboxQuery(current, boxes) : ''
+  const listCount = useMatchCount(checked.size > 0 ? listQuery : '')
+
+  const clearSelection = useCallback(() => {
+    setChecked(new Set())
+    setAllMatching(false)
+    setAnchor(null)
+  }, [])
+
+  const check = (index: number, range: boolean) => {
+    const next = new Set(checked)
+    if (range && anchor !== null) {
+      const [lo, hi] = anchor < index ? [anchor, index] : [index, anchor]
+      for (let i = lo; i <= hi; i++) if (items[i]) next.add(items[i].thread_id)
+    } else {
+      const id = items[index]?.thread_id
+      if (!id) return
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      setAnchor(index)
+    }
+    setAllMatching(false)
+    setChecked(next)
+  }
 
   const logout = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/v1/auth/logout')),
@@ -136,6 +184,13 @@ export function Shell({ user }: { user: User }) {
     },
     [action, qc, listKey, openThread],
   )
+
+  /** Apply an action to the checked conversations, or to everything matching. */
+  const runOnSelection = (req: Omit<ActionRequest, 'threadIds' | 'query'>) => {
+    if (allMatching) action.mutate({ ...req, query: listQuery })
+    else run({ ...req, threadIds: [...checked] })
+    clearSelection()
+  }
 
   const open = useCallback(
     (index: number) => {
@@ -170,14 +225,29 @@ export function Shell({ user }: { user: User }) {
     [openThread, qc, compose],
   )
 
-  const startSearch = (q: string) => {
+  const startSearch = (q: string, viewId: string | null = null) => {
+    clearSelection()
+    if (viewId !== activeViewId) setActiveViewId(viewId)
     setSearch({ q, sort: search?.sort ?? 'relevance' })
     setAskQuestion(null)
     setSelected(0)
     setOpenThread(null)
   }
 
+  const openView = (v: SavedView) => {
+    clearSelection()
+    setActiveViewId(v.id)
+    setSearch({ q: v.query, sort: v.sort === 'relevance' ? 'relevance' : 'date' })
+    setSearchKey((k) => k + 1)
+    setAskQuestion(null)
+    setSelected(0)
+    setOpenThread(null)
+  }
+
   const selectMailbox = (id: string) => {
+    clearSelection()
+    setActiveViewId(null)
+    setSearchKey((k) => k + 1)
     setSearch(null)
     setAskQuestion(null)
     setMailboxId(id)
@@ -212,8 +282,14 @@ export function Shell({ user }: { user: User }) {
           open(selected)
           break
         case 'Escape':
+          if (checked.size) clearSelection()
+          else setOpenThread(null)
+          break
         case 'u':
           setOpenThread(null)
+          break
+        case 'x':
+          check(selected, false)
           break
         case 'e':
           if (t.length) run({ action: 'archive', threadIds: t })
@@ -256,7 +332,7 @@ export function Shell({ user }: { user: User }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [items.length, open, paletteOpen, run, selected, settingsOpen, target, targetConv, compose, composeFromThread, composer])
+  })
 
   const commands: Command[] = [
     { id: 'compose', label: 'New message', group: 'Mail', run: () => compose({ kind: 'new' }) },
@@ -280,7 +356,24 @@ export function Shell({ user }: { user: User }) {
           })),
         ]
       : []),
-    { id: 'settings', label: 'Security settings', group: 'Account', run: () => setSettingsOpen(true) },
+    ...(views.data ?? []).map((v) => ({
+      id: `saved:${v.id}`,
+      label: `Go to ${v.name}`,
+      group: 'Views',
+      run: () => openView(v),
+    })),
+    { id: 'rules', label: 'Rules', group: 'Mail', run: () => setRulesOpen({}) },
+    ...(search
+      ? [
+          {
+            id: 'rule-from-search',
+            label: 'Make a rule from this search',
+            group: 'Mail',
+            run: () => setRulesOpen({ query: search.q }),
+          },
+        ]
+      : []),
+    { id: 'settings', label: 'Settings', group: 'Account', run: () => setSettingsOpen(true) },
     { id: 'logout', label: 'Sign out', group: 'Account', run: () => logout.mutate() },
   ]
 
@@ -317,6 +410,29 @@ export function Shell({ user }: { user: User }) {
         </button>
         <div className="views-scroll">
           <ul className="views">{system.map(renderBox)}</ul>
+          {(views.data?.length ?? 0) > 0 && (
+            <>
+              <h3 className="rail-section">Views</h3>
+              <ul className="views">
+                {views.data!.map((v) => (
+                  <li key={v.id}>
+                    <button
+                      className={v.id === activeViewId ? 'view active' : 'view'}
+                      aria-current={v.id === activeViewId ? 'page' : undefined}
+                      onClick={() => openView(v)}
+                      title={v.query}
+                    >
+                      <span className="view-icon" aria-hidden="true">
+                        {v.icon || '◇'}
+                      </span>
+                      <span className="view-name">{v.name}</span>
+                      {v.unread > 0 && <span className="view-count">{v.unread}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {labels.length > 0 && (
             <>
               <h3 className="rail-section">Labels</h3>
@@ -325,6 +441,9 @@ export function Shell({ user }: { user: User }) {
           )}
         </div>
         <div className="rail-foot">
+          <button className="link" onClick={() => setRulesOpen({})}>
+            Rules
+          </button>
           <button className="link" onClick={() => setSettingsOpen(true)}>
             {user.username}
           </button>
@@ -334,21 +453,25 @@ export function Shell({ user }: { user: User }) {
       <section className="list" aria-label={currentName}>
         <header className="pane-head">
           <SearchBar
+            key={searchKey}
             ref={searchInput}
-            initial=""
+            initial={search?.q ?? ''}
             canInterpret={!!searchStatus.data?.language_model}
-            onSearch={startSearch}
+            onSearch={(q) => startSearch(q, activeViewId)}
             onAsk={(question) => {
               setAskQuestion(question)
               setOpenThread(null)
             }}
             onClear={() => {
+              clearSelection()
+              setActiveViewId(null)
               setSearch(null)
               setAskQuestion(null)
             }}
           />
           {search ? (
             <div className="search-meta">
+              {activeView && <h2>{activeView.name}</h2>}
               <div className="chips">
                 {searchMeta?.chips.map((c, i) => (
                   <span key={i} className={c.negated ? 'chip negated' : 'chip'}>
@@ -377,6 +500,77 @@ export function Shell({ user }: { user: User }) {
                   Newest
                 </button>
               </div>
+              <div className="search-tools">
+                {activeView ? (
+                  <>
+                    {activeView.query !== search.q && (
+                      <button
+                        className="link small"
+                        onClick={() =>
+                          updateView.mutate({ id: activeView.id, query: search.q, sort: search.sort })
+                        }
+                      >
+                        Update view
+                      </button>
+                    )}
+                    <button
+                      className="link small"
+                      onClick={() => {
+                        const name = window.prompt('Rename view', activeView.name)
+                        if (name?.trim()) updateView.mutate({ id: activeView.id, name: name.trim() })
+                      }}
+                    >
+                      Rename
+                    </button>
+                    <button
+                      className="link small danger"
+                      onClick={() => {
+                        if (window.confirm(`Delete the view "${activeView.name}"? No mail is deleted.`)) {
+                          deleteView.mutate(activeView.id)
+                          setActiveViewId(null)
+                        }
+                      }}
+                    >
+                      Delete view
+                    </button>
+                  </>
+                ) : savingView ? (
+                  <form
+                    className="inline-fields"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      saveView.mutate(
+                        { name: viewName.trim() || search.q, query: search.q, sort: search.sort },
+                        {
+                          onSuccess: (v) => {
+                            setActiveViewId(v.id)
+                            setSavingView(false)
+                            setViewName('')
+                          },
+                        },
+                      )
+                    }}
+                  >
+                    <input
+                      autoFocus
+                      placeholder="View name"
+                      value={viewName}
+                      onChange={(e) => setViewName(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Escape' && setSavingView(false)}
+                    />
+                    <button type="submit" disabled={saveView.isPending}>
+                      Save
+                    </button>
+                  </form>
+                ) : (
+                  <button className="link small" onClick={() => setSavingView(true)}>
+                    Save as view
+                  </button>
+                )}
+                <button className="link small" onClick={() => setRulesOpen({ query: search.q })}>
+                  Make a rule
+                </button>
+              </div>
               {searchMeta?.warnings.map((w) => (
                 <p key={w} className="error small">
                   {w}
@@ -393,6 +587,49 @@ export function Shell({ user }: { user: User }) {
             </p>
           )}
         </header>
+        {checked.size > 0 && (
+          <div className="selection-bar" role="toolbar" aria-label="Selected conversations">
+            <span>
+              {allMatching
+                ? `All ${listCount.data?.conversations.toLocaleString() ?? ''} selected`
+                : `${checked.size} selected`}
+            </span>
+            {!allMatching &&
+              listCount.data &&
+              listCount.data.conversations > checked.size &&
+              checked.size === items.length && (
+                <button className="link small" onClick={() => setAllMatching(true)}>
+                  Select all {listCount.data.conversations.toLocaleString()}
+                </button>
+              )}
+            <span className="selection-actions">
+              <button onClick={() => runOnSelection({ action: 'archive' })}>Archive</button>
+              <button onClick={() => runOnSelection({ action: 'read' })}>Read</button>
+              <button onClick={() => runOnSelection({ action: 'unread' })}>Unread</button>
+              <button onClick={() => runOnSelection({ action: 'flag' })}>Star</button>
+              {labels.length > 0 && (
+                <select
+                  aria-label="Add a label"
+                  value=""
+                  onChange={(e) =>
+                    e.target.value && runOnSelection({ action: 'add_label', mailboxId: e.target.value })
+                  }
+                >
+                  <option value="">Label…</option>
+                  {labels.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button onClick={() => runOnSelection({ action: 'trash' })}>Trash</button>
+              <button className="link small" onClick={clearSelection}>
+                Clear
+              </button>
+            </span>
+          </div>
+        )}
         {mailboxes.data?.length === 0 ? (
           <div className="empty">
             <p>Syncing your mailbox…</p>
@@ -415,6 +652,8 @@ export function Shell({ user }: { user: User }) {
             loadingMore={conversations.isFetchingNextPage}
             onLoadMore={() => void conversations.fetchNextPage()}
             showRecipients={!search && (current?.role === 'sent' || current?.role === 'drafts')}
+            checked={checked}
+            onCheck={check}
           />
         )}
       </section>
@@ -473,6 +712,18 @@ export function Shell({ user }: { user: User }) {
             </button>
           )}
         </div>
+      )}
+      {rulesOpen && (
+        <RulesDialog
+          labels={labels}
+          initialQuery={rulesOpen.query}
+          onShowMatches={(q) => {
+            setRulesOpen(null)
+            startSearch(q)
+            setSearchKey((k) => k + 1)
+          }}
+          onClose={() => setRulesOpen(null)}
+        />
       )}
       {paletteOpen && <CommandBar commands={commands} onClose={() => setPaletteOpen(false)} />}
       {settingsOpen && <SecuritySettings user={user} onClose={() => setSettingsOpen(false)} />}

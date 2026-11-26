@@ -28,6 +28,7 @@ from neutron.config import Settings
 from neutron.db.models import Message, MessageChunk, MessageText
 from neutron.jmap.client import JmapClient, JmapError
 from neutron.mail.compose import html_to_text
+from neutron.rules.engine import run_pending
 
 log = logging.getLogger(__name__)
 
@@ -287,6 +288,14 @@ class Indexer:
         while True:
             try:
                 done = await self.index_text(account_id, jmap_account)
+                # Rules run once new mail's text is indexed, so body words count.
+                done += await run_pending(
+                    self.jmap,
+                    self.sessionmaker,
+                    account_id,
+                    jmap_account,
+                    self.settings.search.language,
+                )
                 done += await self.embed(account_id)
             except asyncio.CancelledError:
                 raise
