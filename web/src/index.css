@@ -76,6 +76,7 @@ kbd {
 }
 
 kbd {
+  white-space: nowrap;
   border: 1px solid var(--border);
   border-bottom-width: 2px;
   border-radius: 4px;
@@ -217,7 +218,7 @@ input:focus {
 
 .shell {
   display: grid;
-  grid-template-columns: 232px minmax(300px, 400px) 1fr;
+  grid-template-columns: 232px minmax(300px, 400px) minmax(0, 1fr);
   height: 100vh;
 }
 
@@ -245,6 +246,12 @@ input:focus {
   font-size: 0.9rem;
 }
 
+.views-scroll {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
 .views {
   list-style: none;
   margin: 0;
@@ -252,8 +259,27 @@ input:focus {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  overflow-y: auto;
+}
+
+.rail-section {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 1rem 0.6rem 0.3rem;
+}
+
+.view-name {
   flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.view-count {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
 }
 
 .view {
@@ -312,39 +338,323 @@ input:focus {
   text-align: center;
 }
 
+@media (max-width: 1100px) {
+  .shell {
+    grid-template-columns: 200px minmax(260px, 340px) minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 900px) {
   .shell {
-    grid-template-columns: 200px 1fr;
+    grid-template-columns: 200px minmax(0, 1fr);
   }
 
   .reader {
     display: none;
   }
+
+  .shell.reading .list {
+    display: none;
+  }
+
+  .shell.reading .reader {
+    display: flex;
+  }
 }
 
 @media (max-width: 600px) {
   .shell {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .rail {
     border-right: none;
     border-bottom: 1px solid var(--border);
+    padding: 0.5rem 0.75rem;
+  }
+
+  .rail-head,
+  .search-trigger,
+  .rail-section,
+  .rail-foot {
+    display: none;
+  }
+
+  .views-scroll {
+    display: flex;
+    overflow-x: auto;
   }
 
   .views {
     flex-direction: row;
-    overflow-x: auto;
   }
 
   .view {
     white-space: nowrap;
   }
 
-  .rail-foot {
+  .shell.reading .rail {
     display: none;
   }
+
+  .shell.reading {
+    grid-template-rows: 1fr;
+  }
+}
+
+/* Conversation list */
+
+.list {
+  min-height: 0;
+}
+
+.conversations {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.conversation {
+  padding: 0.6rem 1.25rem 0.7rem;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  border-left: 3px solid transparent;
+}
+
+.conversation:hover {
+  background: var(--surface-2);
+}
+
+.conversation.selected {
+  border-left-color: var(--accent);
+}
+
+.conversation.open {
+  background: var(--accent-soft);
+}
+
+.conv-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.conv-senders {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conv-count {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-left: 0.35rem;
+}
+
+.conv-meta {
+  display: flex;
+  gap: 0.35rem;
+  align-items: baseline;
+  color: var(--muted);
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.conv-icon.flag {
+  color: #e8a400;
+}
+
+.conv-subject,
+.conv-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conv-preview {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.conversation.unread .conv-senders,
+.conversation.unread .conv-subject {
+  font-weight: 700;
+}
+
+.conversation.unread {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.conv-more {
+  padding: 1rem;
+  text-align: center;
+  min-height: 2rem;
+}
+
+/* Reader */
+
+.reader {
+  min-height: 0;
+}
+
+.thread {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 1.5rem 2rem;
+  min-width: 0;
+}
+
+.thread-head {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  padding: 0.75rem 0 0.5rem;
+  z-index: 1;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.toolbar button,
+.toolbar select {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.88rem;
+}
+
+.toolbar select {
+  font: inherit;
+  font-size: 0.88rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.thread-subject {
+  font-size: 1.3rem;
+  margin: 0;
+}
+
+.thread-labels {
+  display: flex;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+}
+
+.label-chip {
+  font-size: 0.78rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+}
+
+.thread-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.message {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.message-head {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 1rem;
+  text-align: left;
+  border: none;
+  border-radius: 0;
+  background: none;
+  padding: 0.7rem 1rem;
+}
+
+.message-preview {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.88rem;
+}
+
+.message-body {
+  padding: 0 1rem 1rem;
+}
+
+.message-recipients {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.1rem 0.6rem;
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+}
+
+.message-recipients dt {
+  font-weight: 600;
+}
+
+.message-recipients dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.message-frame {
+  width: 100%;
+  border: none;
+  border-radius: 6px;
+  background: #fff;
+  display: block;
+}
+
+.attachments {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.attachment {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-decoration: none;
+  color: var(--text);
+  max-width: 240px;
+}
+
+.attachment:hover {
+  background: var(--surface-2);
+}
+
+.attachment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unsubscribe {
+  margin: 0.75rem 0 0;
+}
+
+.notice.small {
+  padding: 0.5rem 0.8rem;
 }
 
 /* Overlays */

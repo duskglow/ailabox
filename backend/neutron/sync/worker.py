@@ -1,0 +1,114 @@
+"""The sync worker: keeps every linked account's index current.
+
+Each linked account has a loop that asks Stalwart for changes every
+stalwart.sync_poll_seconds. One ``Email/changes`` call is cheap when nothing changed.
+
+The worker also listens on Stalwart's push (EventSource) stream and wakes an account's
+loop early when an event names it. As of Stalwart 1.2, an administrator's stream only
+reports the administrator's own accounts, not accounts it reaches by ``accountId``, so
+polling is what delivers new mail. Real-time push needs a per-user credential
+(planned).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+import random
+import uuid
+
+from sqlalchemy import select
+
+from neutron.config import Settings
+from neutron.db import engine as db_engine
+from neutron.db.models import Account
+from neutron.jmap.client import JmapClient
+from neutron.stalwart import client_for
+from neutron.sync.engine import AccountSync
+
+log = logging.getLogger(__name__)
+
+ACCOUNT_RESCAN_SECONDS = 5
+
+
+class Worker:
+    def __init__(self, settings: Settings):
+        self.settings = settings
+        self.jmap: JmapClient = client_for(settings)
+        self.wakeups: dict[str, asyncio.Event] = {}  # by JMAP account id
+        self.tasks: dict[uuid.UUID, asyncio.Task[None]] = {}
+
+    async def run(self) -> None:
+        db_engine.init_engine(self.settings)
+        push = asyncio.create_task(self._push_loop(), name="push")
+        try:
+            while True:
+                await self._start_new_accounts()
+                await asyncio.sleep(ACCOUNT_RESCAN_SECONDS)
+        finally:
+            push.cancel()
+            for t in self.tasks.values():
+                t.cancel()
+            await self.jmap.aclose()
+            await db_engine.dispose_engine()
+
+    async def _start_new_accounts(self) -> None:
+        async with db_engine.session_factory()() as db:
+            rows = (
+                await db.execute(
+                    select(Account.id, Account.jmap_account_id).where(
+                        Account.jmap_account_id.is_not(None)
+                    )
+                )
+            ).all()
+        for account_id, jmap_id in rows:
+            if jmap_id is None:
+                continue
+            task = self.tasks.get(account_id)
+            if task is None or task.done():
+                self.wakeups.setdefault(jmap_id, asyncio.Event())
+                self.tasks[account_id] = asyncio.create_task(
+                    self._account_loop(account_id, jmap_id), name=f"sync-{account_id}"
+                )
+
+    async def _account_loop(self, account_id: uuid.UUID, jmap_id: str) -> None:
+        syncer = AccountSync(self.jmap, db_engine.session_factory(), account_id, jmap_id)
+        wake = self.wakeups[jmap_id]
+        interval = self.settings.stalwart.sync_poll_seconds
+        failures = 0
+        while True:
+            wake.clear()
+            try:
+                if await syncer.sync():
+                    log.info("Account %s: index updated", account_id)
+                failures = 0
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                failures += 1
+                log.exception("Account %s: sync failed (attempt %d)", account_id, failures)
+            delay = interval if failures == 0 else min(300, 5 * 2**failures)
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(wake.wait(), timeout=delay)
+
+    async def _push_loop(self) -> None:
+        failures = 0
+        while True:
+            try:
+                async for change in self.jmap.events():
+                    failures = 0
+                    for jmap_id in (change.get("changed") or {}).keys():
+                        event = self.wakeups.get(jmap_id)
+                        if event is not None:
+                            event.set()
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                failures += 1
+                log.warning("Push connection lost (%s); relying on polling", e)
+            await asyncio.sleep(min(300, 2**failures + random.random()))  # noqa: S311
+
+
+def run_worker(settings: Settings) -> None:
+    asyncio.run(Worker(settings).run())

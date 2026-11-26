@@ -36,8 +36,11 @@ Browser ─► Caddy (TLS) ─► web (static app)  │
 
 ## Roadmap
 
-1. Infrastructure and skeleton (current)
-2. Sync and read: JMAP client, push sync, message list and reader
+1. Infrastructure and skeleton (done)
+2. Sync and read: JMAP client, sync worker, conversation list and reader (done).
+   New mail arrives by polling (default every 15 seconds), because Stalwart's
+   administrator push stream doesn't cover impersonated accounts. Real-time push with
+   a per-user credential is planned.
 3. Compose and send: identities, attachments, inline images
 4. Search: query language, full-text and semantic search, natural-language queries, Ask mode
 5. Views and rules: saved views, bulk actions, rule engine, command bar actions

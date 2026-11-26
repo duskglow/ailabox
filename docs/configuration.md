@@ -142,6 +142,15 @@ Stalwart administrator password or API key.
 Public host name of the mail server (MX target, IMAP and SMTP host).
 
 
+### `stalwart.sync_poll_seconds`
+
+- Type: `int`
+- Default: `15`
+- Environment: `NEUTRON_STALWART__SYNC_POLL_SECONDS`
+
+How often the worker checks each mailbox for changes. Changes made in Neutron itself show up immediately; this sets the delay for new mail and changes made in other mail apps.
+
+
 ## `[ai]`
 
 Embedding and language-model providers. Everything AI is optional.
@@ -222,6 +231,15 @@ Sessions, login protection and first-run setup.
 - Environment: `NEUTRON_SECURITY__SESSION_TTL_HOURS`
 
 How long a login session lasts.
+
+
+### `security.secret_key`
+
+- Type: `SecretStr`
+- Default: (secret, empty)
+- Environment: `NEUTRON_SECURITY__SECRET_KEY`
+
+Key for signing internal URLs such as image-proxy links. If empty, one is generated on first start and kept in the database.
 
 
 ### `security.setup_token`

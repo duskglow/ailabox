@@ -1,0 +1,254 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Mailbox, MessageSummary } from '../api/client'
+import { addressList, displayName, fileSize, fullDate, shortDate } from '../lib/format'
+import { useMessage, useThread, type ActionRequest } from '../lib/mail'
+
+interface Props {
+  threadId: string
+  mailboxes: Mailbox[]
+  onAction: (req: ActionRequest) => void
+  onClose: () => void
+}
+
+export function ThreadView(props: Props) {
+  const thread = useThread(props.threadId)
+  if (thread.isPending) return <div className="empty muted">Loading…</div>
+  if (thread.isError) return <div className="empty error">{thread.error.message}</div>
+  return <ThreadBody {...props} messages={thread.data} />
+}
+
+function ThreadBody({
+  threadId,
+  mailboxes,
+  onAction,
+  onClose,
+  messages,
+}: Props & { messages: MessageSummary[] }) {
+  // Open the latest message and any unread ones, as they were when the conversation
+  // was opened (reading it marks them read, which mustn't collapse them).
+  const [expanded, setExpanded] = useState<Set<string>>(
+    () =>
+      new Set([
+        ...messages.filter((m) => !m.is_seen).map((m) => m.id),
+        messages[messages.length - 1].id,
+      ]),
+  )
+  const subject = messages[messages.length - 1]?.subject || '(no subject)'
+  const labels = mailboxes.filter((b) => !b.role)
+  const inThread = new Set(messages.flatMap((m) => m.mailbox_ids))
+  const flagged = messages.some((m) => m.is_flagged)
+  const act = (action: ActionRequest['action'], mailboxId?: string) =>
+    onAction({ action, threadIds: [threadId], mailboxId })
+
+  return (
+    <article className="thread" aria-label={subject}>
+      <header className="thread-head">
+        <div className="toolbar" role="toolbar" aria-label="Conversation actions">
+          <button className="icon" onClick={onClose} title="Back to list (Esc)" aria-label="Back">
+            ←
+          </button>
+          <button onClick={() => act('archive')} title="Archive (e)">
+            Archive
+          </button>
+          <button onClick={() => act('trash')} title="Move to trash (#)">
+            Trash
+          </button>
+          <button onClick={() => act('spam')} title="Report spam (!)">
+            Spam
+          </button>
+          <button onClick={() => act('unread')} title="Mark unread (Shift+U)">
+            Unread
+          </button>
+          <button onClick={() => act(flagged ? 'unflag' : 'flag')} title="Star (s)">
+            {flagged ? '★ Starred' : '☆ Star'}
+          </button>
+          {labels.length > 0 && (
+            <select
+              aria-label="Add or remove a label"
+              value=""
+              onChange={(e) => {
+                const id = e.target.value
+                if (id) act(inThread.has(id) ? 'remove_label' : 'add_label', id)
+              }}
+            >
+              <option value="">Label…</option>
+              {labels.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {inThread.has(l.id) ? `✓ ${l.name}` : l.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+        <h2 className="thread-subject">{subject}</h2>
+        <div className="thread-labels">
+          {mailboxes
+            .filter((b) => inThread.has(b.id) && !b.role)
+            .map((b) => (
+              <span key={b.id} className="label-chip">
+                {b.name}
+              </span>
+            ))}
+        </div>
+      </header>
+      <div className="thread-messages">
+        {messages.map((m) => (
+          <MessageCard
+            key={m.id}
+            summary={m}
+            open={expanded.has(m.id)}
+            onToggle={() =>
+              setExpanded((prev) => {
+                const next = new Set(prev)
+                if (next.has(m.id)) next.delete(m.id)
+                else next.add(m.id)
+                return next
+              })
+            }
+          />
+        ))}
+      </div>
+    </article>
+  )
+}
+
+function MessageCard(props: { summary: MessageSummary; open: boolean; onToggle: () => void }) {
+  const { summary: m, open } = props
+  const sender = m.from[0]
+  return (
+    <section className={open ? 'message open' : 'message'}>
+      <button className="message-head" onClick={props.onToggle} aria-expanded={open}>
+        <span className="message-from">
+          <strong>{displayName(sender)}</strong>
+          {open && sender?.name && <span className="muted"> &lt;{sender.email}&gt;</span>}
+        </span>
+        <time className="muted small" dateTime={m.received_at} title={fullDate(m.received_at)}>
+          {shortDate(m.received_at)}
+        </time>
+        {!open && <span className="message-preview muted">{m.preview}</span>}
+      </button>
+      {open && <MessageBody summary={m} />}
+    </section>
+  )
+}
+
+function MessageBody({ summary: m }: { summary: MessageSummary }) {
+  const [images, setImages] = useState(false)
+  const detail = useMessage(m.id, images)
+
+  return (
+    <div className="message-body">
+      <dl className="message-recipients small">
+        {m.to.length > 0 && (
+          <>
+            <dt>To</dt>
+            <dd>{addressList(m.to)}</dd>
+          </>
+        )}
+        {m.cc.length > 0 && (
+          <>
+            <dt>Cc</dt>
+            <dd>{addressList(m.cc)}</dd>
+          </>
+        )}
+      </dl>
+      {detail.isPending && <p className="muted">Loading…</p>}
+      {detail.isError && <p className="error">{detail.error.message}</p>}
+      {detail.data && (
+        <>
+          {detail.data.remote_images > 0 && !detail.data.remote_images_loaded && (
+            <div className="notice small">
+              Remote images are hidden to protect your privacy.{' '}
+              <button className="link" onClick={() => setImages(true)}>
+                Show images
+              </button>
+            </div>
+          )}
+          <MessageFrame html={detail.data.html} />
+          {detail.data.attachments.length > 0 && (
+            <ul className="attachments">
+              {detail.data.attachments.map((a) => (
+                <li key={a.url}>
+                  <a href={a.download_url} className="attachment" download={a.name}>
+                    <span className="attachment-name">{a.name}</span>
+                    <span className="muted small">{fileSize(a.size)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          {detail.data.list_unsubscribe && <Unsubscribe header={detail.data.list_unsubscribe} />}
+        </>
+      )}
+    </div>
+  )
+}
+
+function Unsubscribe({ header }: { header: string }) {
+  const https = header.match(/<(https:[^>]+)>/)?.[1]
+  const mailto = header.match(/<(mailto:[^>]+)>/)?.[1]
+  const href = https ?? mailto
+  if (!href) return null
+  return (
+    <p className="small muted unsubscribe">
+      This is a mailing list.{' '}
+      <a href={href} target="_blank" rel="noopener noreferrer nofollow">
+        Unsubscribe
+      </a>
+    </p>
+  )
+}
+
+const FRAME_STYLE = `
+  html { color-scheme: light; }
+  body { margin: 0; padding: 16px; font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+         color: #1d1d1b; background: #fff; overflow-wrap: anywhere; }
+  img { max-width: 100%; height: auto; }
+  table { max-width: 100%; }
+  pre.neutron-text { white-space: pre-wrap; font: inherit; margin: 0; }
+  pre.neutron-text .q { color: #777; }
+  blockquote { margin: 0 0 0 0.8em; padding-left: 0.8em; border-left: 2px solid #ccc; color: #555; }
+`
+
+/**
+ * Renders already-sanitised HTML in a sandboxed iframe: no scripts, no forms, no
+ * top navigation. Links open in a new tab. Same-origin is allowed only so the frame
+ * can be sized to its content; without allow-scripts, nothing inside can use it.
+ */
+function MessageFrame({ html }: { html: string }) {
+  const ref = useRef<HTMLIFrameElement>(null)
+  const [height, setHeight] = useState(120)
+
+  useEffect(() => {
+    const frame = ref.current
+    if (!frame) return
+    let observer: ResizeObserver | undefined
+    const measure = () => {
+      const doc = frame.contentDocument
+      if (!doc?.documentElement) return
+      setHeight(Math.min(doc.documentElement.scrollHeight + 2, 20000))
+      observer?.disconnect()
+      observer = new ResizeObserver(() =>
+        setHeight(Math.min(doc.documentElement.scrollHeight + 2, 20000)),
+      )
+      observer.observe(doc.documentElement)
+    }
+    frame.addEventListener('load', measure)
+    return () => {
+      frame.removeEventListener('load', measure)
+      observer?.disconnect()
+    }
+  }, [html])
+
+  const doc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>${FRAME_STYLE}</style></head><body>${html}</body></html>`
+  return (
+    <iframe
+      ref={ref}
+      className="message-frame"
+      title="Message content"
+      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+      srcDoc={doc}
+      style={{ height }}
+    />
+  )
+}

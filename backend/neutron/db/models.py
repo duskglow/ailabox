@@ -53,6 +53,9 @@ class Account(TimestampMixin, Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     stalwart_principal: Mapped[str | None] = mapped_column(String(200), unique=True)
+    # JMAP account id of the linked Stalwart account; None until a mailbox is linked.
+    jmap_account_id: Mapped[str | None] = mapped_column(String(100))
+    email_address: Mapped[str | None] = mapped_column(String(320))
 
     users: Mapped[list[User]] = relationship(back_populates="account")
 
@@ -120,6 +123,88 @@ class ApiToken(TimestampMixin, Base):
     scopes: Mapped[list[str]] = mapped_column(ARRAY(String(50)), nullable=False, default=list)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Mailbox(Base):
+    """A JMAP mailbox, shown in Neutron as a label (or a system view for roles)."""
+
+    __tablename__ = "mailbox"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False
+    )
+    jmap_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    parent_jmap_id: Mapped[str | None] = mapped_column(String(100))
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    role: Mapped[str | None] = mapped_column(String(50))
+    sort_order: Mapped[int] = mapped_column(default=0, nullable=False)
+    total_emails: Mapped[int] = mapped_column(default=0, nullable=False)
+    unread_emails: Mapped[int] = mapped_column(default=0, nullable=False)
+    total_threads: Mapped[int] = mapped_column(default=0, nullable=False)
+    unread_threads: Mapped[int] = mapped_column(default=0, nullable=False)
+
+    __table_args__ = (Index("uq_mailbox_account_id_jmap_id", "account_id", "jmap_id", unique=True),)
+
+
+class Message(Base):
+    """Index row for one email. The message itself stays in Stalwart."""
+
+    __tablename__ = "message"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False
+    )
+    jmap_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    thread_jmap_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    blob_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    mailbox_ids: Mapped[list[str]] = mapped_column(ARRAY(String(100)), nullable=False)
+    keywords: Mapped[list[str]] = mapped_column(ARRAY(String(100)), nullable=False)
+    is_seen: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_flagged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_draft: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_answered: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    message_id_header: Mapped[str | None] = mapped_column(Text)
+    in_reply_to: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, default=list)
+    references: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, default=list)
+    subject: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    from_: Mapped[list[dict[str, str]]] = mapped_column("from", JSONB, nullable=False)
+    to: Mapped[list[dict[str, str]]] = mapped_column(JSONB, nullable=False)
+    cc: Mapped[list[dict[str, str]]] = mapped_column(JSONB, nullable=False)
+    bcc: Mapped[list[dict[str, str]]] = mapped_column(JSONB, nullable=False)
+    reply_to: Mapped[list[dict[str, str]]] = mapped_column(JSONB, nullable=False)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    size: Mapped[int] = mapped_column(nullable=False, default=0)
+    preview: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    has_attachment: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    list_id: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+    __table_args__ = (
+        Index("uq_message_account_id_jmap_id", "account_id", "jmap_id", unique=True),
+        Index("ix_message_account_received", "account_id", "received_at", "id"),
+        Index("ix_message_account_thread", "account_id", "thread_jmap_id"),
+        Index("ix_message_mailbox_ids", "mailbox_ids", postgresql_using="gin"),
+    )
+
+
+class SyncState(Base):
+    """Last JMAP state synced, per account and data type."""
+
+    __tablename__ = "sync_state"
+
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), primary_key=True
+    )
+    data_type: Mapped[str] = mapped_column(String(50), primary_key=True)
+    state: Mapped[str] = mapped_column(String(200), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
 
 
 class InstanceSetting(Base):

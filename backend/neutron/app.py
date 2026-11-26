@@ -16,7 +16,10 @@ from neutron.auth.ratelimit import LoginThrottle
 from neutron.config import Settings, get_settings
 from neutron.db import engine as db_engine
 from neutron.db.migrate import upgrade
+from neutron.events import EventBroker
+from neutron.keys import load_secret_key
 from neutron.setup_state import issue_setup_token
+from neutron.stalwart import close_shared_clients
 
 log = logging.getLogger("neutron")
 
@@ -27,6 +30,7 @@ async def _startup(settings: Settings) -> None:
         await asyncio.to_thread(upgrade, settings.database.url.get_secret_value())
     db_engine.init_engine(settings)
     async with db_engine.session_factory()() as db:
+        await load_secret_key(db, settings)
         token = await issue_setup_token(db, settings)
     if token:
         log.warning(
@@ -42,9 +46,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await _startup(settings)
+        app.state.events.start()
         try:
             yield
         finally:
+            await app.state.events.stop()
+            await close_shared_clients()
             await db_engine.dispose_engine()
 
     app = FastAPI(
@@ -64,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.login_throttle = LoginThrottle(
         settings.security.login_max_failures, settings.security.login_lockout_seconds
     )
+    app.state.events = EventBroker(settings.database.url.get_secret_value())
     app.include_router(v1_router)
 
     @app.middleware("http")

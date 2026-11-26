@@ -3,6 +3,10 @@
 Unit tests need nothing. Tests marked ``db`` need PostgreSQL: set
 ``NEUTRON_TEST_DATABASE_URL`` to a database the tests may wipe, e.g.
 ``postgresql+asyncpg://neutron:neutron@localhost:5432/neutron_test``.
+
+Tests marked ``stalwart`` also need a Stalwart server they may create accounts on:
+``NEUTRON_TEST_STALWART_URL``, ``NEUTRON_TEST_STALWART_USER`` and
+``NEUTRON_TEST_STALWART_PASSWORD``.
 """
 
 from __future__ import annotations
@@ -17,18 +21,26 @@ TEST_DB_URL = os.environ.get("NEUTRON_TEST_DATABASE_URL", "")
 if TEST_DB_URL.startswith(("postgres://", "postgresql://")):
     TEST_DB_URL = "postgresql+asyncpg://" + TEST_DB_URL.split("://", 1)[1]
 
+STALWART = {
+    "url": os.environ.get("NEUTRON_TEST_STALWART_URL", ""),
+    "user": os.environ.get("NEUTRON_TEST_STALWART_USER", ""),
+    "password": os.environ.get("NEUTRON_TEST_STALWART_PASSWORD", ""),
+}
+
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    if TEST_DB_URL:
-        return
-    skip = pytest.mark.skip(reason="NEUTRON_TEST_DATABASE_URL not set")
+    skip_db = pytest.mark.skip(reason="NEUTRON_TEST_DATABASE_URL not set")
+    skip_stalwart = pytest.mark.skip(reason="NEUTRON_TEST_STALWART_* not set")
     for item in items:
-        if "db" in item.keywords:
-            item.add_marker(skip)
+        if "db" in item.keywords and not TEST_DB_URL:
+            item.add_marker(skip_db)
+        elif "stalwart" in item.keywords and not all(STALWART.values()):
+            item.add_marker(skip_stalwart)
 
 
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "db: needs a PostgreSQL test database")
+    config.addinivalue_line("markers", "stalwart: needs a Stalwart test server")
 
 
 @pytest.fixture
@@ -47,10 +59,20 @@ async def app_client() -> AsyncIterator[AsyncClient]:
         await conn.execute(text("DROP OWNED BY CURRENT_USER CASCADE"))
     await engine.dispose()
 
+    stalwart = (
+        {
+            "url": STALWART["url"],
+            "admin_user": STALWART["user"],
+            "admin_password": STALWART["password"],
+        }
+        if all(STALWART.values())
+        else {}
+    )
     settings = Settings(
-        database={"url": TEST_DB_URL, "pool_size": 2},  # type: ignore[arg-type]
+        database={"url": TEST_DB_URL, "pool_size": 4},  # type: ignore[arg-type]
         security={"setup_token": "test-setup-token"},  # type: ignore[arg-type]
         server={"public_url": "http://testserver"},  # type: ignore[arg-type]
+        stalwart=stalwart,  # type: ignore[arg-type]
     )
     app = create_app(settings)
     async with app.router.lifespan_context(app):

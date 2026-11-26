@@ -31,6 +31,22 @@ services:
         condition: service_started
     networks: [internal]
 
+  # Keeps the mail index in step with Stalwart. Same image as the API.
+  worker:
+    image: ${NEUTRON_IMAGE_PREFIX:-ghcr.io/duskglow}/neutron-api:${NEUTRON_VERSION:-latest}
+    restart: unless-stopped
+    command: ["worker"]
+    environment:
+      NEUTRON_CONFIG: /etc/neutron/neutron.toml
+    volumes:
+      - ./neutron.toml:/etc/neutron/neutron.toml:ro
+    depends_on:
+      api:
+        condition: service_healthy  # the API applies database migrations first
+    healthcheck:
+      disable: true
+    networks: [internal]
+
   web:
     image: ${NEUTRON_IMAGE_PREFIX:-ghcr.io/duskglow}/neutron-web:${NEUTRON_VERSION:-latest}
     build: ../web

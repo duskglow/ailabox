@@ -1,0 +1,284 @@
+"""Mail operations that go through Stalwart: reading bodies and changing messages."""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from typing import Any, Literal
+from urllib.parse import quote
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from neutron import keys
+from neutron.db.models import Mailbox, Message
+from neutron.jmap.client import JmapClient, JmapError
+from neutron.mail.html import sanitize, text_to_html
+from neutron.sync.engine import EMAIL_PROPERTIES, AccountSync, email_row
+
+MAX_BODY_BYTES = 4 * 1024 * 1024
+
+Action = Literal[
+    "read", "unread", "flag", "unflag", "archive", "inbox", "trash", "spam", "not_spam",
+    "add_label", "remove_label", "move",
+]  # fmt: skip
+
+
+class MailError(Exception):
+    def __init__(self, message: str, status: int = 400):
+        super().__init__(message)
+        self.status = status
+
+
+@dataclass
+class Attachment:
+    blob_id: str
+    name: str
+    type: str
+    size: int
+    cid: str | None
+    inline: bool
+
+
+@dataclass
+class MessageBody:
+    html: str
+    has_html: bool
+    remote_images: int
+    attachments: list[Attachment]
+    headers: dict[str, str]
+
+
+def blob_url(message_id: uuid.UUID, blob_id: str, name: str, download: bool = False) -> str:
+    url = f"/api/v1/messages/{message_id}/blobs/{quote(blob_id, safe='')}?name={quote(name)}"
+    return url + ("&download=1" if download else "")
+
+
+def proxy_url(account_id: uuid.UUID, url: str) -> str:
+    sig = keys.sign("img", str(account_id), url)
+    return f"/api/v1/proxy/image?u={quote(url, safe='')}&s={sig}"
+
+
+async def fetch_body(
+    jmap: JmapClient, message: Message, jmap_account_id: str, load_remote: bool
+) -> MessageBody:
+    result = await jmap.call(
+        "Email/get",
+        {
+            "accountId": jmap_account_id,
+            "ids": [message.jmap_id],
+            "properties": ["htmlBody", "textBody", "attachments", "bodyValues", "headers"],
+            "fetchHTMLBodyValues": True,
+            "maxBodyValueBytes": MAX_BODY_BYTES,
+        },
+    )
+    if not result.get("list"):
+        raise MailError("Message no longer exists.", 404)
+    email = result["list"][0]
+    values: dict[str, Any] = email.get("bodyValues") or {}
+
+    attachments = [
+        Attachment(
+            blob_id=a["blobId"],
+            name=a.get("name") or "attachment",
+            type=a.get("type") or "application/octet-stream",
+            size=int(a.get("size") or 0),
+            cid=(a.get("cid") or "").strip("<>") or None,
+            inline=(a.get("disposition") or "").lower() == "inline",
+        )
+        for a in email.get("attachments") or []
+        if a.get("blobId")
+    ]
+    by_cid = {a.cid: a for a in attachments if a.cid}
+
+    def cid_url(cid: str) -> str | None:
+        a = by_cid.get(cid)
+        return blob_url(message.id, a.blob_id, a.name) if a else None
+
+    html_parts = email.get("htmlBody") or []
+    has_html = any((p.get("type") or "").lower() == "text/html" for p in html_parts)
+    parts = html_parts if has_html else (email.get("textBody") or [])
+    chunks: list[str] = []
+    for p in parts:
+        part_id = p.get("partId")
+        ptype = (p.get("type") or "").lower()
+        if part_id and part_id in values:
+            body = values[part_id].get("value") or ""
+            chunks.append(body if ptype == "text/html" else text_to_html(body))
+        elif ptype.startswith("image/") and p.get("blobId"):
+            chunks.append(f'<img src="cid:{(p.get("cid") or "").strip("<>")}">')
+
+    proxy = (lambda u: proxy_url(message.account_id, u)) if load_remote else None
+    clean = sanitize("\n".join(chunks), cid_url, proxy)
+
+    wanted = {"list-unsubscribe", "list-unsubscribe-post", "authentication-results"}
+    headers = {
+        h["name"].lower(): h.get("value", "").strip()
+        for h in email.get("headers") or []
+        if h.get("name", "").lower() in wanted
+    }
+    referenced = set(by_cid) if has_html else set()
+    return MessageBody(
+        html=clean.html,
+        has_html=has_html,
+        remote_images=clean.remote_images,
+        attachments=[a for a in attachments if not (a.cid and a.cid in referenced)],
+        headers=headers,
+    )
+
+
+async def message_blob_ids(jmap: JmapClient, message: Message, jmap_account_id: str) -> set[str]:
+    """Blob ids that belong to this message (its parts and attachments)."""
+    result = await jmap.call(
+        "Email/get",
+        {
+            "accountId": jmap_account_id,
+            "ids": [message.jmap_id],
+            "properties": ["blobId", "attachments", "htmlBody", "textBody"],
+        },
+    )
+    if not result.get("list"):
+        return set()
+    email = result["list"][0]
+    ids = {email.get("blobId", "")}
+    for key in ("attachments", "htmlBody", "textBody"):
+        ids.update(p.get("blobId", "") for p in email.get(key) or [])
+    ids.discard("")
+    return ids
+
+
+# --- actions ---------------------------------------------------------------------------
+
+
+async def _role_mailbox(
+    db: AsyncSession, jmap: JmapClient, account_id: uuid.UUID, jmap_account_id: str, role: str
+) -> str:
+    """The JMAP id of the mailbox with this role. Creates Archive if it's missing."""
+    jmap_id = await db.scalar(
+        select(Mailbox.jmap_id).where(Mailbox.account_id == account_id, Mailbox.role == role)
+    )
+    if jmap_id:
+        return jmap_id
+    if role != "archive":
+        raise MailError(f"This mailbox has no {role} folder.", 409)
+    created = await jmap.call(
+        "Mailbox/set",
+        {"accountId": jmap_account_id, "create": {"a": {"name": "Archive", "role": "archive"}}},
+    )
+    made = (created.get("created") or {}).get("a")
+    if not made:
+        problem = (created.get("notCreated") or {}).get("a") or {}
+        raise MailError(
+            f"Could not create the Archive folder: {problem.get('description') or problem}", 502
+        )
+    # Record it now so later lookups in this request find it; sync fills in the rest.
+    db.add(Mailbox(account_id=account_id, jmap_id=made["id"], name="Archive", role="archive"))
+    await db.flush()
+    new_id: str = made["id"]
+    return new_id
+
+
+async def apply_action(
+    db: AsyncSession,
+    sessionmaker: async_sessionmaker[AsyncSession],
+    jmap: JmapClient,
+    account_id: uuid.UUID,
+    jmap_account_id: str,
+    messages: list[Message],
+    action: Action,
+    mailbox_id: uuid.UUID | None = None,
+) -> int:
+    """Apply an action through JMAP, then refresh those rows in the index."""
+    if not messages:
+        return 0
+
+    target: str | None = None
+    if action in ("add_label", "remove_label", "move"):
+        if mailbox_id is None:
+            raise MailError("mailbox_id is required for this action.", 422)
+        mb = await db.get(Mailbox, mailbox_id)
+        if mb is None or mb.account_id != account_id:
+            raise MailError("Label not found.", 404)
+        target = mb.jmap_id
+
+    roles: dict[str, str] = {}
+
+    async def role(name: str) -> str:
+        if name not in roles:
+            roles[name] = await _role_mailbox(db, jmap, account_id, jmap_account_id, name)
+        return roles[name]
+
+    inbox = await role("inbox")
+    patches: dict[str, dict[str, Any]] = {}
+    for m in messages:
+        p: dict[str, Any] = {}
+        if action == "read":
+            p["keywords/$seen"] = True
+        elif action == "unread":
+            p["keywords/$seen"] = None
+        elif action == "flag":
+            p["keywords/$flagged"] = True
+        elif action == "unflag":
+            p["keywords/$flagged"] = None
+        elif action == "archive":
+            archive = await role("archive")
+            p[f"mailboxIds/{inbox}"] = None
+            p[f"mailboxIds/{archive}"] = True
+        elif action in ("inbox", "not_spam"):
+            p["mailboxIds"] = {inbox: True}
+        elif action == "trash":
+            trash = await role("trash")
+            p["mailboxIds"] = {trash: True}
+        elif action == "spam":
+            junk = await role("junk")
+            p["mailboxIds"] = {junk: True}
+            p["keywords/$junk"] = True
+            p["keywords/$notjunk"] = None
+        elif action == "add_label":
+            p[f"mailboxIds/{target}"] = True
+        elif action == "remove_label":
+            p[f"mailboxIds/{target}"] = None
+            if set(m.mailbox_ids) <= {target}:
+                # A message must stay in at least one mailbox; removing its last
+                # label archives it.
+                archive = await role("archive")
+                p[f"mailboxIds/{archive}"] = True
+        elif action == "move":
+            p["mailboxIds"] = {target: True}
+        if action == "not_spam":
+            p["keywords/$junk"] = None
+            p["keywords/$notjunk"] = True
+        patches[m.jmap_id] = p
+
+    result = await jmap.call("Email/set", {"accountId": jmap_account_id, "update": patches})
+    failed = result.get("notUpdated") or {}
+    if failed and len(failed) == len(patches):
+        first = next(iter(failed.values()))
+        raise MailError(
+            f"Stalwart refused the change: {first.get('description') or first.get('type')}", 502
+        )
+
+    # Refresh the changed rows now, rather than waiting for the worker.
+    got = await jmap.call(
+        "Email/get",
+        {
+            "accountId": jmap_account_id,
+            "ids": [m.jmap_id for m in messages],
+            "properties": EMAIL_PROPERTIES,
+        },
+    )
+    rows = [email_row(e, account_id) for e in got.get("list", [])]
+    if rows:
+        syncer = AccountSync(jmap, sessionmaker, account_id, jmap_account_id)
+        await syncer._upsert_emails(db, rows)
+        await db.commit()
+        await syncer.sync_mailboxes()  # unread counts changed too
+        await syncer._notify(["Email", "Mailbox"])  # refresh other open windows
+    return len(patches) - len(failed)
+
+
+async def link_check(jmap: JmapClient, jmap_account_id: str) -> None:
+    try:
+        await jmap.call("Mailbox/get", {"accountId": jmap_account_id, "ids": []})
+    except JmapError as e:
+        raise MailError(f"Neutron can't access that mailbox: {e}", 502) from e

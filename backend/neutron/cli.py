@@ -28,6 +28,8 @@ def _logging(level: str) -> None:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
         stream=sys.stderr,
     )
+    # Every JMAP poll is an HTTP request; only log them when debugging.
+    logging.getLogger("httpx").setLevel(logging.DEBUG if level == "debug" else logging.WARNING)
 
 
 @app.command()
@@ -55,6 +57,16 @@ def serve(
         forwarded_allow_ips=",".join(settings.server.trusted_proxies),
         log_level=settings.server.log_level,
     )
+
+
+@app.command()
+def worker() -> None:
+    """Run the sync worker (keeps the mail index current)."""
+    from neutron.sync.worker import run_worker
+
+    settings = get_settings()
+    _logging(settings.server.log_level)
+    run_worker(settings)
 
 
 @app.command()

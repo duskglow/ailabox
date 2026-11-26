@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { ApiError, api, unwrap } from './api/client'
+import { ApiError, api, unwrap, type User } from './api/client'
 import { LoginScreen, SetupScreen } from './components/AuthScreens'
+import { LinkMailbox } from './components/LinkMailbox'
 import { Shell } from './components/Shell'
 
 export default function App() {
@@ -38,5 +39,25 @@ export default function App() {
   }
   if (setup.data.needs_setup) return <SetupScreen />
   if (!me.data) return <LoginScreen />
-  return <Shell user={me.data} />
+  return <SignedIn user={me.data} />
+}
+
+function SignedIn({ user }: { user: User }) {
+  const link = useQuery({
+    queryKey: ['mailbox-link'],
+    queryFn: async () => unwrap(await api.GET('/api/v1/mailbox')),
+  })
+  if (link.isPending) return <main className="center-screen" aria-busy="true" />
+  if (link.isError) {
+    return (
+      <main className="center-screen">
+        <div className="card">
+          <h1>Something went wrong</h1>
+          <p className="error">{link.error.message}</p>
+        </div>
+      </main>
+    )
+  }
+  if (!link.data.linked) return <LinkMailbox user={user} />
+  return <Shell user={user} />
 }

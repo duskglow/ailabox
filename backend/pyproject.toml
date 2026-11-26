@@ -18,6 +18,7 @@ dependencies = [
   "typer>=0.13",
   "httpx>=0.28",
   "tomli-w>=1.1",
+  "nh3>=0.2.18",
 ]
 
 [project.optional-dependencies]
@@ -47,7 +48,7 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
 ignore = ["S101", "B008"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S105", "S106"]
+"tests/**" = ["S105", "S106", "E501"]
 
 [tool.mypy]
 python_version = "3.12"

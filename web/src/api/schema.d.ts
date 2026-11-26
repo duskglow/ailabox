@@ -229,10 +229,277 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mailbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mailbox Status
+         * @description Whether this account is linked to a Stalwart mailbox, and how far sync has got.
+         */
+        get: operations["mailbox_status_api_v1_mailbox_get"];
+        put?: never;
+        /**
+         * Link Mailbox
+         * @description Link this account to an existing Stalwart account, found by one of its addresses.
+         *
+         *     Administrators only: linking gives access to that mailbox's mail.
+         */
+        post: operations["link_mailbox_api_v1_mailbox_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mailboxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Mailboxes */
+        get: operations["list_mailboxes_api_v1_mailboxes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Conversations
+         * @description Conversations (threads) in a mailbox, newest first.
+         */
+        get: operations["list_conversations_api_v1_conversations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Thread
+         * @description Every message in a conversation, oldest first.
+         */
+        get: operations["get_thread_api_v1_threads__thread_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/{message_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Message
+         * @description A message with its sanitised HTML body and attachments.
+         */
+        get: operations["get_message_api_v1_messages__message_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/{message_id}/blobs/{blob_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Blob
+         * @description An attachment or inline part of a message.
+         */
+        get: operations["get_blob_api_v1_messages__message_id__blobs__blob_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proxy/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Proxy Image
+         * @description Fetch a remote image for a message, hiding the reader's address from the sender.
+         */
+        get: operations["proxy_image_api_v1_proxy_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Message Action
+         * @description Mark, flag, archive, trash, label or move messages or whole conversations.
+         */
+        post: operations["message_action_api_v1_messages_actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Events
+         * @description Server-sent events: ``mail`` whenever this account's mail changes.
+         */
+        get: operations["events_api_v1_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActionIn */
+        ActionIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "read" | "unread" | "flag" | "unflag" | "archive" | "inbox" | "trash" | "spam" | "not_spam" | "add_label" | "remove_label" | "move";
+            /** Message Ids */
+            message_ids?: string[];
+            /** Thread Ids */
+            thread_ids?: string[];
+            /**
+             * Mailbox Id
+             * @description The label for add_label, remove_label and move.
+             */
+            mailbox_id?: string | null;
+        };
+        /** ActionOut */
+        ActionOut: {
+            /** Updated */
+            updated: number;
+        };
+        /** Address */
+        Address: {
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+        };
+        /** AttachmentOut */
+        AttachmentOut: {
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Size */
+            size: number;
+            /** Url */
+            url: string;
+            /** Download Url */
+            download_url: string;
+            /** Inline */
+            inline: boolean;
+        };
+        /** ConversationOut */
+        ConversationOut: {
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Subject */
+            subject: string;
+            /** Preview */
+            preview: string;
+            /** Senders */
+            senders: string[];
+            /** From */
+            from: components["schemas"]["Address"][];
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Count */
+            count: number;
+            /** Unread */
+            unread: boolean;
+            /** Flagged */
+            flagged: boolean;
+            /** Has Attachment */
+            has_attachment: boolean;
+            /** Mailbox Ids */
+            mailbox_ids: string[];
+        };
+        /** ConversationPage */
+        ConversationPage: {
+            /** Items */
+            items: components["schemas"]["ConversationOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -247,6 +514,11 @@ export interface components {
             /** Database */
             database: string;
         };
+        /** LinkIn */
+        LinkIn: {
+            /** Address */
+            address: string;
+        };
         /** LoginIn */
         LoginIn: {
             /** Username */
@@ -255,6 +527,131 @@ export interface components {
             password: string;
             /** Totp Code */
             totp_code?: string | null;
+        };
+        /** MailboxLink */
+        MailboxLink: {
+            /** Linked */
+            linked: boolean;
+            /** Email Address */
+            email_address: string | null;
+            /** Message Count */
+            message_count: number;
+            /** Synced */
+            synced: boolean;
+        };
+        /** MailboxOut */
+        MailboxOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string | null;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Total */
+            total: number;
+            /** Unread */
+            unread: number;
+        };
+        /** MessageDetail */
+        MessageDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Thread Id */
+            thread_id: string;
+            /** Subject */
+            subject: string;
+            /** Preview */
+            preview: string;
+            /** From */
+            from: components["schemas"]["Address"][];
+            /** To */
+            to: components["schemas"]["Address"][];
+            /** Cc */
+            cc: components["schemas"]["Address"][];
+            /** Reply To */
+            reply_to: components["schemas"]["Address"][];
+            /** Sent At */
+            sent_at: string | null;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Is Seen */
+            is_seen: boolean;
+            /** Is Flagged */
+            is_flagged: boolean;
+            /** Is Draft */
+            is_draft: boolean;
+            /** Has Attachment */
+            has_attachment: boolean;
+            /** Size */
+            size: number;
+            /** Mailbox Ids */
+            mailbox_ids: string[];
+            /** Html */
+            html: string;
+            /** Remote Images */
+            remote_images: number;
+            /** Remote Images Loaded */
+            remote_images_loaded: boolean;
+            /** Attachments */
+            attachments: components["schemas"]["AttachmentOut"][];
+            /** List Unsubscribe */
+            list_unsubscribe: string | null;
+            /** Authentication Results */
+            authentication_results: string | null;
+        };
+        /** MessageSummary */
+        MessageSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Thread Id */
+            thread_id: string;
+            /** Subject */
+            subject: string;
+            /** Preview */
+            preview: string;
+            /** From */
+            from: components["schemas"]["Address"][];
+            /** To */
+            to: components["schemas"]["Address"][];
+            /** Cc */
+            cc: components["schemas"]["Address"][];
+            /** Reply To */
+            reply_to: components["schemas"]["Address"][];
+            /** Sent At */
+            sent_at: string | null;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Is Seen */
+            is_seen: boolean;
+            /** Is Flagged */
+            is_flagged: boolean;
+            /** Is Draft */
+            is_draft: boolean;
+            /** Has Attachment */
+            has_attachment: boolean;
+            /** Size */
+            size: number;
+            /** Mailbox Ids */
+            mailbox_ids: string[];
         };
         /** PasswordChangeIn */
         PasswordChangeIn: {
@@ -738,6 +1135,298 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mailbox_status_api_v1_mailbox_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxLink"];
+                };
+            };
+        };
+    };
+    link_mailbox_api_v1_mailbox_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mailboxes_api_v1_mailboxes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"][];
+                };
+            };
+        };
+    };
+    list_conversations_api_v1_conversations_get: {
+        parameters: {
+            query?: {
+                mailbox_id?: string | null;
+                unread?: boolean;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_thread_api_v1_threads__thread_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_message_api_v1_messages__message_id__get: {
+        parameters: {
+            query?: {
+                /** @description Load remote images through the proxy. */
+                images?: boolean;
+            };
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_blob_api_v1_messages__message_id__blobs__blob_id__get: {
+        parameters: {
+            query?: {
+                name?: string;
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                message_id: string;
+                blob_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    proxy_image_api_v1_proxy_image_get: {
+        parameters: {
+            query: {
+                u: string;
+                s: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    message_action_api_v1_messages_actions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    events_api_v1_events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

@@ -16,3 +16,10 @@ All notable changes to this project are documented here. The format follows
   `setup-token`, `openapi`, `config-docs`.
 - Dual licensing (AGPL-3.0-or-later or commercial), Contributor License Agreement and
   CLA bot, code of conduct, AI use policy.
+- Mail reading: link an account to a Stalwart mailbox; a sync worker
+  (`neutron worker`) indexes mailboxes and message metadata over JMAP and keeps them
+  current; conversation list, threads, and a reader that renders sanitised HTML in a
+  sandboxed frame, with remote images blocked by default and loaded on request through
+  a signed proxy that refuses internal addresses; inline images and attachments;
+  archive, trash, spam, read and unread, star, labels, move; keyboard shortcuts; live
+  updates over server-sent events; phone layout.

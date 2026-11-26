@@ -106,6 +106,14 @@ class StalwartSettings(BaseModel):
         "mail.example.com",
         description="Public host name of the mail server (MX target, IMAP and SMTP host).",
     )
+    sync_poll_seconds: int = Field(
+        15,
+        description=(
+            "How often the worker checks each mailbox for changes. Changes made in "
+            "Neutron itself show up immediately; this sets the delay for new mail and "
+            "changes made in other mail apps."
+        ),
+    )
 
 
 class AISettings(BaseModel):
@@ -138,6 +146,13 @@ class SecuritySettings(BaseModel):
     """Sessions, login protection and first-run setup."""
 
     session_ttl_hours: int = Field(24 * 14, description="How long a login session lasts.")
+    secret_key: SecretStr = Field(
+        SecretStr(""),
+        description=(
+            "Key for signing internal URLs such as image-proxy links. If empty, one is "
+            "generated on first start and kept in the database."
+        ),
+    )
     setup_token: SecretStr = Field(
         SecretStr(""),
         description=(

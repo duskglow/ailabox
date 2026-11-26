@@ -1,0 +1,101 @@
+"""Fetch remote images on the reader's behalf.
+
+Senders see Neutron's server, not the reader. Only URLs that Neutron itself signed for
+this account are fetched, so the proxy can't be used as an open relay. Addresses that
+resolve to private, loopback, link-local or otherwise internal ranges are refused at
+every redirect, so a message can't use the proxy to reach internal services.
+
+Residual risk: DNS can change between the check and the connection (rebinding). The
+request goes out with no cookies or credentials, and only image responses are
+returned, which limits what such an attack could read.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import ipaddress
+import socket
+from dataclasses import dataclass
+from urllib.parse import urljoin, urlsplit
+
+import httpx
+
+MAX_BYTES = 10 * 1024 * 1024
+MAX_REDIRECTS = 3
+TIMEOUT = httpx.Timeout(10.0)
+USER_AGENT = "Mozilla/5.0 (compatible; NeutronImageProxy/1.0)"
+ALLOWED_TYPES = (
+    "image/png", "image/jpeg", "image/gif", "image/webp", "image/avif", "image/bmp",
+    "image/x-icon", "image/vnd.microsoft.icon",
+)  # fmt: skip
+
+
+class ProxyError(Exception):
+    pass
+
+
+@dataclass
+class ProxiedImage:
+    content: bytes
+    content_type: str
+
+
+def _is_public(ip: str) -> bool:
+    addr = ipaddress.ip_address(ip)
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped:
+        addr = addr.ipv4_mapped
+    return addr.is_global and not addr.is_multicast
+
+
+async def _check_host(url: str) -> None:
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ProxyError("unsupported URL")
+    if parts.username or parts.password:
+        raise ProxyError("credentials in URL")
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    try:
+        infos = await asyncio.get_running_loop().getaddrinfo(
+            parts.hostname, port, type=socket.SOCK_STREAM
+        )
+    except socket.gaierror as e:
+        raise ProxyError("host not found") from e
+    if not infos or not all(_is_public(str(info[4][0])) for info in infos):
+        raise ProxyError("address not allowed")
+
+
+async def fetch_image(url: str, client: httpx.AsyncClient | None = None) -> ProxiedImage:
+    own = client is None
+    http = client or httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False)
+    try:
+        for _ in range(MAX_REDIRECTS + 1):
+            await _check_host(url)
+            async with http.stream(
+                "GET", url, headers={"User-Agent": USER_AGENT, "Accept": "image/*"}
+            ) as resp:
+                if resp.is_redirect:
+                    location = resp.headers.get("location")
+                    if not location:
+                        raise ProxyError("redirect without location")
+                    url = urljoin(url, location)
+                    continue
+                if resp.status_code != 200:
+                    raise ProxyError(f"upstream status {resp.status_code}")
+                ctype = resp.headers.get("content-type", "").split(";")[0].strip().lower()
+                if ctype not in ALLOWED_TYPES:
+                    raise ProxyError("not an image")
+                declared = int(resp.headers.get("content-length") or 0)
+                if declared > MAX_BYTES:
+                    raise ProxyError("image too large")
+                body = bytearray()
+                async for chunk in resp.aiter_bytes():
+                    body.extend(chunk)
+                    if len(body) > MAX_BYTES:
+                        raise ProxyError("image too large")
+                return ProxiedImage(bytes(body), ctype)
+        raise ProxyError("too many redirects")
+    except httpx.HTTPError as e:
+        raise ProxyError("fetch failed") from e
+    finally:
+        if own:
+            await http.aclose()

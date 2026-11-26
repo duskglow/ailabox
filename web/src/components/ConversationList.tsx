@@ -1,0 +1,84 @@
+import { useEffect, useRef } from 'react'
+import type { Conversation } from '../api/client'
+import { shortDate } from '../lib/format'
+
+interface Props {
+  items: Conversation[]
+  selectedIndex: number
+  openThreadId: string | null
+  onSelect: (index: number) => void
+  onOpen: (index: number) => void
+  hasMore: boolean
+  loadingMore: boolean
+  onLoadMore: () => void
+}
+
+export function ConversationList(props: Props) {
+  const { items, selectedIndex, openThreadId, hasMore, loadingMore, onLoadMore } = props
+  const sentinel = useRef<HTMLLIElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+
+  // Load the next page when the end of the list scrolls into view.
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el || !hasMore) return
+    const obs = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting) && !loadingMore) onLoadMore()
+    })
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [hasMore, loadingMore, onLoadMore])
+
+  // Keep the keyboard selection visible.
+  useEffect(() => {
+    const row = listRef.current?.children[selectedIndex] as HTMLElement | undefined
+    row?.scrollIntoView({ block: 'nearest' })
+  }, [selectedIndex])
+
+  return (
+    <ul className="conversations" role="listbox" aria-label="Conversations" ref={listRef}>
+      {items.map((c, i) => (
+        <li
+          key={c.thread_id}
+          role="option"
+          aria-selected={i === selectedIndex}
+          className={[
+            'conversation',
+            c.unread ? 'unread' : '',
+            i === selectedIndex ? 'selected' : '',
+            c.thread_id === openThreadId ? 'open' : '',
+          ].join(' ')}
+          onClick={() => props.onOpen(i)}
+          onMouseDown={() => props.onSelect(i)}
+        >
+          <div className="conv-top">
+            <span className="conv-senders">
+              {c.senders.join(', ') || '(no sender)'}
+              {c.count > 1 && <span className="conv-count">{c.count}</span>}
+            </span>
+            <span className="conv-meta">
+              {c.has_attachment && (
+                <span className="conv-icon" title="Has attachments" aria-label="Has attachments">
+                  📎
+                </span>
+              )}
+              {c.flagged && (
+                <span className="conv-icon flag" title="Starred" aria-label="Starred">
+                  ★
+                </span>
+              )}
+              <time dateTime={c.received_at}>{shortDate(c.received_at)}</time>
+            </span>
+          </div>
+          <div className="conv-subject">{c.subject || '(no subject)'}</div>
+          <div className="conv-preview">{c.preview}</div>
+        </li>
+      ))}
+      {hasMore && (
+        <li ref={sentinel} className="conv-more muted">
+          {loadingMore ? 'Loading…' : ''}
+        </li>
+      )}
+    </ul>
+  )
+}

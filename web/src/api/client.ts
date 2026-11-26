@@ -3,6 +3,13 @@ import type { components, paths } from './schema'
 
 export type User = components['schemas']['UserOut']
 export type ApiToken = components['schemas']['TokenOut']
+export type MailboxLink = components['schemas']['MailboxLink']
+export type Mailbox = components['schemas']['MailboxOut']
+export type Conversation = components['schemas']['ConversationOut']
+export type MessageSummary = components['schemas']['MessageSummary']
+export type MessageDetail = components['schemas']['MessageDetail']
+export type Address = components['schemas']['Address']
+export type MailAction = components['schemas']['ActionIn']['action']
 
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
