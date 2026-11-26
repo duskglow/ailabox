@@ -91,6 +91,19 @@ async def _with_db(fn: Any) -> Any:
         await db_engine.dispose_engine()
 
 
+@app.command("ai-check")
+def ai_check(
+    long: Annotated[
+        bool, typer.Option("--long", help="Also time an Ask-sized prompt (~6k tokens).")
+    ] = False,
+) -> None:
+    """Check the configured embedding and language models, and time them."""
+    from neutron.ai.checks import run_checks
+
+    ok = asyncio.run(run_checks(get_settings(), long=long, echo=typer.echo))
+    raise typer.Exit(0 if ok else 1)
+
+
 @app.command()
 def reindex(
     embeddings_only: Annotated[

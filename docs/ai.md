@@ -72,6 +72,49 @@ ollama_url = "http://gpu-box.example.lan:11434"
 Small models (under about 7B parameters) handle **Describe it** reasonably well but
 give unreliable **Ask** answers.
 
+### llama.cpp on your own GPUs
+
+`llama-server` provides an OpenAI-compatible API. Run one server for the language model
+and, optionally, one for embeddings, each on its own GPU if you have two:
+
+```bash
+# Language model, e.g. on an NVIDIA card (16 GB fits a 14B model at Q4_K_M)
+llama-server -m Qwen3-14B-Instruct-Q4_K_M.gguf --device CUDA0 -ngl 99 -c 16384 \
+  --jinja --reasoning-budget 0 --host 0.0.0.0 --port 8080 --api-key LLM_KEY
+
+# Embeddings, e.g. on an AMD card with the Vulkan backend
+llama-server -m nomic-embed-text-v1.5.Q8_0.gguf --embedding --device Vulkan0 -ngl 99 \
+  -c 8192 -b 8192 -ub 8192 --host 0.0.0.0 --port 8081 --api-key EMBED_KEY
+```
+
+- `--jinja` uses the model's chat template, which JSON-schema output needs.
+- `--reasoning-budget 0` turns off "thinking" for models that have it. Neutron asks
+  for short JSON answers, and thinking first only adds waiting.
+- Always set `--api-key`, and let only the Neutron server reach these ports.
+
+```toml
+[ai]
+llm_provider = "openai_compatible"
+openai_compatible_url = "http://gpu-host:8080"
+api_key = "LLM_KEY"
+llm_model = "qwen3-14b"
+
+embedding_provider = "openai_compatible"
+embedding_url = "http://gpu-host:8081"
+embedding_api_key = "EMBED_KEY"
+embedding_model = "nomic-embed-text-v1.5"   # keep "nomic-embed" in the name: it
+                                             # turns on the prefixes the model needs
+```
+
+Then check both from the Neutron server:
+
+```bash
+docker compose exec api neutron ai-check --long
+```
+
+It reports each model, the embedding size, whether a related text scores higher than
+an unrelated one, and how long a short and an Ask-sized request take.
+
 ### OpenAI-compatible servers
 
 vLLM, llama.cpp's server, LM Studio and similar work with `openai_compatible`:

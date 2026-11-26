@@ -66,9 +66,10 @@ class OllamaEmbedder:
     url: str
     model: str
     timeout: float = 120.0
+    transport: httpx.AsyncBaseTransport | None = None
 
     async def embed(self, texts: list[str], kind: EmbedKind) -> list[list[float]]:
-        async with httpx.AsyncClient(timeout=self.timeout) as http:
+        async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as http:
             r = await http.post(
                 f"{self.url.rstrip('/')}/api/embed",
                 json={"model": self.model, "input": _prefixed(self.model, texts, kind)},
@@ -85,10 +86,11 @@ class OpenAICompatibleEmbedder:
     model: str
     api_key: str = ""
     timeout: float = 120.0
+    transport: httpx.AsyncBaseTransport | None = None
 
     async def embed(self, texts: list[str], kind: EmbedKind) -> list[list[float]]:
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
-        async with httpx.AsyncClient(timeout=self.timeout) as http:
+        async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as http:
             r = await http.post(
                 f"{self.url.rstrip('/')}/v1/embeddings",
                 headers=headers,
@@ -119,18 +121,29 @@ class OllamaLLM:
     model: str
     timeout: float = 180.0
     is_cloud: bool = False
+    transport: httpx.AsyncBaseTransport | None = None
+    disable_thinking: bool = True
+    temperature: float | None = None
 
     async def complete_json(
         self, system: str, prompt: str, schema: dict[str, Any], max_tokens: int = 2000
     ) -> dict[str, Any]:
-        async with httpx.AsyncClient(timeout=self.timeout) as http:
+        async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as http:
             r = await http.post(
                 f"{self.url.rstrip('/')}/api/chat",
                 json={
                     "model": self.model,
                     "stream": False,
+                    **({"think": False} if self.disable_thinking else {}),
                     "format": schema,
-                    "options": {"temperature": 0, "num_predict": max_tokens},
+                    "options": {
+                        "num_predict": max_tokens,
+                        **(
+                            {"temperature": self.temperature}
+                            if self.temperature is not None
+                            else {}
+                        ),
+                    },
                     "messages": [
                         {"role": "system", "content": system},
                         {"role": "user", "content": prompt},
@@ -149,18 +162,22 @@ class OpenAICompatibleLLM:
     api_key: str = ""
     timeout: float = 180.0
     is_cloud: bool = False
+    transport: httpx.AsyncBaseTransport | None = None
+    disable_thinking: bool = True
+    temperature: float | None = None
 
     async def complete_json(
         self, system: str, prompt: str, schema: dict[str, Any], max_tokens: int = 2000
     ) -> dict[str, Any]:
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
-        async with httpx.AsyncClient(timeout=self.timeout) as http:
+        async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as http:
             r = await http.post(
                 f"{self.url.rstrip('/')}/v1/chat/completions",
                 headers=headers,
                 json={
                     "model": self.model,
                     "max_tokens": max_tokens,
+                    **({"temperature": self.temperature} if self.temperature is not None else {}),
                     "messages": [
                         {"role": "system", "content": system},
                         {"role": "user", "content": prompt},
@@ -169,6 +186,14 @@ class OpenAICompatibleLLM:
                         "type": "json_schema",
                         "json_schema": {"name": "answer", "schema": schema, "strict": True},
                     },
+                    # Models with a thinking mode (Qwen3 and others) otherwise reason at
+                    # length before a short JSON answer, and can run out of tokens.
+                    # llama.cpp and vLLM pass this to the chat template.
+                    **(
+                        {"chat_template_kwargs": {"enable_thinking": False}}
+                        if self.disable_thinking
+                        else {}
+                    ),
                 },
             )
         if r.status_code != 200:
@@ -229,18 +254,26 @@ def embedder_from_settings(ai: AISettings) -> Embedder | None:
     if ai.embedding_provider == "ollama":
         return OllamaEmbedder(ai.ollama_url, ai.embedding_model)
     if ai.embedding_provider == "openai_compatible":
-        return OpenAICompatibleEmbedder(
-            ai.openai_compatible_url, ai.embedding_model, ai.api_key.get_secret_value()
-        )
+        url, key = ai.embedding_endpoint()
+        return OpenAICompatibleEmbedder(url, ai.embedding_model, key)
     return None
 
 
 def llm_from_settings(ai: AISettings) -> LLM | None:
     if ai.llm_provider == "ollama":
-        return OllamaLLM(ai.ollama_url, ai.llm_model)
+        return OllamaLLM(
+            ai.ollama_url,
+            ai.llm_model,
+            disable_thinking=ai.llm_disable_thinking,
+            temperature=ai.llm_temperature,
+        )
     if ai.llm_provider == "openai_compatible":
         return OpenAICompatibleLLM(
-            ai.openai_compatible_url, ai.llm_model, ai.api_key.get_secret_value()
+            ai.openai_compatible_url,
+            ai.llm_model,
+            ai.api_key.get_secret_value(),
+            disable_thinking=ai.llm_disable_thinking,
+            temperature=ai.llm_temperature,
         )
     if ai.llm_provider == "anthropic":
         return AnthropicLLM(ai.api_key.get_secret_value(), ai.llm_model)

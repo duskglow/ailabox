@@ -385,7 +385,9 @@ class Compiler:
                 return "m.has_attachment"
             if v.lower() in ("star", "flag"):
                 return "m.is_flagged"
-            self.warnings.append(f"Unknown has:{v} (try has:attachment).")
+            if v.lower() in ("list", "newsletter", "unsubscribe"):
+                return "m.list_id IS NOT NULL"
+            self.warnings.append(f"Unknown has:{v} (try has:attachment or has:list).")
             return "FALSE"
         if f in ("before", "after"):
             when = parse_date(v) or parse_relative(v, self.now)

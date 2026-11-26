@@ -122,6 +122,7 @@ def test_dates_sizes_and_flags() -> None:
     assert datetime(2026, 11, 12, tzinfo=UTC) in values
     assert 5 * 1024 * 1024 in values and 100 * 1024 in values
     assert "NOT m.is_seen" in c.where
+    assert "m.list_id IS NOT NULL" in Compiler(MAILBOXES).compile(parse("has:list")).where
     bad = Compiler(MAILBOXES).compile(parse("after:someday larger:huge is:sparkly"))
     assert len(bad.warnings) == 3
 

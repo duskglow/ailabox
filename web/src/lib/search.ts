@@ -49,6 +49,7 @@ export const SEARCH_HELP: [string, string][] = [
   ['subject:invoice', 'words in the subject'],
   ['"exact phrase"', 'words in this order'],
   ['has:attachment', 'with files attached'],
+  ['has:list', 'mailing lists and newsletters'],
   ['filename:pdf', 'attachment names'],
   ['is:unread · is:starred', 'flags'],
   ['label:receipts · in:sent', 'labels and folders'],

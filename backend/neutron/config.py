@@ -139,6 +139,26 @@ class AISettings(BaseModel):
             "(claude-opus-5-5 for anthropic)."
         ),
     )
+    llm_temperature: float | None = Field(
+        0.2,
+        ge=0,
+        le=2,
+        description=(
+            "Sampling temperature sent with each request to Ollama or an OpenAI-compatible "
+            "server. Low values keep search translation and Ask answers close to the "
+            "facts. Empty (null) leaves it to the server. Not sent to Claude, which "
+            "doesn't accept it."
+        ),
+    )
+    llm_disable_thinking: bool = Field(
+        True,
+        description=(
+            "Ask local models with a thinking mode (e.g. Qwen3) not to use it. Neutron asks "
+            "for short JSON answers; thinking first makes them much slower and can use up "
+            "the token limit. Sent as chat_template_kwargs (llama.cpp, vLLM) or think "
+            "(Ollama); turn off if your server rejects it."
+        ),
+    )
     ollama_url: str = Field("http://ollama:11434", description="Base URL of an Ollama server.")
     openai_compatible_url: str = Field(
         "", description="Base URL of an OpenAI-compatible API (vLLM, llama.cpp, LM Studio...)."
@@ -146,6 +166,23 @@ class AISettings(BaseModel):
     api_key: SecretStr = Field(
         SecretStr(""), description="API key for a cloud or OpenAI-compatible provider."
     )
+    embedding_url: str = Field(
+        "",
+        description=(
+            "Base URL of a separate OpenAI-compatible server for embeddings (e.g. a second "
+            "llama.cpp server started with --embedding). Empty: use openai_compatible_url."
+        ),
+    )
+    embedding_api_key: SecretStr = Field(
+        SecretStr(""),
+        description="API key for embedding_url. Empty: use api_key.",
+    )
+
+    def embedding_endpoint(self) -> tuple[str, str]:
+        """(URL, key) of the OpenAI-compatible embedding server."""
+        url = self.embedding_url or self.openai_compatible_url
+        key = self.embedding_api_key.get_secret_value() or self.api_key.get_secret_value()
+        return url, key
 
 
 class SearchSettings(BaseModel):
@@ -161,6 +198,20 @@ class SearchSettings(BaseModel):
     )
     embed_batch_size: int = Field(
         16, description="Texts sent to the embedding model per request while indexing."
+    )
+    semantic_max_distance: float = Field(
+        0.50,
+        description=(
+            "Search by meaning: the furthest (cosine distance) a meaning-only match may be. "
+            "Model-dependent; the default suits nomic-embed-text."
+        ),
+    )
+    semantic_margin: float = Field(
+        0.08,
+        description=(
+            "Search by meaning: how much further than the best match another meaning-only "
+            "match may be. Larger shows more loosely related mail."
+        ),
     )
     index_pause_seconds: float = Field(
         0.5,

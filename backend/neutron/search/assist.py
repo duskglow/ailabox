@@ -20,17 +20,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from neutron.ai.providers import LLM, AIError, Embedder
 from neutron.db.models import Mailbox, Message, MessageText
-from neutron.search.engine import RRF_K, _semantic
-from neutron.search.query import Compiler, build_mailboxes, parse
+from neutron.search.engine import RRF_K, SemanticTuning, _semantic
+from neutron.search.query import Compiler, MailboxInfo, build_mailboxes, parse
 
 QUERY_SYNTAX = """\
-Search syntax (terms are ANDed; OR, parentheses and a leading - for NOT are allowed):
+Search syntax. Terms are ANDed. OR (capitals) and parentheses combine them.
+A leading - negates any term. These are ALL the fields; nothing else exists:
   from:NAME_OR_ADDRESS   to:NAME_OR_ADDRESS   subject:WORDS   "exact phrase"
   label:NAME   in:inbox|sent|drafts|archive|trash|spam|anywhere
-  is:unread|read|starred|draft|answered   has:attachment   filename:pdf
+  is:unread|read|starred|draft|answered
+  has:attachment   has:list (mailing lists and newsletters)   filename:pdf
   after:YYYY-MM-DD   before:YYYY-MM-DD   newer_than:7d|2w|6m|1y   older_than:...
-  larger:5M   smaller:100K   list:LIST_ID
-  plain words search subjects, people, attachment names and message text."""
+  larger:5M   smaller:100K
+  plain words search subjects, people, attachment names and message text.
+Examples:
+  no attachments             -> -has:attachment
+  newsletters                -> has:list
+  not from Bob               -> -from:bob
+  from the bank or the card  -> (from:bank OR from:card)"""
 
 INTERPRET_SCHEMA = {
     "type": "object",
@@ -71,10 +78,11 @@ ASK_SOURCES = 8
 
 
 async def interpret(
-    llm: LLM, request: str, labels: list[str], now: datetime | None = None
+    llm: LLM, request: str, mailboxes: list[MailboxInfo], now: datetime | None = None
 ) -> tuple[str, str]:
     """Translate a plain-language request into a query. Returns (query, explanation)."""
     now = now or datetime.now(UTC)
+    labels = [b.path for b in mailboxes if not b.role]
     system = (
         "You turn a person's description of the emails they want into a search query for "
         "their mail app. Reply only with the query and a one-sentence explanation.\n\n"
@@ -88,6 +96,16 @@ async def interpret(
     query = str(result.get("query", "")).strip()
     if not query:
         raise AIError("The model didn't produce a search.")
+    # Check it with the real parser; if anything didn't make sense, ask once for a fix.
+    problems = Compiler(mailboxes, now=now).compile(parse(query)).warnings
+    if problems:
+        retry = (
+            f"{request}\n\nYour previous query was: {query}\n"
+            f"It had these problems: {' '.join(problems)}\n"
+            "Write a corrected query using only the syntax above."
+        )
+        result = await llm.complete_json(system, retry, INTERPRET_SCHEMA, max_tokens=600)
+        query = str(result.get("query", "")).strip() or query
     return query, str(result.get("explanation", "")).strip()
 
 
@@ -115,6 +133,7 @@ async def _retrieve(
     question: str,
     language: str,
     embedder: Embedder | None,
+    tuning: SemanticTuning,
 ) -> list[uuid.UUID]:
     rows = (
         await db.execute(
@@ -149,7 +168,7 @@ async def _retrieve(
         scores[row.id] = scores.get(row.id, 0.0) + 1.0 / (RRF_K + rank)
     if embedder is not None:
         semantic = await _semantic(
-            db, account_id, parse(""), mailboxes, language, embedder, [question]
+            db, account_id, parse(""), mailboxes, language, embedder, [question], tuning
         )
         for rank, (mid, *_rest) in enumerate((semantic or [])[:40]):
             # Meaning matters more than shared words for questions.
@@ -166,8 +185,9 @@ async def ask(
     embedder: Embedder | None,
     language: str,
     now: datetime | None = None,
+    tuning: SemanticTuning = SemanticTuning(),
 ) -> Answer:
-    ids = await _retrieve(db, account_id, question, language, embedder)
+    ids = await _retrieve(db, account_id, question, language, embedder, tuning)
     if not ids:
         return Answer("I couldn't find any messages about that.", False, [], 0)
     rows = (

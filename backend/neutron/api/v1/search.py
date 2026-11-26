@@ -19,10 +19,11 @@ from neutron.ai.providers import (
 )
 from neutron.api.v1.mail import Address, ConversationOut, Linked
 from neutron.auth.sessions import DB, AppSettings
-from neutron.config import AISettings
+from neutron.config import AISettings, Settings
 from neutron.db.models import Mailbox
 from neutron.search import assist, engine
 from neutron.search.indexer import index_progress
+from neutron.search.query import build_mailboxes
 
 router = APIRouter(tags=["search"])
 
@@ -36,6 +37,12 @@ def _ai(ai: AISettings) -> tuple[Embedder | None, LLM | None]:
     if key not in _providers:
         _providers[key] = (embedder_from_settings(ai), llm_from_settings(ai))
     return _providers[key]
+
+
+def _tuning(settings: Settings) -> engine.SemanticTuning:
+    return engine.SemanticTuning(
+        settings.search.semantic_max_distance, settings.search.semantic_margin
+    )
 
 
 def _embedder(ai: AISettings) -> Embedder | None:
@@ -162,6 +169,7 @@ async def search(
         sort=sort,
         offset=offset,
         limit=limit,
+        tuning=_tuning(settings),
     )
     boxes = {
         b.jmap_id: b.id
@@ -240,13 +248,16 @@ async def interpret(
 ) -> InterpretOut:
     """Turn a plain-language description into a search query (not run)."""
     llm = _require_llm(settings)
-    labels = list(
-        await db.scalars(
-            select(Mailbox.name).where(Mailbox.account_id == account.id, Mailbox.role.is_(None))
+    rows = (
+        await db.execute(
+            select(Mailbox.jmap_id, Mailbox.name, Mailbox.role, Mailbox.parent_jmap_id).where(
+                Mailbox.account_id == account.id
+            )
         )
-    )
+    ).all()
+    mailboxes = build_mailboxes([(r[0], r[1], r[2], r[3]) for r in rows])
     try:
-        query, explanation = await assist.interpret(llm, body.text, labels)
+        query, explanation = await assist.interpret(llm, body.text, mailboxes)
     except AIError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=str(e)) from e
     return InterpretOut(query=query, explanation=explanation)
@@ -264,6 +275,7 @@ async def ask(body: AskIn, account: Linked, db: DB, settings: AppSettings) -> As
             llm,
             _embedder(settings.ai),
             settings.search.language,
+            tuning=_tuning(settings),
         )
     except AIError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=str(e)) from e

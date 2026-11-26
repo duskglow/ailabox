@@ -21,6 +21,7 @@ Put words in quotes to find them in that order: `"lease renewal"`.
 | `in:inbox` · `in:sent` · `in:drafts` · `in:archive` · `in:trash` · `in:spam` · `in:anywhere` | a folder |
 | `is:unread` · `is:read` · `is:starred` · `is:draft` · `is:answered` | flags |
 | `has:attachment` | messages with files |
+| `has:list` | mailing lists and newsletters |
 | `filename:pdf` · `filename:invoice` | attachment names |
 | `after:2026-01-15` · `before:2026-02` | received on or after, or before, a date |
 | `newer_than:2w` · `older_than:6m` | relative dates: `d` days, `w` weeks, `m` months, `y` years |

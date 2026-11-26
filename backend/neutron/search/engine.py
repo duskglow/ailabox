@@ -32,12 +32,18 @@ log = logging.getLogger(__name__)
 CANDIDATES = 300
 RRF_K = 60
 MAX_RESULTS = 1000
-# Cosine distance above which a semantic match is too weak to show on its own.
-MAX_SEMANTIC_DISTANCE = 0.55
 HIGHLIGHT_START = "\x02"
 HIGHLIGHT_END = "\x03"
 
 Sort = Literal["relevance", "date"]
+
+
+@dataclass(frozen=True)
+class SemanticTuning:
+    """Which meaning-based matches are close enough to show (cosine distance)."""
+
+    max_distance: float = 0.50
+    margin: float = 0.08
 
 
 @dataclass
@@ -84,6 +90,7 @@ async def search(
     sort: Sort = "relevance",
     offset: int = 0,
     limit: int = 30,
+    tuning: SemanticTuning = SemanticTuning(),
 ) -> SearchResult:
     mailboxes = await _mailboxes(db, account_id)
     node = parse(q)
@@ -144,7 +151,9 @@ async def search(
 
     semantic = False
     if embedder is not None:
-        semantic_rows = await _semantic(db, account_id, node, mailboxes, language, embedder, terms)
+        semantic_rows = await _semantic(
+            db, account_id, node, mailboxes, language, embedder, terms, tuning
+        )
         if semantic_rows is not None:
             semantic = True
             for rank, (mid, thread, when, _dist) in enumerate(semantic_rows):
@@ -185,6 +194,7 @@ async def _semantic(
     language: str,
     embedder: Embedder,
     terms: list[str],
+    tuning: SemanticTuning = SemanticTuning(),
 ) -> list[tuple[uuid.UUID, str, datetime, float]] | None:
     """Messages nearest in meaning, or None if semantic search isn't available yet."""
     model = embedder.model
@@ -223,10 +233,16 @@ async def _semantic(
             {**structural.params, "a": account_id, "qv": str(vector)},
         )
     ).all()
+    if not rows:
+        return []
+    # Keep matches close to the best one. Unrelated mail sits at a fairly constant
+    # distance, so a fixed cut-off either drops good matches for vague queries or lets
+    # noise through for precise ones; the gap from the best match separates them.
+    cutoff = min(tuning.max_distance, float(rows[0].dist) + tuning.margin)
     seen: dict[uuid.UUID, tuple[uuid.UUID, str, datetime, float]] = {}
     for r in rows:
-        if r.dist > MAX_SEMANTIC_DISTANCE:
-            continue
+        if r.dist > cutoff:
+            break  # rows are sorted by distance
         if r.message_id not in seen:
             seen[r.message_id] = (r.message_id, r.thread_jmap_id, r.received_at, float(r.dist))
     return list(seen.values())

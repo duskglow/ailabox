@@ -192,6 +192,24 @@ Language model for natural-language search, Ask mode and routing suggestions. Wi
 Language model name at the provider. Empty means the provider's default (claude-opus-5-5 for anthropic).
 
 
+### `ai.llm_temperature`
+
+- Type: `float | None`
+- Default: `0.2`
+- Environment: `NEUTRON_AI__LLM_TEMPERATURE`
+
+Sampling temperature sent with each request to Ollama or an OpenAI-compatible server. Low values keep search translation and Ask answers close to the facts. Empty (null) leaves it to the server. Not sent to Claude, which doesn't accept it.
+
+
+### `ai.llm_disable_thinking`
+
+- Type: `bool`
+- Default: `true`
+- Environment: `NEUTRON_AI__LLM_DISABLE_THINKING`
+
+Ask local models with a thinking mode (e.g. Qwen3) not to use it. Neutron asks for short JSON answers; thinking first makes them much slower and can use up the token limit. Sent as chat_template_kwargs (llama.cpp, vLLM) or think (Ollama); turn off if your server rejects it.
+
+
 ### `ai.ollama_url`
 
 - Type: `str`
@@ -219,6 +237,24 @@ Base URL of an OpenAI-compatible API (vLLM, llama.cpp, LM Studio...).
 API key for a cloud or OpenAI-compatible provider.
 
 
+### `ai.embedding_url`
+
+- Type: `str`
+- Default: `""`
+- Environment: `NEUTRON_AI__EMBEDDING_URL`
+
+Base URL of a separate OpenAI-compatible server for embeddings (e.g. a second llama.cpp server started with --embedding). Empty: use openai_compatible_url.
+
+
+### `ai.embedding_api_key`
+
+- Type: `SecretStr`
+- Default: (secret, empty)
+- Environment: `NEUTRON_AI__EMBEDDING_API_KEY`
+
+API key for embedding_url. Empty: use api_key.
+
+
 ## `[search]`
 
 Search indexing.
@@ -240,6 +276,24 @@ PostgreSQL text-search configuration used for stemming subjects and bodies (e.g.
 - Environment: `NEUTRON_SEARCH__EMBED_BATCH_SIZE`
 
 Texts sent to the embedding model per request while indexing.
+
+
+### `search.semantic_max_distance`
+
+- Type: `float`
+- Default: `0.5`
+- Environment: `NEUTRON_SEARCH__SEMANTIC_MAX_DISTANCE`
+
+Search by meaning: the furthest (cosine distance) a meaning-only match may be. Model-dependent; the default suits nomic-embed-text.
+
+
+### `search.semantic_margin`
+
+- Type: `float`
+- Default: `0.08`
+- Environment: `NEUTRON_SEARCH__SEMANTIC_MARGIN`
+
+Search by meaning: how much further than the best match another meaning-only match may be. Larger shows more loosely related mail.
 
 
 ### `search.index_pause_seconds`
