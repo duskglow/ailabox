@@ -1,10 +1,20 @@
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, unwrap, type Conversation, type Mailbox, type User } from '../api/client'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  api,
+  unwrap,
+  type Conversation,
+  type Mailbox,
+  type MessageDetail,
+  type MessageSummary,
+  type User,
+} from '../api/client'
+import { UNDO_SECONDS, type ComposeInit } from '../lib/compose'
 import {
   ROLE_ICONS,
   ROLE_NAMES,
   ROLE_ORDER,
+  refreshMail,
   useConversations,
   useMailAction,
   useMailEvents,
@@ -12,15 +22,20 @@ import {
   type ActionRequest,
 } from '../lib/mail'
 import { CommandBar, type Command } from './CommandBar'
+import type { SentInfo } from './Composer'
 import { ConversationList } from './ConversationList'
 import { Logo } from './Logo'
 import { SecuritySettings } from './SecuritySettings'
 import { ThreadView } from './ThreadView'
 
+// The editor is large; load it the first time someone writes.
+const Composer = lazy(() => import('./Composer').then((m) => ({ default: m.Composer })))
+
 /** Actions that take a conversation out of the current view. */
 const REMOVES = new Set(['archive', 'trash', 'spam', 'move', 'inbox', 'not_spam'])
 
 type Page = { items: Conversation[]; next_cursor: string | null }
+type Toast = { text: string; undo?: string }
 
 function isTyping(e: KeyboardEvent): boolean {
   const t = e.target as HTMLElement | null
@@ -35,7 +50,32 @@ export function Shell({ user }: { user: User }) {
   const [openThread, setOpenThread] = useState<string | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [composer, setComposer] = useState<{ init: ComposeInit; key: number } | null>(null)
+  const [toast, setToast] = useState<Toast | null>(null)
   const action = useMailAction()
+
+  const compose = useCallback((init: ComposeInit) => setComposer({ init, key: Date.now() }), [])
+
+  // Toasts disappear on their own; an undo toast lasts as long as the undo window.
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), toast.undo ? UNDO_SECONDS * 1000 : 4000)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  const undoSend = async (submissionId: string) => {
+    setToast({ text: 'Cancelling…' })
+    const r = await api.POST('/api/v1/send/{submission_id}/cancel', {
+      params: { path: { submission_id: submissionId } },
+    })
+    if (r.data) {
+      setToast({ text: 'Sending cancelled. Your message is back in drafts.' })
+      compose({ kind: 'draft', draftId: r.data.draft_id })
+    } else {
+      setToast({ text: 'Too late: the message was already sent.' })
+    }
+    refreshMail(qc)
+  }
   useMailEvents()
 
   const boxes = useMemo(() => mailboxes.data ?? [], [mailboxes.data])
@@ -85,10 +125,32 @@ export function Shell({ user }: { user: User }) {
       const c = items[index]
       if (!c) return
       setSelected(index)
+      if (current?.role === 'drafts') {
+        compose({ kind: 'draft', draftId: c.message_id })
+        return
+      }
       setOpenThread(c.thread_id)
       if (c.unread) action.mutate({ action: 'read', threadIds: [c.thread_id] })
     },
-    [items, action],
+    [items, action, current?.role, compose],
+  )
+
+  /** Reply to or forward the newest message of the open conversation. */
+  const composeFromThread = useCallback(
+    async (kind: 'reply' | 'replyAll' | 'forward') => {
+      if (!openThread) return
+      const thread = qc.getQueryData<MessageSummary[]>(['thread', openThread])
+      const latest = thread?.[thread.length - 1]
+      if (!latest) return
+      const detail =
+        qc.getQueryData<MessageDetail>(['message', latest.id, false]) ??
+        qc.getQueryData<MessageDetail>(['message', latest.id, true]) ??
+        unwrap(
+          await api.GET('/api/v1/messages/{message_id}', { params: { path: { message_id: latest.id } } }),
+        )
+      compose({ kind, original: latest, detail })
+    },
+    [openThread, qc, compose],
   )
 
   const selectMailbox = (id: string) => {
@@ -108,6 +170,7 @@ export function Shell({ user }: { user: User }) {
         return
       }
       if (paletteOpen || settingsOpen || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
+      if (composer && (e.target as HTMLElement | null)?.closest('.composer')) return
       const t = target ? [target] : []
       switch (e.key) {
         case 'j':
@@ -148,6 +211,18 @@ export function Shell({ user }: { user: User }) {
         case '/':
           setPaletteOpen(true)
           break
+        case 'c':
+          compose({ kind: 'new' })
+          break
+        case 'r':
+          void composeFromThread('reply')
+          break
+        case 'a':
+          void composeFromThread('replyAll')
+          break
+        case 'f':
+          void composeFromThread('forward')
+          break
         default:
           return
       }
@@ -155,9 +230,10 @@ export function Shell({ user }: { user: User }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [items.length, open, paletteOpen, run, selected, settingsOpen, target, targetConv])
+  }, [items.length, open, paletteOpen, run, selected, settingsOpen, target, targetConv, compose, composeFromThread, composer])
 
   const commands: Command[] = [
+    { id: 'compose', label: 'New message', group: 'Mail', run: () => compose({ kind: 'new' }) },
     ...[...system, ...labels].map((b) => ({
       id: `view:${b.id}`,
       label: `Go to ${b.role ? ROLE_NAMES[b.role] ?? b.name : b.name}`,
@@ -206,6 +282,9 @@ export function Shell({ user }: { user: User }) {
         <div className="rail-head">
           <Logo />
         </div>
+        <button className="primary compose-button" onClick={() => compose({ kind: 'new' })} title="New message (c)">
+          ✎ Compose
+        </button>
         <button className="search-trigger" onClick={() => setPaletteOpen(true)}>
           <span>Search or run a command</span>
           <kbd>Ctrl K</kbd>
@@ -251,6 +330,7 @@ export function Shell({ user }: { user: User }) {
             hasMore={!!conversations.hasNextPage}
             loadingMore={conversations.isFetchingNextPage}
             onLoadMore={() => void conversations.fetchNextPage()}
+            showRecipients={current?.role === 'sent' || current?.role === 'drafts'}
           />
         )}
       </section>
@@ -262,6 +342,7 @@ export function Shell({ user }: { user: User }) {
             threadId={openThread}
             mailboxes={boxes}
             onAction={run}
+            onCompose={(kind, original, detail) => compose({ kind, original, detail })}
             onClose={() => setOpenThread(null)}
           />
         ) : (
@@ -275,6 +356,33 @@ export function Shell({ user }: { user: User }) {
         )}
       </section>
 
+      {composer && (
+        <Suspense fallback={null}>
+        <Composer
+          key={composer.key}
+          init={composer.init}
+          onClose={(message) => {
+            setComposer(null)
+            if (message) setToast({ text: message })
+          }}
+          onSent={(info: SentInfo) => {
+            setComposer(null)
+            setToast({ text: 'Sending…', undo: info.submissionId })
+            refreshMail(qc)
+          }}
+        />
+        </Suspense>
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          <span>{toast.text}</span>
+          {toast.undo && (
+            <button className="link" onClick={() => void undoSend(toast.undo!)}>
+              Undo
+            </button>
+          )}
+        </div>
+      )}
       {paletteOpen && <CommandBar commands={commands} onClose={() => setPaletteOpen(false)} />}
       {settingsOpen && <SecuritySettings user={user} onClose={() => setSettingsOpen(false)} />}
     </div>

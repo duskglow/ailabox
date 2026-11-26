@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 import { api, unwrap, type User } from '../api/client'
+import { IdentitySettings } from './IdentitySettings'
 
 export function SecuritySettings({ user, onClose }: { user: User; onClose: () => void }) {
   useEffect(() => {
@@ -20,11 +21,12 @@ export function SecuritySettings({ user, onClose }: { user: User; onClose: () =>
         onMouseDown={(e) => e.stopPropagation()}
       >
         <header className="dialog-head">
-          <h2 id="security-title">Security</h2>
+          <h2 id="security-title">Settings</h2>
           <button className="link" onClick={onClose} aria-label="Close">
             Close
           </button>
         </header>
+        <IdentitySettings />
         <TwoFactor user={user} />
         <ApiTokens />
       </div>

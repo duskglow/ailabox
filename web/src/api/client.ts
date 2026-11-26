@@ -10,6 +10,11 @@ export type MessageSummary = components['schemas']['MessageSummary']
 export type MessageDetail = components['schemas']['MessageDetail']
 export type Address = components['schemas']['Address']
 export type MailAction = components['schemas']['ActionIn']['action']
+export type Identity = components['schemas']['IdentityOut']
+export type ComposeBody = components['schemas']['SendIn']
+export type Recipient = components['schemas']['RecipientIn']
+export type OutgoingAttachment = components['schemas']['AttachmentIn']
+export type DraftDetail = components['schemas']['DraftDetail']
 
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
@@ -33,6 +38,24 @@ const csrf: Middleware = {
 
 export const api = createClient<paths>({ baseUrl: '/', credentials: 'same-origin' })
 api.use(csrf)
+
+/** Upload a file for attaching. Plain fetch, because the body is multipart. */
+export async function uploadFile(
+  file: Blob,
+  name: string,
+): Promise<{ blob_id: string; name: string; type: string; size: number }> {
+  const form = new FormData()
+  form.append('file', file, name)
+  const response = await fetch('/api/v1/uploads', {
+    method: 'POST',
+    body: form,
+    credentials: 'same-origin',
+    headers: { 'X-CSRF-Token': readCookie('neutron_csrf') },
+  })
+  const data: unknown = await response.json().catch(() => undefined)
+  if (!response.ok) throw new ApiError(response.status, errorMessage(data))
+  return data as { blob_id: string; name: string; type: string; size: number }
+}
 
 export class ApiError extends Error {
   status: number

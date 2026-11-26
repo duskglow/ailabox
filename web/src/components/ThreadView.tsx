@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Mailbox, MessageSummary } from '../api/client'
+import type { Mailbox, MessageDetail, MessageSummary } from '../api/client'
 import { addressList, displayName, fileSize, fullDate, shortDate } from '../lib/format'
 import { useMessage, useThread, type ActionRequest } from '../lib/mail'
 
@@ -7,6 +7,7 @@ interface Props {
   threadId: string
   mailboxes: Mailbox[]
   onAction: (req: ActionRequest) => void
+  onCompose: (kind: 'reply' | 'replyAll' | 'forward', m: MessageSummary, d: MessageDetail) => void
   onClose: () => void
 }
 
@@ -21,6 +22,7 @@ function ThreadBody({
   threadId,
   mailboxes,
   onAction,
+  onCompose,
   onClose,
   messages,
 }: Props & { messages: MessageSummary[] }) {
@@ -94,6 +96,7 @@ function ThreadBody({
       <div className="thread-messages">
         {messages.map((m) => (
           <MessageCard
+            onCompose={onCompose}
             key={m.id}
             summary={m}
             open={expanded.has(m.id)}
@@ -112,7 +115,12 @@ function ThreadBody({
   )
 }
 
-function MessageCard(props: { summary: MessageSummary; open: boolean; onToggle: () => void }) {
+function MessageCard(props: {
+  summary: MessageSummary
+  open: boolean
+  onToggle: () => void
+  onCompose: Props['onCompose']
+}) {
   const { summary: m, open } = props
   const sender = m.from[0]
   return (
@@ -127,12 +135,12 @@ function MessageCard(props: { summary: MessageSummary; open: boolean; onToggle: 
         </time>
         {!open && <span className="message-preview muted">{m.preview}</span>}
       </button>
-      {open && <MessageBody summary={m} />}
+      {open && <MessageBody summary={m} onCompose={props.onCompose} />}
     </section>
   )
 }
 
-function MessageBody({ summary: m }: { summary: MessageSummary }) {
+function MessageBody({ summary: m, onCompose }: { summary: MessageSummary; onCompose: Props['onCompose'] }) {
   const [images, setImages] = useState(false)
   const detail = useMessage(m.id, images)
 
@@ -178,6 +186,17 @@ function MessageBody({ summary: m }: { summary: MessageSummary }) {
             </ul>
           )}
           {detail.data.list_unsubscribe && <Unsubscribe header={detail.data.list_unsubscribe} />}
+          <div className="reply-bar">
+            <button onClick={() => onCompose('reply', m, detail.data)} title="Reply (r)">
+              ↩ Reply
+            </button>
+            <button onClick={() => onCompose('replyAll', m, detail.data)} title="Reply all (a)">
+              ↩ Reply all
+            </button>
+            <button onClick={() => onCompose('forward', m, detail.data)} title="Forward (f)">
+              ↪ Forward
+            </button>
+          </div>
         </>
       )}
     </div>

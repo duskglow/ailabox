@@ -103,6 +103,7 @@ class ConversationOut(BaseModel):
     preview: str
     senders: list[str]
     from_: list[Address] = Field(alias="from")
+    to: list[Address] = Field(description="Recipients of the latest message.")
     received_at: datetime
     count: int
     unread: bool
@@ -140,6 +141,7 @@ class MessageSummary(BaseModel):
 
 
 class AttachmentOut(BaseModel):
+    blob_id: str = Field(description="Reuse it to forward this attachment.")
     name: str
     type: str
     size: int
@@ -313,11 +315,11 @@ _CONVERSATIONS_SQL = text(
         AND (NOT :unread OR NOT is_seen)
       GROUP BY thread_jmap_id
     )
-    SELECT t.*, m.id AS message_id, m.subject, m.preview, m."from" AS from_,
+    SELECT t.*, m.id AS message_id, m.subject, m.preview, m."from" AS from_, m."to" AS to_,
            m.mailbox_ids AS latest_mailboxes
     FROM t
     JOIN LATERAL (
-      SELECT id, subject, preview, "from", mailbox_ids
+      SELECT id, subject, preview, "from", "to", mailbox_ids
       FROM message
       WHERE account_id = :a AND thread_jmap_id = t.thread_jmap_id
         AND (CAST(:mb AS text) IS NULL OR CAST(:mb AS text) = ANY(mailbox_ids))
@@ -383,6 +385,7 @@ async def list_conversations(
                 preview=r["preview"],
                 senders=senders[-3:],
                 **{"from": r["from_"]},
+                to=r["to_"],
                 received_at=r["last_at"],
                 count=r["n"],
                 unread=r["unread"],
@@ -441,6 +444,7 @@ async def get_message(
         remote_images_loaded=images,
         attachments=[
             AttachmentOut(
+                blob_id=a.blob_id,
                 name=a.name,
                 type=a.type,
                 size=a.size,

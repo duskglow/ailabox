@@ -412,6 +412,167 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/identities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Identities
+         * @description Addresses this account can send from.
+         */
+        get: operations["list_identities_api_v1_identities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identities/{identity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Identity
+         * @description Set the display name or signature used when sending from an address.
+         */
+        patch: operations["update_identity_api_v1_identities__identity_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload
+         * @description Upload an attachment or inline image. Use the returned blob_id when sending.
+         */
+        post: operations["upload_api_v1_uploads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest
+         * @description Addresses from your mail that match, most frequent first.
+         */
+        get: operations["suggest_api_v1_contacts_suggest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Draft
+         * @description Save a draft. Pass draft_id to replace the previous version.
+         */
+        post: operations["save_draft_api_v1_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Draft
+         * @description A draft in a form the composer can edit.
+         */
+        get: operations["get_draft_api_v1_drafts__draft_id__get"];
+        put?: never;
+        post?: never;
+        /** Discard Draft */
+        delete: operations["discard_draft_api_v1_drafts__draft_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send
+         * @description Send a message, optionally held for ``delay_seconds`` so it can be cancelled.
+         */
+        post: operations["send_api_v1_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/send/{submission_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Send
+         * @description Stop a held message from being sent and turn it back into a draft.
+         */
+        post: operations["cancel_send_api_v1_send__submission_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -445,8 +606,24 @@ export interface components {
             /** Email */
             email: string;
         };
+        /** AttachmentIn */
+        AttachmentIn: {
+            /** Blob Id */
+            blob_id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Cid */
+            cid?: string | null;
+        };
         /** AttachmentOut */
         AttachmentOut: {
+            /**
+             * Blob Id
+             * @description Reuse it to forward this attachment.
+             */
+            blob_id: string;
             /** Name */
             name: string;
             /** Type */
@@ -459,6 +636,52 @@ export interface components {
             download_url: string;
             /** Inline */
             inline: boolean;
+        };
+        /** Body_upload_api_v1_uploads_post */
+        Body_upload_api_v1_uploads_post: {
+            /** File */
+            file: string;
+        };
+        /** CancelOut */
+        CancelOut: {
+            /**
+             * Draft Id
+             * Format: uuid
+             */
+            draft_id: string;
+        };
+        /** ComposeIn */
+        ComposeIn: {
+            /** Identity Id */
+            identity_id: string;
+            /** To */
+            to?: components["schemas"]["RecipientIn"][];
+            /** Cc */
+            cc?: components["schemas"]["RecipientIn"][];
+            /** Bcc */
+            bcc?: components["schemas"]["RecipientIn"][];
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /**
+             * Html
+             * @default
+             */
+            html: string;
+            /** Attachments */
+            attachments?: components["schemas"]["AttachmentIn"][];
+            /**
+             * Reply To Message Id
+             * @description The message being replied to (sets threading headers).
+             */
+            reply_to_message_id?: string | null;
+            /**
+             * Draft Id
+             * @description The draft this replaces; it's deleted once saved or sent.
+             */
+            draft_id?: string | null;
         };
         /** ConversationOut */
         ConversationOut: {
@@ -477,6 +700,11 @@ export interface components {
             senders: string[];
             /** From */
             from: components["schemas"]["Address"][];
+            /**
+             * To
+             * @description Recipients of the latest message.
+             */
+            to: components["schemas"]["Address"][];
             /**
              * Received At
              * Format: date-time
@@ -500,6 +728,38 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** DraftDetail */
+        DraftDetail: {
+            /**
+             * Draft Id
+             * Format: uuid
+             */
+            draft_id: string;
+            /** Identity Id */
+            identity_id: string | null;
+            /** To */
+            to: components["schemas"]["Address"][];
+            /** Cc */
+            cc: components["schemas"]["Address"][];
+            /** Bcc */
+            bcc: components["schemas"]["Address"][];
+            /** Subject */
+            subject: string;
+            /** Html */
+            html: string;
+            /** Attachments */
+            attachments: components["schemas"]["AttachmentIn"][];
+            /** Reply To Message Id */
+            reply_to_message_id: string | null;
+        };
+        /** DraftOut */
+        DraftOut: {
+            /**
+             * Draft Id
+             * Format: uuid
+             */
+            draft_id: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -513,6 +773,24 @@ export interface components {
             version: string;
             /** Database */
             database: string;
+        };
+        /** IdentityOut */
+        IdentityOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Html Signature */
+            html_signature: string;
+        };
+        /** IdentityPatch */
+        IdentityPatch: {
+            /** Name */
+            name?: string | null;
+            /** Html Signature */
+            html_signature?: string | null;
         };
         /** LinkIn */
         LinkIn: {
@@ -660,6 +938,67 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** RecipientIn */
+        RecipientIn: {
+            /** Email */
+            email: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /** SendIn */
+        SendIn: {
+            /** Identity Id */
+            identity_id: string;
+            /** To */
+            to?: components["schemas"]["RecipientIn"][];
+            /** Cc */
+            cc?: components["schemas"]["RecipientIn"][];
+            /** Bcc */
+            bcc?: components["schemas"]["RecipientIn"][];
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /**
+             * Html
+             * @default
+             */
+            html: string;
+            /** Attachments */
+            attachments?: components["schemas"]["AttachmentIn"][];
+            /**
+             * Reply To Message Id
+             * @description The message being replied to (sets threading headers).
+             */
+            reply_to_message_id?: string | null;
+            /**
+             * Draft Id
+             * @description The draft this replaces; it's deleted once saved or sent.
+             */
+            draft_id?: string | null;
+            /**
+             * Delay Seconds
+             * @description Hold the message this long before sending (undo window or send later).
+             * @default 0
+             */
+            delay_seconds: number;
+        };
+        /** SendOut */
+        SendOut: {
+            /** Submission Id */
+            submission_id: string;
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Send At */
+            send_at: string | null;
+        };
         /** SetupAdminIn */
         SetupAdminIn: {
             /** Setup Token */
@@ -675,6 +1014,13 @@ export interface components {
             needs_setup: boolean;
             /** Version */
             version: string;
+        };
+        /** Suggestion */
+        Suggestion: {
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
         };
         /** TokenCreated */
         TokenCreated: {
@@ -754,6 +1100,17 @@ export interface components {
             secret: string;
             /** Otpauth Uri */
             otpauth_uri: string;
+        };
+        /** UploadOut */
+        UploadOut: {
+            /** Blob Id */
+            blob_id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Size */
+            size: number;
         };
         /** UserOut */
         UserOut: {
@@ -1427,6 +1784,283 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    list_identities_api_v1_identities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityOut"][];
+                };
+            };
+        };
+    };
+    update_identity_api_v1_identities__identity_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_api_v1_uploads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_api_v1_uploads_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_api_v1_contacts_suggest_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_draft_api_v1_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComposeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_draft_api_v1_drafts__draft_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_draft_api_v1_drafts__draft_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_api_v1_send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_send_api_v1_send__submission_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

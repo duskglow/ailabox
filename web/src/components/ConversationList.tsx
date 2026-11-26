@@ -11,10 +11,12 @@ interface Props {
   hasMore: boolean
   loadingMore: boolean
   onLoadMore: () => void
+  /** In Sent and Drafts, show who it's to rather than who it's from. */
+  showRecipients?: boolean
 }
 
 export function ConversationList(props: Props) {
-  const { items, selectedIndex, openThreadId, hasMore, loadingMore, onLoadMore } = props
+  const { items, selectedIndex, openThreadId, hasMore, loadingMore, onLoadMore, showRecipients } = props
   const sentinel = useRef<HTMLLIElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
 
@@ -53,7 +55,9 @@ export function ConversationList(props: Props) {
         >
           <div className="conv-top">
             <span className="conv-senders">
-              {c.senders.join(', ') || '(no sender)'}
+              {showRecipients
+                ? `To: ${c.to.map((a) => a.name || a.email).join(', ') || '(no recipients)'}`
+                : c.senders.join(', ') || '(no sender)'}
               {c.count > 1 && <span className="conv-count">{c.count}</span>}
             </span>
             <span className="conv-meta">

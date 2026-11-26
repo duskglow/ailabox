@@ -868,6 +868,393 @@
           }
         }
       }
+    },
+    "/api/v1/identities": {
+      "get": {
+        "tags": [
+          "compose"
+        ],
+        "summary": "List Identities",
+        "description": "Addresses this account can send from.",
+        "operationId": "list_identities_api_v1_identities_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IdentityOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Identities Api V1 Identities Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/identities/{identity_id}": {
+      "patch": {
+        "tags": [
+          "compose"
+        ],
+        "summary": "Update Identity",
+        "description": "Set the display name or signature used when sending from an address.",
+        "operationId": "update_identity_api_v1_identities__identity_id__patch",
+        "parameters": [
+          {
+            "name": "identity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/uploads": {
+      "post": {
+        "tags": [
+          "compose"
+        ],
+        "summary": "Upload",
+        "description": "Upload an attachment or inline image. Use the returned blob_id when sending.",
+        "operationId": "upload_api_v1_uploads_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_api_v1_uploads_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contacts/suggest": {
+      "get": {
+        "tags": [
+          "compose"
+        ],
+        "summary": "Suggest",
+        "description": "Addresses from your mail that match, most frequent first.",
+        "operationId": "suggest_api_v1_contacts_suggest_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 8,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Suggestion"
+                  },
+                  "title": "Response Suggest Api V1 Contacts Suggest Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/drafts": {
+      "post": {
+        "tags": [
+          "compose"
+        ],
+        "summary": "Save Draft",
+        "description": "Save a draft. Pass draft_id to replace the previous version.",
+        "operationId": "save_draft_api_v1_drafts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComposeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/drafts/{draft_id}": {
+      "get": {
+        "tags": [
+          "compose"
+        ],
+        "summary": "Get Draft",
+        "description": "A draft in a form the composer can edit.",
+        "operationId": "get_draft_api_v1_drafts__draft_id__get",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "compose"
+        ],
+        "summary": "Discard Draft",
+        "operationId": "discard_draft_api_v1_drafts__draft_id__delete",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/send": {
+      "post": {
+        "tags": [
+          "compose"
+        ],
+        "summary": "Send",
+        "description": "Send a message, optionally held for ``delay_seconds`` so it can be cancelled.",
+        "operationId": "send_api_v1_send_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/send/{submission_id}/cancel": {
+      "post": {
+        "tags": [
+          "compose"
+        ],
+        "summary": "Cancel Send",
+        "description": "Stop a held message from being sent and turn it back into a draft.",
+        "operationId": "cancel_send_api_v1_send__submission_id__cancel_post",
+        "parameters": [
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Submission Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -960,8 +1347,51 @@
         ],
         "title": "Address"
       },
+      "AttachmentIn": {
+        "properties": {
+          "blob_id": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Blob Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Type"
+          },
+          "cid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "blob_id",
+          "name",
+          "type"
+        ],
+        "title": "AttachmentIn"
+      },
       "AttachmentOut": {
         "properties": {
+          "blob_id": {
+            "type": "string",
+            "title": "Blob Id",
+            "description": "Reuse it to forward this attachment."
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -989,6 +1419,7 @@
         },
         "type": "object",
         "required": [
+          "blob_id",
           "name",
           "type",
           "size",
@@ -997,6 +1428,117 @@
           "inline"
         ],
         "title": "AttachmentOut"
+      },
+      "Body_upload_api_v1_uploads_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_api_v1_uploads_post"
+      },
+      "CancelOut": {
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Draft Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "draft_id"
+        ],
+        "title": "CancelOut"
+      },
+      "ComposeIn": {
+        "properties": {
+          "identity_id": {
+            "type": "string",
+            "title": "Identity Id"
+          },
+          "to": {
+            "items": {
+              "$ref": "#/components/schemas/RecipientIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "To"
+          },
+          "cc": {
+            "items": {
+              "$ref": "#/components/schemas/RecipientIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Cc"
+          },
+          "bcc": {
+            "items": {
+              "$ref": "#/components/schemas/RecipientIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Bcc"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 998,
+            "title": "Subject",
+            "default": ""
+          },
+          "html": {
+            "type": "string",
+            "maxLength": 5000000,
+            "title": "Html",
+            "default": ""
+          },
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/AttachmentIn"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Attachments"
+          },
+          "reply_to_message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply To Message Id",
+            "description": "The message being replied to (sets threading headers)."
+          },
+          "draft_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Id",
+            "description": "The draft this replaces; it's deleted once saved or sent."
+          }
+        },
+        "type": "object",
+        "required": [
+          "identity_id"
+        ],
+        "title": "ComposeIn"
       },
       "ConversationOut": {
         "properties": {
@@ -1030,6 +1572,14 @@
             },
             "type": "array",
             "title": "From"
+          },
+          "to": {
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            },
+            "type": "array",
+            "title": "To",
+            "description": "Recipients of the latest message."
           },
           "received_at": {
             "type": "string",
@@ -1069,6 +1619,7 @@
           "preview",
           "senders",
           "from",
+          "to",
           "received_at",
           "count",
           "unread",
@@ -1106,6 +1657,101 @@
         ],
         "title": "ConversationPage"
       },
+      "DraftDetail": {
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Draft Id"
+          },
+          "identity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identity Id"
+          },
+          "to": {
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            },
+            "type": "array",
+            "title": "To"
+          },
+          "cc": {
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            },
+            "type": "array",
+            "title": "Cc"
+          },
+          "bcc": {
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            },
+            "type": "array",
+            "title": "Bcc"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "html": {
+            "type": "string",
+            "title": "Html"
+          },
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/AttachmentIn"
+            },
+            "type": "array",
+            "title": "Attachments"
+          },
+          "reply_to_message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply To Message Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "draft_id",
+          "identity_id",
+          "to",
+          "cc",
+          "bcc",
+          "subject",
+          "html",
+          "attachments",
+          "reply_to_message_id"
+        ],
+        "title": "DraftDetail"
+      },
+      "DraftOut": {
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Draft Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "draft_id"
+        ],
+        "title": "DraftOut"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1141,6 +1787,64 @@
           "database"
         ],
         "title": "Health"
+      },
+      "IdentityOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "html_signature": {
+            "type": "string",
+            "title": "Html Signature"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "html_signature"
+        ],
+        "title": "IdentityOut"
+      },
+      "IdentityPatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "html_signature": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Html Signature"
+          }
+        },
+        "type": "object",
+        "title": "IdentityPatch"
       },
       "LinkIn": {
         "properties": {
@@ -1582,6 +2286,149 @@
         ],
         "title": "PasswordChangeIn"
       },
+      "RecipientIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "RecipientIn"
+      },
+      "SendIn": {
+        "properties": {
+          "identity_id": {
+            "type": "string",
+            "title": "Identity Id"
+          },
+          "to": {
+            "items": {
+              "$ref": "#/components/schemas/RecipientIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "To"
+          },
+          "cc": {
+            "items": {
+              "$ref": "#/components/schemas/RecipientIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Cc"
+          },
+          "bcc": {
+            "items": {
+              "$ref": "#/components/schemas/RecipientIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Bcc"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 998,
+            "title": "Subject",
+            "default": ""
+          },
+          "html": {
+            "type": "string",
+            "maxLength": 5000000,
+            "title": "Html",
+            "default": ""
+          },
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/AttachmentIn"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Attachments"
+          },
+          "reply_to_message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply To Message Id",
+            "description": "The message being replied to (sets threading headers)."
+          },
+          "draft_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Id",
+            "description": "The draft this replaces; it's deleted once saved or sent."
+          },
+          "delay_seconds": {
+            "type": "integer",
+            "maximum": 2592000.0,
+            "minimum": 0.0,
+            "title": "Delay Seconds",
+            "description": "Hold the message this long before sending (undo window or send later).",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "identity_id"
+        ],
+        "title": "SendIn"
+      },
+      "SendOut": {
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "title": "Submission Id"
+          },
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id"
+          },
+          "send_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "submission_id",
+          "message_id",
+          "send_at"
+        ],
+        "title": "SendOut"
+      },
       "SetupAdminIn": {
         "properties": {
           "setup_token": {
@@ -1628,6 +2475,24 @@
           "version"
         ],
         "title": "SetupStatus"
+      },
+      "Suggestion": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "email"
+        ],
+        "title": "Suggestion"
       },
       "TokenCreated": {
         "properties": {
@@ -1851,6 +2716,34 @@
           "otpauth_uri"
         ],
         "title": "TotpSetupOut"
+      },
+      "UploadOut": {
+        "properties": {
+          "blob_id": {
+            "type": "string",
+            "title": "Blob Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "blob_id",
+          "name",
+          "type",
+          "size"
+        ],
+        "title": "UploadOut"
       },
       "UserOut": {
         "properties": {

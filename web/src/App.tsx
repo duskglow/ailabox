@@ -8,6 +8,9 @@ export default function App() {
   const setup = useQuery({
     queryKey: ['setup'],
     queryFn: async () => unwrap(await api.GET('/api/v1/setup')),
+    // Ride out a server restart (e.g. during an upgrade) before showing an error.
+    retry: 6,
+    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
   })
   const me = useQuery({
     queryKey: ['me'],

@@ -19,6 +19,7 @@ dependencies = [
   "httpx>=0.28",
   "tomli-w>=1.1",
   "nh3>=0.2.18",
+  "python-multipart>=0.0.18",
 ]
 
 [project.optional-dependencies]

@@ -41,7 +41,7 @@ Browser ─► Caddy (TLS) ─► web (static app)  │
    New mail arrives by polling (default every 15 seconds), because Stalwart's
    administrator push stream doesn't cover impersonated accounts. Real-time push with
    a per-user credential is planned.
-3. Compose and send: identities, attachments, inline images
+3. Compose and send: identities, attachments, inline images, drafts, undo send (done)
 4. Search: query language, full-text and semantic search, natural-language queries, Ask mode
 5. Views and rules: saved views, bulk actions, rule engine, command bar actions
 6. AI routing: suggestions, feedback, AI views

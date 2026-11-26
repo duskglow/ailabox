@@ -23,3 +23,11 @@ All notable changes to this project are documented here. The format follows
   a signed proxy that refuses internal addresses; inline images and attachments;
   archive, trash, spam, read and unread, star, labels, move; keyboard shortcuts; live
   updates over server-sent events; phone layout.
+- Writing mail: a rich-text composer with address suggestions from your mail, Cc and
+  Bcc, choosing which address to send from, attachments, pasted and dropped inline
+  images, reply, reply all (from the address the message was sent to) and forward
+  (with attachments), drafts that save automatically and reopen from Drafts, send
+  with Ctrl+Enter, and a 10-second undo that holds the message on the server
+  (Stalwart's FUTURERELEASE) so cancelling really stops it. Display name and
+  signature for each sending address. Outgoing HTML is cleaned and gets a plain-text
+  alternative; Bcc recipients are never exposed in headers.
