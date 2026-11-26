@@ -1,0 +1,9 @@
+{
+  "@type": "PostgreSql",
+  "host": "db",
+  "port": 5432,
+  "database": "stalwart",
+  "authUsername": "stalwart",
+  "authSecret": { "@type": "Value", "secret": "change-me" },
+  "useTls": false
+}

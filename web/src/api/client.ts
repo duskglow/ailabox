@@ -1,0 +1,57 @@
+import createClient, { type Middleware } from 'openapi-fetch'
+import type { components, paths } from './schema'
+
+export type User = components['schemas']['UserOut']
+export type ApiToken = components['schemas']['TokenOut']
+
+const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+function readCookie(name: string): string {
+  const prefix = `${name}=`
+  for (const part of document.cookie.split('; ')) {
+    if (part.startsWith(prefix)) return decodeURIComponent(part.slice(prefix.length))
+  }
+  return ''
+}
+
+/** Sends the CSRF token the API set as a cookie on every unsafe request. */
+const csrf: Middleware = {
+  onRequest({ request }) {
+    if (UNSAFE.has(request.method)) {
+      request.headers.set('X-CSRF-Token', readCookie('neutron_csrf'))
+    }
+    return request
+  },
+}
+
+export const api = createClient<paths>({ baseUrl: '/', credentials: 'same-origin' })
+api.use(csrf)
+
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+/** Turns an openapi-fetch result into data or a thrown ApiError with a readable message. */
+export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
+  if (result.error !== undefined || !result.response.ok) {
+    throw new ApiError(result.response.status, errorMessage(result.error))
+  }
+  return result.data as T
+}
+
+function errorMessage(error: unknown): string {
+  if (error && typeof error === 'object' && 'detail' in error) {
+    const detail = (error as { detail: unknown }).detail
+    if (typeof detail === 'string') return detail
+    if (Array.isArray(detail) && detail.length > 0) {
+      const first = detail[0] as { msg?: string; loc?: unknown[] }
+      const field = first.loc?.[first.loc.length - 1]
+      return field ? `${String(field)}: ${first.msg ?? 'invalid'}` : (first.msg ?? 'Invalid input')
+    }
+  }
+  return 'Something went wrong. Please try again.'
+}

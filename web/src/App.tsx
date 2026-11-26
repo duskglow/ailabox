@@ -1,0 +1,42 @@
+import { useQuery } from '@tanstack/react-query'
+import { ApiError, api, unwrap } from './api/client'
+import { LoginScreen, SetupScreen } from './components/AuthScreens'
+import { Shell } from './components/Shell'
+
+export default function App() {
+  const setup = useQuery({
+    queryKey: ['setup'],
+    queryFn: async () => unwrap(await api.GET('/api/v1/setup')),
+  })
+  const me = useQuery({
+    queryKey: ['me'],
+    enabled: setup.data?.needs_setup === false,
+    retry: false,
+    queryFn: async () => {
+      try {
+        return unwrap(await api.GET('/api/v1/auth/me'))
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) return null
+        throw e
+      }
+    },
+  })
+
+  if (setup.isError || me.isError) {
+    return (
+      <main className="center-screen">
+        <div className="card">
+          <h1>Can't reach Neutron</h1>
+          <p className="muted">The API isn't responding. Check that the server is running.</p>
+          <button onClick={() => window.location.reload()}>Try again</button>
+        </div>
+      </main>
+    )
+  }
+  if (setup.isPending || (setup.data.needs_setup === false && me.isPending)) {
+    return <main className="center-screen" aria-busy="true" />
+  }
+  if (setup.data.needs_setup) return <SetupScreen />
+  if (!me.data) return <LoginScreen />
+  return <Shell user={me.data} />
+}

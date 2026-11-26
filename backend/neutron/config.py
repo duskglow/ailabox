@@ -1,0 +1,193 @@
+"""Typed configuration.
+
+Settings are read, highest priority first, from:
+
+1. environment variables (``NEUTRON_<SECTION>__<KEY>``, e.g. ``NEUTRON_DATABASE__URL``),
+2. a ``.env`` file in the working directory,
+3. the TOML file named by ``NEUTRON_CONFIG`` (default ``neutron.toml`` in the working
+   directory, then ``/etc/neutron/neutron.toml``),
+4. the defaults below.
+
+Every field carries a description. ``neutron config-docs`` turns them into the
+configuration reference in the documentation, so keep descriptions accurate.
+"""
+
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, Field, SecretStr, field_validator
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+    TomlConfigSettingsSource,
+)
+
+DEFAULT_CONFIG_PATHS = (Path("neutron.toml"), Path("/etc/neutron/neutron.toml"))
+
+
+def config_file_path() -> Path | None:
+    """Return the TOML config file in use, or None if there isn't one."""
+    explicit = os.environ.get("NEUTRON_CONFIG")
+    if explicit:
+        return Path(explicit)
+    for candidate in DEFAULT_CONFIG_PATHS:
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+class ServerSettings(BaseModel):
+    """HTTP server for the API."""
+
+    host: str = Field("0.0.0.0", description="Address the API listens on.")  # noqa: S104
+    port: int = Field(8000, description="Port the API listens on.")
+    public_url: str = Field(
+        "http://localhost:8080",
+        description=(
+            "Public URL of the web app, e.g. ``https://mail.example.com``. Used for "
+            "cookie security, allowed origins and links in notifications."
+        ),
+    )
+    trusted_proxies: list[str] = Field(
+        default_factory=lambda: ["127.0.0.1", "172.16.0.0/12", "10.0.0.0/8"],
+        description="Proxy addresses whose X-Forwarded-For header is trusted.",
+    )
+    log_level: Literal["debug", "info", "warning", "error"] = Field(
+        "info", description="Log verbosity."
+    )
+
+    @property
+    def secure_cookies(self) -> bool:
+        return self.public_url.startswith("https://")
+
+
+class DatabaseSettings(BaseModel):
+    """PostgreSQL connection for Neutron's own data (index, views, rules, accounts)."""
+
+    url: SecretStr = Field(
+        SecretStr("postgresql+asyncpg://neutron:neutron@localhost:5432/neutron"),
+        description=(
+            "SQLAlchemy URL for PostgreSQL 16 or newer, using the asyncpg driver: "
+            "``postgresql+asyncpg://user:password@host:5432/neutron``. The database needs "
+            "the ``vector`` (pgvector) and ``pg_trgm`` extensions."
+        ),
+    )
+    pool_size: int = Field(10, description="Connections kept open in the pool.")
+    auto_migrate: bool = Field(
+        True, description="Apply database migrations automatically when the API starts."
+    )
+
+    @field_validator("url")
+    @classmethod
+    def _require_asyncpg(cls, v: SecretStr) -> SecretStr:
+        raw = v.get_secret_value()
+        if raw.startswith(("postgres://", "postgresql://")):
+            raw = "postgresql+asyncpg://" + raw.split("://", 1)[1]
+        return SecretStr(raw)
+
+
+class StalwartSettings(BaseModel):
+    """Connection to the Stalwart mail server."""
+
+    url: str = Field(
+        "http://stalwart:8080",
+        description="Internal base URL of Stalwart's HTTP listener (JMAP and management API).",
+    )
+    admin_user: str = Field("admin", description="Stalwart administrator user name.")
+    admin_password: SecretStr = Field(
+        SecretStr(""), description="Stalwart administrator password or API key."
+    )
+    mail_hostname: str = Field(
+        "mail.example.com",
+        description="Public host name of the mail server (MX target, IMAP and SMTP host).",
+    )
+
+
+class AISettings(BaseModel):
+    """Embedding and language-model providers. Everything AI is optional."""
+
+    embedding_provider: Literal["none", "ollama", "openai_compatible"] = Field(
+        "none", description="Where embeddings for semantic search come from."
+    )
+    embedding_model: str = Field(
+        "nomic-embed-text", description="Embedding model name at the provider."
+    )
+    llm_provider: Literal["none", "ollama", "anthropic", "openai_compatible"] = Field(
+        "none",
+        description=(
+            "Language model for natural-language search, Ask mode and routing suggestions. "
+            "With ``anthropic`` or another cloud provider, message content is sent to it."
+        ),
+    )
+    llm_model: str = Field("", description="Language model name at the provider.")
+    ollama_url: str = Field("http://ollama:11434", description="Base URL of an Ollama server.")
+    openai_compatible_url: str = Field(
+        "", description="Base URL of an OpenAI-compatible API (vLLM, llama.cpp, LM Studio...)."
+    )
+    api_key: SecretStr = Field(
+        SecretStr(""), description="API key for a cloud or OpenAI-compatible provider."
+    )
+
+
+class SecuritySettings(BaseModel):
+    """Sessions, login protection and first-run setup."""
+
+    session_ttl_hours: int = Field(24 * 14, description="How long a login session lasts.")
+    setup_token: SecretStr = Field(
+        SecretStr(""),
+        description=(
+            "Token required to create the first administrator in the web setup wizard. "
+            "If empty, one is generated and printed to the API log while setup is pending."
+        ),
+    )
+    login_max_failures: int = Field(
+        5, description="Failed logins per user name and address before a lockout."
+    )
+    login_lockout_seconds: int = Field(300, description="Lockout duration after too many failures.")
+
+
+class Settings(BaseSettings):
+    """All Neutron settings."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="NEUTRON_",
+        env_nested_delimiter="__",
+        env_file=".env",
+        extra="ignore",
+    )
+
+    server: ServerSettings = Field(default_factory=ServerSettings)
+    database: DatabaseSettings = Field(default_factory=DatabaseSettings)
+    stalwart: StalwartSettings = Field(default_factory=StalwartSettings)
+    ai: AISettings = Field(default_factory=AISettings)
+    security: SecuritySettings = Field(default_factory=SecuritySettings)
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        sources: list[PydanticBaseSettingsSource] = [
+            init_settings,
+            env_settings,
+            dotenv_settings,
+        ]
+        path = config_file_path()
+        if path is not None and path.is_file():
+            sources.append(TomlConfigSettingsSource(settings_cls, toml_file=path))
+        sources.append(file_secret_settings)
+        return tuple(sources)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

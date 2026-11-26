@@ -1,0 +1,105 @@
+# Neutron deployment. See docs/install.md.
+#
+# First time, generate .env, neutron.toml and stalwart/config.json in this directory:
+#   docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:/deploy" -w /deploy \
+#     ghcr.io/duskglow/neutron-api setup
+# then:
+#   docker compose up -d
+#
+# Profiles (set COMPOSE_PROFILES in .env):
+#   bundled-db  run PostgreSQL with pgvector in this stack
+#   ollama      run Ollama for local embeddings
+#
+# Without bundled-db, neutron.toml and stalwart/config.json point at your own PostgreSQL.
+
+name: neutron
+
+services:
+  api:
+    image: ${NEUTRON_IMAGE_PREFIX:-ghcr.io/duskglow}/neutron-api:${NEUTRON_VERSION:-latest}
+    build: ../backend
+    restart: unless-stopped
+    environment:
+      NEUTRON_CONFIG: /etc/neutron/neutron.toml
+    volumes:
+      - ./neutron.toml:/etc/neutron/neutron.toml:ro
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+      stalwart:
+        condition: service_started
+    networks: [internal]
+
+  web:
+    image: ${NEUTRON_IMAGE_PREFIX:-ghcr.io/duskglow}/neutron-web:${NEUTRON_VERSION:-latest}
+    build: ../web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      NEUTRON_WEB_HOST: ${NEUTRON_WEB_HOST:-:80}
+      NEUTRON_MAIL_HOST: ${NEUTRON_MAIL_HOST:-mail.invalid}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api]
+    networks: [internal]
+
+  stalwart:
+    image: stalwartlabs/stalwart:${STALWART_VERSION:-v1.2.0}
+    restart: unless-stopped
+    ports:
+      - "25:25"      # SMTP (incoming mail)
+      - "465:465"    # submission, implicit TLS
+      - "587:587"    # submission, STARTTLS
+      - "993:993"    # IMAP, implicit TLS
+      - "4190:4190"  # ManageSieve
+    environment:
+      STALWART_RECOVERY_ADMIN: ${STALWART_RECOVERY_ADMIN:-}
+    volumes:
+      - ./stalwart/config.json:/etc/stalwart/config.json:ro
+      - stalwart_data:/var/lib/stalwart
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    networks: [internal]
+
+  db:
+    profiles: [bundled-db]
+    image: pgvector/pgvector:0.8.7-pg17-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run neutron setup first}
+      NEUTRON_DB_PASSWORD: ${NEUTRON_DB_PASSWORD:-}
+      STALWART_DB_PASSWORD: ${STALWART_DB_PASSWORD:-}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+
+  ollama:
+    profiles: [ollama]
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    networks: [internal]
+
+volumes:
+  caddy_data:
+  caddy_config:
+  stalwart_data:
+  db_data:
+  ollama_data:
+
+networks:
+  internal:

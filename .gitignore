@@ -1,0 +1,32 @@
+# Local configuration and secrets: never commit
+.env
+neutron.toml
+deploy/.env
+deploy/neutron.toml
+deploy/stalwart/config.toml
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+.pgserver/
+
+# Node
+node_modules/
+web/dist/
+
+# Docs
+site/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

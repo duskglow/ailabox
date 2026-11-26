@@ -1,0 +1,46 @@
+# Neutron edge proxy.
+#
+# NEUTRON_WEB_HOST  web app and API, with automatic HTTPS (e.g. mail.example.com).
+#                   Set it to ":80" to serve plain HTTP behind another TLS proxy.
+# NEUTRON_MAIL_HOST mail server host name. Only its plain-HTTP ACME challenge is
+#                   forwarded here, so Stalwart can get its own certificate for
+#                   SMTP and IMAP.
+{
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+{$NEUTRON_WEB_HOST::80} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv/neutron
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+		-Server
+	}
+}
+
+http://{$NEUTRON_MAIL_HOST:mail.invalid} {
+	handle /.well-known/acme-challenge/* {
+		reverse_proxy stalwart:8080
+	}
+	handle {
+		redir https://{$NEUTRON_WEB_HOST}{uri}
+	}
+}

@@ -1,0 +1,48 @@
+site_name: Neutron
+site_description: Self-hosted mail with smart search, views and routing.
+repo_url: https://github.com/duskglow/neutron
+edit_uri: edit/main/docs/
+docs_dir: docs
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: { icon: material/weather-night, name: Dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: { icon: material/weather-sunny, name: Light mode }
+
+markdown_extensions:
+  - admonition
+  - pymdownx.superfences
+  - pymdownx.details
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - toc:
+      permalink: true
+
+nav:
+  - Overview: index.md
+  - Get started:
+      - Requirements: requirements.md
+      - Install: install.md
+      - DNS and deliverability: dns.md
+      - Migrate from Proton or IMAP: migration.md
+  - Operate:
+      - Configuration reference: configuration.md
+      - AI providers: ai.md
+      - Backup and restore: backup.md
+      - Upgrading: upgrading.md
+  - Develop:
+      - Architecture: architecture.md
+      - API: api.md
+      - Contributing: contributing.md
+      - Code of conduct: code-of-conduct.md
+      - AI use policy: ai-policy.md
+      - Contributor License Agreement: cla.md
