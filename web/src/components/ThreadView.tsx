@@ -1,14 +1,23 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { api, unwrap, type Mailbox, type MessageDetail, type MessageSummary } from '../api/client'
+import {
+  api,
+  unwrap,
+  type Mailbox,
+  type MessageDetail,
+  type MessageSummary,
+  type RuleHint,
+} from '../api/client'
 import { addressList, displayName, fileSize, fullDate, shortDate } from '../lib/format'
-import { useMessage, useThread, type ActionRequest } from '../lib/mail'
+import { refreshMail, useMessage, useThread, type ActionRequest } from '../lib/mail'
 
 interface Props {
   threadId: string
   mailboxes: Mailbox[]
   onAction: (req: ActionRequest) => void
   onCompose: (kind: 'reply' | 'replyAll' | 'forward', m: MessageSummary, d: MessageDetail) => void
+  /** Show a message to the user; with a hint, offer to make a rule. */
+  onNotice: (text: string, hint?: RuleHint) => void
   onClose: () => void
 }
 
@@ -24,6 +33,7 @@ function ThreadBody({
   mailboxes,
   onAction,
   onCompose,
+  onNotice,
   onClose,
   messages,
 }: Props & { messages: MessageSummary[] }) {
@@ -98,6 +108,7 @@ function ThreadBody({
         {messages.map((m) => (
           <MessageCard
             onCompose={onCompose}
+            onNotice={onNotice}
             key={m.id}
             summary={m}
             open={expanded.has(m.id)}
@@ -121,6 +132,7 @@ function MessageCard(props: {
   open: boolean
   onToggle: () => void
   onCompose: Props['onCompose']
+  onNotice: Props['onNotice']
 }) {
   const { summary: m, open } = props
   const sender = m.from[0]
@@ -136,12 +148,20 @@ function MessageCard(props: {
         </time>
         {!open && <span className="message-preview muted">{m.preview}</span>}
       </button>
-      {open && <MessageBody summary={m} onCompose={props.onCompose} />}
+      {open && <MessageBody summary={m} onCompose={props.onCompose} onNotice={props.onNotice} />}
     </section>
   )
 }
 
-function MessageBody({ summary: m, onCompose }: { summary: MessageSummary; onCompose: Props['onCompose'] }) {
+function MessageBody({
+  summary: m,
+  onCompose,
+  onNotice,
+}: {
+  summary: MessageSummary
+  onCompose: Props['onCompose']
+  onNotice: Props['onNotice']
+}) {
   const [images, setImages] = useState(false)
   const detail = useMessage(m.id, images)
   const rules = useQuery({
@@ -171,6 +191,7 @@ function MessageBody({ summary: m, onCompose }: { summary: MessageSummary; onCom
       {detail.isError && <p className="error">{detail.error.message}</p>}
       {detail.data && (
         <>
+          <AiBar detail={detail.data} onNotice={onNotice} />
           {detail.data.remote_images > 0 && !detail.data.remote_images_loaded && (
             <div className="notice small">
               Remote images are hidden to protect your privacy.{' '}
@@ -192,7 +213,14 @@ function MessageBody({ summary: m, onCompose }: { summary: MessageSummary; onCom
               ))}
             </ul>
           )}
-          {detail.data.list_unsubscribe && <Unsubscribe header={detail.data.list_unsubscribe} />}
+          {detail.data.list_unsubscribe && (
+            <Unsubscribe
+              messageId={m.id}
+              header={detail.data.list_unsubscribe}
+              oneClick={detail.data.one_click_unsubscribe}
+              onNotice={onNotice}
+            />
+          )}
           {rules.data && rules.data.length > 0 && (
             <p className="small muted rule-note">
               Filed by {rules.data.map((r) => (r.rule_name ? `the rule "${r.rule_name}"` : 'a deleted rule')).join(', ')}.
@@ -215,18 +243,106 @@ function MessageBody({ summary: m, onCompose }: { summary: MessageSummary; onCom
   )
 }
 
-function Unsubscribe({ header }: { header: string }) {
-  const https = header.match(/<(https:[^>]+)>/)?.[1]
-  const mailto = header.match(/<(mailto:[^>]+)>/)?.[1]
+function Unsubscribe(props: {
+  messageId: string
+  header: string
+  oneClick: boolean
+  onNotice: Props['onNotice']
+}) {
+  const https = props.header.match(/<(https:[^>]+)>/)?.[1]
+  const mailto = props.header.match(/<(mailto:[^>]+)>/)?.[1]
   const href = https ?? mailto
+  const run = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST('/api/v1/messages/{message_id}/unsubscribe', {
+          params: { path: { message_id: props.messageId } },
+        }),
+      ),
+    onSuccess: (r) =>
+      props.onNotice(
+        r.done
+          ? 'Unsubscribed. The sender may take a few days to stop.'
+          : `The sender answered with an error (${r.status}); try their link instead.`,
+      ),
+    onError: (e) => props.onNotice(e.message),
+  })
   if (!href) return null
   return (
     <p className="small muted unsubscribe">
       This is a mailing list.{' '}
-      <a href={href} target="_blank" rel="noopener noreferrer nofollow">
-        Unsubscribe
-      </a>
+      {props.oneClick ? (
+        <button
+          className="link small"
+          disabled={run.isPending || run.isSuccess}
+          onClick={() => window.confirm('Unsubscribe from this list?') && run.mutate()}
+        >
+          {run.isSuccess ? 'Unsubscribed' : 'Unsubscribe'}
+        </button>
+      ) : (
+        <a href={href} target="_blank" rel="noopener noreferrer nofollow">
+          Unsubscribe
+        </a>
+      )}
     </p>
+  )
+}
+
+/** Suggested labels, AI tags and sender notes for one message. */
+function AiBar({ detail, onNotice }: { detail: MessageDetail; onNotice: Props['onNotice'] }) {
+  const qc = useQueryClient()
+  const decide = useMutation({
+    mutationFn: async ({ id, accept }: { id: string; accept: boolean }) =>
+      unwrap(
+        accept
+          ? await api.POST('/api/v1/suggestions/{suggestion_id}/accept', {
+              params: { path: { suggestion_id: id } },
+            })
+          : await api.POST('/api/v1/suggestions/{suggestion_id}/reject', {
+              params: { path: { suggestion_id: id } },
+            }),
+      ),
+    onSuccess: (r) => {
+      refreshMail(qc)
+      void qc.invalidateQueries({ queryKey: ['message', detail.id] })
+      if (r.rule_hint) {
+        onNotice(
+          `You've filed ${r.rule_hint.accepted} messages from ${r.rule_hint.query.slice(5)} under ${r.rule_hint.label}.`,
+          r.rule_hint,
+        )
+      }
+    },
+    onError: (e) => onNotice(e.message),
+  })
+  const tags = detail.ai_tags ?? []
+  if (!detail.suggestions.length && !tags.length && !detail.first_time_sender) return null
+  return (
+    <div className="ai-bar">
+      {detail.first_time_sender && (
+        <span className="ai-note small" title="Nothing earlier from this address in your mail">
+          First message from this address
+        </span>
+      )}
+      {tags.includes('needs-reply') && (
+        <span className="badge ai-tag" title={detail.ai_note ?? undefined}>
+          Needs reply
+        </span>
+      )}
+      {detail.suggestions.map((s) => (
+        <span key={s.id} className="suggestion" title={s.reason}>
+          <span>
+            Label as <strong>{s.label}</strong>?
+          </span>
+          <span className="muted small">{Math.round(s.confidence * 100)}%</span>
+          <button className="link small" disabled={decide.isPending} onClick={() => decide.mutate({ id: s.id, accept: true })}>
+            Add
+          </button>
+          <button className="link small" disabled={decide.isPending} onClick={() => decide.mutate({ id: s.id, accept: false })}>
+            No
+          </button>
+        </span>
+      ))}
+    </div>
   )
 }
 

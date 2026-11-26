@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 import { api, unwrap, type User } from '../api/client'
 import { IdentitySettings } from './IdentitySettings'
+import { LabelSuggestionSettings } from './LabelSuggestionSettings'
 
 export function SecuritySettings({ user, onClose }: { user: User; onClose: () => void }) {
   useEffect(() => {
@@ -27,6 +28,7 @@ export function SecuritySettings({ user, onClose }: { user: User; onClose: () =>
           </button>
         </header>
         <IdentitySettings />
+        <LabelSuggestionSettings />
         <TwoFactor user={user} />
         <ApiTokens />
       </div>

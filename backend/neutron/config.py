@@ -150,6 +150,22 @@ class AISettings(BaseModel):
             "doesn't accept it."
         ),
     )
+    suggest_labels: bool = Field(
+        True,
+        description=(
+            "Suggest labels for new inbox mail by comparing it with mail you've already "
+            "labelled. Needs an embedding model; nothing leaves your server."
+        ),
+    )
+    llm_classification: bool = Field(
+        False,
+        description=(
+            "Also ask the language model about each new inbox message: which label fits "
+            "when similar mail doesn't settle it, and whether it needs a reply "
+            "(tag:needs-reply). This sends an excerpt of every new message to the model; "
+            "only enable it with a provider you trust with your mail."
+        ),
+    )
     llm_disable_thinking: bool = Field(
         True,
         description=(

@@ -21,6 +21,8 @@ export type AskAnswer = components['schemas']['AskOut']
 export type SavedView = components['schemas']['ViewOut']
 export type Rule = components['schemas']['RuleOut']
 export type RuleAction = components['schemas']['RuleAction']
+export type RuleHint = components['schemas']['RuleHint']
+export type SuggestionBrief = components['schemas']['SuggestionBrief']
 
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 

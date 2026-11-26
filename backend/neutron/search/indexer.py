@@ -23,7 +23,8 @@ from sqlalchemy import delete, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from neutron.ai.providers import AIError, Embedder
+from neutron.ai.classify import classify_pending
+from neutron.ai.providers import AIError, Embedder, llm_from_settings
 from neutron.config import Settings
 from neutron.db.models import Message, MessageChunk, MessageText
 from neutron.jmap.client import JmapClient, JmapError
@@ -100,6 +101,7 @@ class Indexer:
         self.sessionmaker = sessionmaker
         self.settings = settings
         self.embedder = embedder
+        self.llm = llm_from_settings(settings.ai)
         self._vector_indexes: set[str] = set()
 
     # --- text ----------------------------------------------------------------------
@@ -297,6 +299,16 @@ class Indexer:
                     self.settings.search.language,
                 )
                 done += await self.embed(account_id)
+                # Suggestions compare embeddings, so they come after embedding.
+                done += await classify_pending(
+                    self.jmap,
+                    self.sessionmaker,
+                    self.settings,
+                    self.embedder,
+                    self.llm,
+                    account_id,
+                    jmap_account,
+                )
             except asyncio.CancelledError:
                 raise
             except Exception:

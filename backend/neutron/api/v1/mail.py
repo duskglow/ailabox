@@ -17,7 +17,7 @@ from sqlalchemy import func, or_, select, text
 from neutron import keys
 from neutron.auth.sessions import DB, AppSettings, Principal, require_scope
 from neutron.db import engine as db_engine
-from neutron.db.models import Account, Mailbox, Message
+from neutron.db.models import Account, Mailbox, Message, Suggestion
 from neutron.jmap.client import JmapClient, JmapError
 from neutron.mail import proxy as image_proxy
 from neutron.mail.service import (
@@ -153,13 +153,29 @@ class AttachmentOut(BaseModel):
     inline: bool
 
 
+class SuggestionBrief(BaseModel):
+    id: uuid.UUID
+    mailbox_id: uuid.UUID
+    label: str
+    confidence: float
+    source: str
+    reason: str
+
+
 class MessageDetail(MessageSummary):
     html: str
     remote_images: int
     remote_images_loaded: bool
     attachments: list[AttachmentOut]
     list_unsubscribe: str | None
+    one_click_unsubscribe: bool = Field(
+        description="The sender supports unsubscribing with one request (RFC 8058)."
+    )
     authentication_results: str | None
+    first_time_sender: bool = Field(description="No earlier mail from this address.")
+    ai_tags: list[str]
+    ai_note: str | None
+    suggestions: list[SuggestionBrief] = Field(description="Pending label suggestions.")
 
 
 class ActionIn(BaseModel):
@@ -449,6 +465,33 @@ async def get_message(
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=f"Stalwart error: {e}") from e
     ids, _ = await _mailbox_maps(db, account.id)
     response.headers["Cache-Control"] = "private, no-store"
+    sender = (m.from_[0].get("email") or "").lower() if m.from_ else ""
+    first_time = (
+        bool(sender)
+        and sender != (account.email_address or "").lower()
+        and not (
+            await db.scalar(
+                text(
+                    """
+                SELECT EXISTS (
+                  SELECT 1 FROM message
+                  WHERE account_id = :a AND received_at < :t
+                    AND lower("from"->0->>'email') = :e
+                )
+                """
+                ),
+                {"a": account.id, "t": m.received_at, "e": sender},
+            )
+        )
+    )
+    pending = (
+        await db.execute(
+            select(Suggestion, Mailbox.name)
+            .join(Mailbox, Mailbox.id == Suggestion.mailbox_id)
+            .where(Suggestion.message_id == m.id, Suggestion.status == "pending")
+        )
+    ).all()
+    unsubscribe = body.headers.get("list-unsubscribe")
     return MessageDetail(
         **_summary(m, ids),
         html=body.html,
@@ -466,8 +509,27 @@ async def get_message(
             )
             for a in body.attachments
         ],
-        list_unsubscribe=body.headers.get("list-unsubscribe"),
+        list_unsubscribe=unsubscribe,
+        one_click_unsubscribe=bool(
+            unsubscribe
+            and "https://" in unsubscribe
+            and "one-click" in (body.headers.get("list-unsubscribe-post") or "").lower()
+        ),
         authentication_results=body.headers.get("authentication-results"),
+        first_time_sender=first_time,
+        ai_tags=list(m.ai_tags),
+        ai_note=m.ai_note,
+        suggestions=[
+            SuggestionBrief(
+                id=s.id,
+                mailbox_id=s.mailbox_id,
+                label=name,
+                confidence=s.confidence,
+                source=s.source,
+                reason=s.reason,
+            )
+            for s, name in pending
+        ],
     )
 
 

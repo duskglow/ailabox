@@ -1957,6 +1957,274 @@
           }
         }
       }
+    },
+    "/api/v1/suggestions": {
+      "get": {
+        "tags": [
+          "suggestions"
+        ],
+        "summary": "List Suggestions",
+        "operationId": "list_suggestions_api_v1_suggestions_get",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "accepted",
+                "rejected",
+                "auto"
+              ],
+              "type": "string",
+              "default": "pending",
+              "title": "State"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SuggestionOut"
+                  },
+                  "title": "Response List Suggestions Api V1 Suggestions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suggestions/{suggestion_id}/accept": {
+      "post": {
+        "tags": [
+          "suggestions"
+        ],
+        "summary": "Accept",
+        "description": "Apply the suggested label (through the mail server).",
+        "operationId": "accept_api_v1_suggestions__suggestion_id__accept_post",
+        "parameters": [
+          {
+            "name": "suggestion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Suggestion Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suggestions/{suggestion_id}/reject": {
+      "post": {
+        "tags": [
+          "suggestions"
+        ],
+        "summary": "Reject",
+        "operationId": "reject_api_v1_suggestions__suggestion_id__reject_post",
+        "parameters": [
+          {
+            "name": "suggestion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Suggestion Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/labels/ai": {
+      "get": {
+        "tags": [
+          "suggestions"
+        ],
+        "summary": "Label Ai Settings",
+        "description": "Each label's suggestion settings and how its suggestions have fared.",
+        "operationId": "label_ai_settings_api_v1_labels_ai_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LabelAIOut"
+                  },
+                  "type": "array",
+                  "title": "Response Label Ai Settings Api V1 Labels Ai Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/labels/{mailbox_id}/ai": {
+      "put": {
+        "tags": [
+          "suggestions"
+        ],
+        "summary": "Set Label Ai",
+        "operationId": "set_label_ai_api_v1_labels__mailbox_id__ai_put",
+        "parameters": [
+          {
+            "name": "mailbox_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mailbox Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabelAIIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/messages/{message_id}/unsubscribe": {
+      "post": {
+        "tags": [
+          "suggestions"
+        ],
+        "summary": "Unsubscribe",
+        "description": "Unsubscribe from a mailing list with one request (RFC 8058), where supported.",
+        "operationId": "unsubscribe_api_v1_messages__message_id__unsubscribe_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsubscribeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2546,6 +2814,31 @@
         ],
         "title": "CountOut"
       },
+      "DecisionOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "rule_hint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleHint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Offered when you've accepted this label for this sender several times."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "rule_hint"
+        ],
+        "title": "DecisionOut"
+      },
       "DraftDetail": {
         "properties": {
           "draft_id": {
@@ -2767,6 +3060,88 @@
           "explanation"
         ],
         "title": "InterpretOut"
+      },
+      "LabelAIIn": {
+        "properties": {
+          "suggest": {
+            "type": "boolean",
+            "title": "Suggest",
+            "default": true
+          },
+          "auto_apply_at": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Apply At",
+            "description": "Apply automatically at or above this confidence; null for never."
+          }
+        },
+        "type": "object",
+        "title": "LabelAIIn"
+      },
+      "LabelAIOut": {
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mailbox Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "examples": {
+            "type": "integer",
+            "title": "Examples",
+            "description": "Messages with this label (suggestions need 3)."
+          },
+          "suggest": {
+            "type": "boolean",
+            "title": "Suggest"
+          },
+          "auto_apply_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Apply At"
+          },
+          "accepted": {
+            "type": "integer",
+            "title": "Accepted"
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          },
+          "auto": {
+            "type": "integer",
+            "title": "Auto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mailbox_id",
+          "label",
+          "examples",
+          "suggest",
+          "auto_apply_at",
+          "accepted",
+          "rejected",
+          "auto"
+        ],
+        "title": "LabelAIOut"
       },
       "LinkIn": {
         "properties": {
@@ -3033,6 +3408,11 @@
             ],
             "title": "List Unsubscribe"
           },
+          "one_click_unsubscribe": {
+            "type": "boolean",
+            "title": "One Click Unsubscribe",
+            "description": "The sender supports unsubscribing with one request (RFC 8058)."
+          },
           "authentication_results": {
             "anyOf": [
               {
@@ -3043,6 +3423,37 @@
               }
             ],
             "title": "Authentication Results"
+          },
+          "first_time_sender": {
+            "type": "boolean",
+            "title": "First Time Sender",
+            "description": "No earlier mail from this address."
+          },
+          "ai_tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ai Tags"
+          },
+          "ai_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Note"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionBrief"
+            },
+            "type": "array",
+            "title": "Suggestions",
+            "description": "Pending label suggestions."
           }
         },
         "type": "object",
@@ -3068,7 +3479,12 @@
           "remote_images_loaded",
           "attachments",
           "list_unsubscribe",
-          "authentication_results"
+          "one_click_unsubscribe",
+          "authentication_results",
+          "first_time_sender",
+          "ai_tags",
+          "ai_note",
+          "suggestions"
         ],
         "title": "MessageDetail"
       },
@@ -3279,6 +3695,35 @@
           "type"
         ],
         "title": "RuleAction"
+      },
+      "RuleHint": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "mailbox_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mailbox Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "accepted": {
+            "type": "integer",
+            "title": "Accepted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "mailbox_id",
+          "label",
+          "accepted"
+        ],
+        "title": "RuleHint"
       },
       "RuleIn": {
         "properties": {
@@ -3904,6 +4349,121 @@
         ],
         "title": "Suggestion"
       },
+      "SuggestionBrief": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "mailbox_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mailbox Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "mailbox_id",
+          "label",
+          "confidence",
+          "source",
+          "reason"
+        ],
+        "title": "SuggestionBrief"
+      },
+      "SuggestionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "from": {
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            },
+            "type": "array",
+            "title": "From"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          },
+          "mailbox_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mailbox Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "message_id",
+          "thread_id",
+          "subject",
+          "from",
+          "received_at",
+          "mailbox_id",
+          "label",
+          "confidence",
+          "source",
+          "reason",
+          "status"
+        ],
+        "title": "SuggestionOut"
+      },
       "TokenCreated": {
         "properties": {
           "id": {
@@ -4126,6 +4686,24 @@
           "otpauth_uri"
         ],
         "title": "TotpSetupOut"
+      },
+      "UnsubscribeOut": {
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "done",
+          "status"
+        ],
+        "title": "UnsubscribeOut"
       },
       "UploadOut": {
         "properties": {

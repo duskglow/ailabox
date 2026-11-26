@@ -47,3 +47,11 @@ All notable changes to this project are documented here. The format follows
   star, skip the inbox, Spam or Trash; ordered, with stop), run once the text is
   indexed, never on older or imported mail, with apply-now, match counts and a
   per-message "filed by" note.
+- AI routing: label suggestions for new inbox mail, learned from mail you've already
+  labelled (an embedding model; nothing leaves the server) and optionally from the
+  language model (`ai.llm_classification`); accept or dismiss in the reader, per-label
+  suggestion switches and automatic labelling at a confidence you choose, with a track
+  record; an offer to make a rule after repeated accepts from one sender domain; a
+  `needs-reply` tag with a reason from the language model; first-time sender notes;
+  one-click unsubscribe (RFC 8058) sent from the server with the proxy's address checks;
+  `tag:`, `is:awaiting` and `has:suggestion` in search; suggested views.

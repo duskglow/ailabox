@@ -8,17 +8,18 @@ interface Props {
   labels: Mailbox[]
   /** Open straight into a new rule with this search filled in. */
   initialQuery?: string
+  initialActions?: RuleAction[]
   onShowMatches: (q: string) => void
   onClose: () => void
 }
 
 type Draft = { id?: string; name: string; query: string; actions: RuleAction[]; stop: boolean }
 
-export function RulesDialog({ labels, initialQuery, onShowMatches, onClose }: Props) {
+export function RulesDialog({ labels, initialQuery, initialActions, onShowMatches, onClose }: Props) {
   const qc = useQueryClient()
   const rules = useRules()
   const [editing, setEditing] = useState<Draft | null>(
-    initialQuery ? { name: '', query: initialQuery, actions: [], stop: false } : null,
+    initialQuery ? { name: '', query: initialQuery, actions: initialActions ?? [], stop: false } : null,
   )
   const [notice, setNotice] = useState('')
 

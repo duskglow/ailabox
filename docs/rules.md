@@ -20,7 +20,7 @@ Some useful views:
 | Needs a look | `is:unread -has:list in:inbox` |
 | Newsletters | `has:list` |
 | Big attachments | `has:attachment larger:10M` |
-| Waiting on others | `in:sent newer_than:2w -is:answered` |
+| Waiting on others | `is:awaiting` |
 
 ## Selecting and acting on many conversations
 

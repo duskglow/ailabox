@@ -825,6 +825,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Suggestions */
+        get: operations["list_suggestions_api_v1_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suggestions/{suggestion_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept
+         * @description Apply the suggested label (through the mail server).
+         */
+        post: operations["accept_api_v1_suggestions__suggestion_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suggestions/{suggestion_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject */
+        post: operations["reject_api_v1_suggestions__suggestion_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Label Ai Settings
+         * @description Each label's suggestion settings and how its suggestions have fared.
+         */
+        get: operations["label_ai_settings_api_v1_labels_ai_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/{mailbox_id}/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Label Ai */
+        put: operations["set_label_ai_api_v1_labels__mailbox_id__ai_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/{message_id}/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unsubscribe
+         * @description Unsubscribe from a mailing list with one request (RFC 8058), where supported.
+         */
+        post: operations["unsubscribe_api_v1_messages__message_id__unsubscribe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1062,6 +1173,13 @@ export interface components {
             /** Unread Conversations */
             unread_conversations: number;
         };
+        /** DecisionOut */
+        DecisionOut: {
+            /** Status */
+            status: string;
+            /** @description Offered when you've accepted this label for this sender several times. */
+            rule_hint: components["schemas"]["RuleHint"] | null;
+        };
         /** DraftDetail */
         DraftDetail: {
             /**
@@ -1137,6 +1255,44 @@ export interface components {
             query: string;
             /** Explanation */
             explanation: string;
+        };
+        /** LabelAIIn */
+        LabelAIIn: {
+            /**
+             * Suggest
+             * @default true
+             */
+            suggest: boolean;
+            /**
+             * Auto Apply At
+             * @description Apply automatically at or above this confidence; null for never.
+             */
+            auto_apply_at?: number | null;
+        };
+        /** LabelAIOut */
+        LabelAIOut: {
+            /**
+             * Mailbox Id
+             * Format: uuid
+             */
+            mailbox_id: string;
+            /** Label */
+            label: string;
+            /**
+             * Examples
+             * @description Messages with this label (suggestions need 3).
+             */
+            examples: number;
+            /** Suggest */
+            suggest: boolean;
+            /** Auto Apply At */
+            auto_apply_at: number | null;
+            /** Accepted */
+            accepted: number;
+            /** Rejected */
+            rejected: number;
+            /** Auto */
+            auto: number;
         };
         /** LinkIn */
         LinkIn: {
@@ -1233,8 +1389,27 @@ export interface components {
             attachments: components["schemas"]["AttachmentOut"][];
             /** List Unsubscribe */
             list_unsubscribe: string | null;
+            /**
+             * One Click Unsubscribe
+             * @description The sender supports unsubscribing with one request (RFC 8058).
+             */
+            one_click_unsubscribe: boolean;
             /** Authentication Results */
             authentication_results: string | null;
+            /**
+             * First Time Sender
+             * @description No earlier mail from this address.
+             */
+            first_time_sender: boolean;
+            /** Ai Tags */
+            ai_tags: string[];
+            /** Ai Note */
+            ai_note: string | null;
+            /**
+             * Suggestions
+             * @description Pending label suggestions.
+             */
+            suggestions: components["schemas"]["SuggestionBrief"][];
         };
         /** MessageSummary */
         MessageSummary: {
@@ -1311,6 +1486,20 @@ export interface components {
              * @description The label, for add_label.
              */
             mailbox_id?: string | null;
+        };
+        /** RuleHint */
+        RuleHint: {
+            /** Query */
+            query: string;
+            /**
+             * Mailbox Id
+             * Format: uuid
+             */
+            mailbox_id: string;
+            /** Label */
+            label: string;
+            /** Accepted */
+            accepted: number;
         };
         /** RuleIn */
         RuleIn: {
@@ -1539,6 +1728,66 @@ export interface components {
             /** Email */
             email: string;
         };
+        /** SuggestionBrief */
+        SuggestionBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Mailbox Id
+             * Format: uuid
+             */
+            mailbox_id: string;
+            /** Label */
+            label: string;
+            /** Confidence */
+            confidence: number;
+            /** Source */
+            source: string;
+            /** Reason */
+            reason: string;
+        };
+        /** SuggestionOut */
+        SuggestionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Thread Id */
+            thread_id: string;
+            /** Subject */
+            subject: string;
+            /** From */
+            from: components["schemas"]["Address"][];
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /**
+             * Mailbox Id
+             * Format: uuid
+             */
+            mailbox_id: string;
+            /** Label */
+            label: string;
+            /** Confidence */
+            confidence: number;
+            /** Source */
+            source: string;
+            /** Reason */
+            reason: string;
+            /** Status */
+            status: string;
+        };
         /** TokenCreated */
         TokenCreated: {
             /**
@@ -1617,6 +1866,13 @@ export interface components {
             secret: string;
             /** Otpauth Uri */
             otpauth_uri: string;
+        };
+        /** UnsubscribeOut */
+        UnsubscribeOut: {
+            /** Done */
+            done: boolean;
+            /** Status */
+            status: number;
         };
         /** UploadOut */
         UploadOut: {
@@ -3127,6 +3383,184 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RuleLogOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_suggestions_api_v1_suggestions_get: {
+        parameters: {
+            query?: {
+                state?: "pending" | "accepted" | "rejected" | "auto";
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_api_v1_suggestions__suggestion_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_api_v1_suggestions__suggestion_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    label_ai_settings_api_v1_labels_ai_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelAIOut"][];
+                };
+            };
+        };
+    };
+    set_label_ai_api_v1_labels__mailbox_id__ai_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelAIIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unsubscribe_api_v1_messages__message_id__unsubscribe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsubscribeOut"];
                 };
             };
             /** @description Validation Error */

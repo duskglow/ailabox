@@ -197,6 +197,15 @@ class Message(Base):
     rules_pending: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # Set alongside rules_pending; cleared once suggestions and AI tags are done.
+    ai_pending: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    # Tags from the language model, e.g. "needs-reply". Searchable as tag:NAME.
+    ai_tags: Mapped[list[str]] = mapped_column(
+        ARRAY(String(50)), nullable=False, default=list, server_default="{}"
+    )
+    ai_note: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
         Index("uq_message_account_id_jmap_id", "account_id", "jmap_id", unique=True),
@@ -296,6 +305,53 @@ class RuleLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
+
+
+class Suggestion(Base):
+    """A proposed label for a message, and what the user did with it."""
+
+    __tablename__ = "suggestion"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False
+    )
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("message.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    mailbox_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("mailbox.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    confidence: Mapped[float] = mapped_column(nullable=False)
+    source: Mapped[str] = mapped_column(String(20), nullable=False)  # similar | llm
+    reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # pending | accepted | rejected | auto
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        Index("ix_suggestion_account_status", "account_id", "status"),
+        Index("uq_suggestion_message_mailbox", "message_id", "mailbox_id", unique=True),
+    )
+
+
+class LabelSetting(Base):
+    """Per-label AI preferences."""
+
+    __tablename__ = "label_setting"
+
+    mailbox_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("mailbox.id", ondelete="CASCADE"), primary_key=True
+    )
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False
+    )
+    suggest: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Apply suggestions automatically at or above this confidence; None: never.
+    auto_apply_at: Mapped[float | None] = mapped_column()
 
 
 class SyncState(Base):

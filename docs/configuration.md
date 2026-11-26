@@ -201,6 +201,24 @@ Language model name at the provider. Empty means the provider's default (claude-
 Sampling temperature sent with each request to Ollama or an OpenAI-compatible server. Low values keep search translation and Ask answers close to the facts. Empty (null) leaves it to the server. Not sent to Claude, which doesn't accept it.
 
 
+### `ai.suggest_labels`
+
+- Type: `bool`
+- Default: `true`
+- Environment: `NEUTRON_AI__SUGGEST_LABELS`
+
+Suggest labels for new inbox mail by comparing it with mail you've already labelled. Needs an embedding model; nothing leaves your server.
+
+
+### `ai.llm_classification`
+
+- Type: `bool`
+- Default: `false`
+- Environment: `NEUTRON_AI__LLM_CLASSIFICATION`
+
+Also ask the language model about each new inbox message: which label fits when similar mail doesn't settle it, and whether it needs a reply (tag:needs-reply). This sends an excerpt of every new message to the model; only enable it with a provider you trust with your mail.
+
+
 ### `ai.llm_disable_thinking`
 
 - Type: `bool`

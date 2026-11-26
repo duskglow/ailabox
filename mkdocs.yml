@@ -37,6 +37,7 @@ nav:
   - Use:
       - Search: search.md
       - Views and rules: rules.md
+      - AI routing: routing.md
   - Operate:
       - Configuration reference: configuration.md
       - AI providers: ai.md

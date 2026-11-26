@@ -1,0 +1,61 @@
+"""Similar-mail voting and one-click unsubscribe, without a server."""
+
+from __future__ import annotations
+
+import uuid
+
+import httpx
+import pytest
+
+from neutron.ai.classify import similar_mail_vote
+from neutron.mail import proxy
+
+SHOP, TRAVEL, OTHER = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+
+
+def test_close_unanimous_neighbours_are_confident() -> None:
+    votes = similar_mail_vote(
+        [(0.2, [SHOP], "Order 1"), (0.25, [SHOP], "Order 2"), (0.28, [SHOP], "Order 3")],
+        {SHOP, TRAVEL},
+    )
+    assert votes[SHOP][0] == pytest.approx(1.0)
+    assert votes[SHOP][1] == "Order 1"
+
+
+def test_split_votes_and_far_neighbours_lower_confidence() -> None:
+    split = similar_mail_vote(
+        [(0.2, [SHOP], "a"), (0.2, [TRAVEL], "b"), (0.2, [SHOP], "c")], {SHOP, TRAVEL}
+    )
+    assert split[SHOP][0] == pytest.approx(2 / 3, abs=0.01)
+    assert split[TRAVEL][0] == pytest.approx(1 / 3, abs=0.01)
+    far = similar_mail_vote([(0.45, [SHOP], "a"), (0.46, [SHOP], "b")], {SHOP})
+    assert far[SHOP][0] < 0.3  # unanimous, but nothing is really close
+    assert similar_mail_vote([(0.6, [SHOP], "a")], {SHOP}) == {}
+
+
+def test_ineligible_labels_are_ignored_but_still_dilute() -> None:
+    votes = similar_mail_vote([(0.2, [SHOP], "a"), (0.2, [OTHER], "b")], {SHOP})
+    assert OTHER not in votes
+    assert votes[SHOP][0] == pytest.approx(0.5)
+
+
+async def test_one_click_unsubscribe_posts_and_checks_addresses() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.path == "/bounce":
+            return httpx.Response(302, headers={"location": "https://127.0.0.1/admin"})
+        return httpx.Response(200)
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    public = "https://93.184.215.14"
+    assert await proxy.one_click_unsubscribe(f"{public}/u?id=1", client) == 200
+    assert seen[0].method == "POST" and seen[0].content == b"List-Unsubscribe=One-Click"
+    with pytest.raises(proxy.ProxyError):
+        await proxy.one_click_unsubscribe(f"{public}/bounce", client)  # redirect inward
+    with pytest.raises(proxy.ProxyError):
+        await proxy.one_click_unsubscribe("http://93.184.215.14/u", client)  # not https
+    with pytest.raises(proxy.ProxyError):
+        await proxy.one_click_unsubscribe("https://10.0.0.5/u", client)
+    await client.aclose()

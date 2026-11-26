@@ -64,6 +64,39 @@ async def _check_host(url: str) -> None:
         raise ProxyError("address not allowed")
 
 
+async def one_click_unsubscribe(url: str, client: httpx.AsyncClient | None = None) -> int:
+    """Unsubscribe as RFC 8058 describes: POST "List-Unsubscribe=One-Click" to the URL.
+
+    The same address checks as the image proxy apply, so a message can't use this to
+    reach internal services. Returns the HTTP status.
+    """
+    if not url.lower().startswith("https://"):
+        raise ProxyError("one-click unsubscribe needs an https link")
+    own = client is None
+    http = client or httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False)
+    try:
+        for _ in range(MAX_REDIRECTS + 1):
+            await _check_host(url)
+            resp = await http.post(
+                url,
+                content=b"List-Unsubscribe=One-Click",
+                headers={
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "User-Agent": USER_AGENT,
+                },
+            )
+            if resp.is_redirect and resp.headers.get("location"):
+                url = urljoin(url, resp.headers["location"])
+                continue
+            return resp.status_code
+        raise ProxyError("too many redirects")
+    except httpx.HTTPError as e:
+        raise ProxyError("request failed") from e
+    finally:
+        if own:
+            await http.aclose()
+
+
 async def fetch_image(url: str, client: httpx.AsyncClient | None = None) -> ProxiedImage:
     own = client is None
     http = client or httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False)

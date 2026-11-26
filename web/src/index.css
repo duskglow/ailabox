@@ -1438,3 +1438,75 @@ mark {
 .rule-note {
   margin: 0.75rem 0 0;
 }
+
+/* AI */
+
+.ai-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.ai-note {
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  padding: 0 0.6rem;
+}
+
+.badge.ai-tag {
+  color: var(--accent);
+  border: 1px solid currentColor;
+}
+
+.suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  padding: 0.15rem 0.3rem 0.15rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+.add-views {
+  align-self: flex-start;
+  margin: 0.5rem 0 0 0.4rem;
+}
+
+.label-ai {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.label-ai th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.8rem;
+  padding: 0.3rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.label-ai td {
+  padding: 0.45rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.label-ai input[type='checkbox'] {
+  width: auto;
+}
+
+.label-ai select {
+  font: inherit;
+  font-size: 0.88rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.2rem 0.4rem;
+}

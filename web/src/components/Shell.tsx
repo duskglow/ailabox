@@ -6,6 +6,8 @@ import {
   type Conversation,
   type Mailbox,
   type MessageDetail,
+  type RuleAction,
+  type RuleHint,
   type SavedView,
   type MessageSummary,
   type User,
@@ -48,7 +50,13 @@ const Composer = lazy(() => import('./Composer').then((m) => ({ default: m.Compo
 const REMOVES = new Set(['archive', 'trash', 'spam', 'move', 'inbox', 'not_spam'])
 
 type Page = { items: Conversation[]; next_cursor: string | null }
-type Toast = { text: string; undo?: string }
+type Toast = { text: string; undo?: string; hint?: RuleHint }
+
+const SUGGESTED_VIEWS: { name: string; query: string; icon: string; needsLlm: boolean }[] = [
+  { name: 'Needs reply', query: 'tag:needs-reply in:inbox', icon: '↩', needsLlm: true },
+  { name: 'Waiting on others', query: 'is:awaiting', icon: '⏳', needsLlm: false },
+  { name: 'Suggestions', query: 'has:suggestion', icon: '✦', needsLlm: false },
+]
 
 function isTyping(e: KeyboardEvent): boolean {
   const t = e.target as HTMLElement | null
@@ -72,7 +80,10 @@ export function Shell({ user }: { user: User }) {
   // Toasts disappear on their own; an undo toast lasts as long as the undo window.
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), toast.undo ? UNDO_SECONDS * 1000 : 4000)
+    const t = setTimeout(
+      () => setToast(null),
+      toast.undo ? UNDO_SECONDS * 1000 : toast.hint ? 12000 : 4000,
+    )
     return () => clearTimeout(t)
   }, [toast])
 
@@ -108,7 +119,7 @@ export function Shell({ user }: { user: User }) {
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [anchor, setAnchor] = useState<number | null>(null)
   const [allMatching, setAllMatching] = useState(false)
-  const [rulesOpen, setRulesOpen] = useState<{ query?: string } | null>(null)
+  const [rulesOpen, setRulesOpen] = useState<{ query?: string; actions?: RuleAction[] } | null>(null)
   const [savingView, setSavingView] = useState(false)
   const [viewName, setViewName] = useState('')
   const views = useViews()
@@ -136,6 +147,17 @@ export function Shell({ user }: { user: User }) {
   const current = boxes.find((b) => b.id === mailboxId)
   const currentName = current ? (current.role ? ROLE_NAMES[current.role] ?? current.name : current.name) : ''
   const activeView = views.data?.find((v) => v.id === activeViewId) ?? null
+  const missingSuggested = SUGGESTED_VIEWS.filter(
+    (s) =>
+      (!s.needsLlm || !!searchStatus.data?.language_model) &&
+      !views.data?.some((v) => v.query === s.query),
+  )
+  const addSuggestedViews = async () => {
+    for (const v of missingSuggested) {
+      await api.POST('/api/v1/views', { body: { name: v.name, query: v.query, icon: v.icon, sort: 'date' } })
+    }
+    void qc.invalidateQueries({ queryKey: ['views'] })
+  }
   // The search that means "everything in this list", for select-all and bulk actions.
   const listQuery = search ? search.q : current ? mailboxQuery(current, boxes) : ''
   const listCount = useMatchCount(checked.size > 0 ? listQuery : '')
@@ -192,20 +214,17 @@ export function Shell({ user }: { user: User }) {
     clearSelection()
   }
 
-  const open = useCallback(
-    (index: number) => {
-      const c = items[index]
-      if (!c) return
-      setSelected(index)
-      if (current?.role === 'drafts' && !search) {
-        compose({ kind: 'draft', draftId: c.message_id })
-        return
-      }
-      setOpenThread(c.thread_id)
-      if (c.unread) action.mutate({ action: 'read', threadIds: [c.thread_id] })
-    },
-    [items, action, current?.role, compose, search],
-  )
+  const open = (index: number) => {
+    const c = items[index]
+    if (!c) return
+    setSelected(index)
+    if (current?.role === 'drafts' && !search) {
+      compose({ kind: 'draft', draftId: c.message_id })
+      return
+    }
+    setOpenThread(c.thread_id)
+    if (c.unread) action.mutate({ action: 'read', threadIds: [c.thread_id] })
+  }
 
   /** Reply to or forward the newest message of the open conversation. */
   const composeFromThread = useCallback(
@@ -410,6 +429,11 @@ export function Shell({ user }: { user: User }) {
         </button>
         <div className="views-scroll">
           <ul className="views">{system.map(renderBox)}</ul>
+          {missingSuggested.length > 0 && views.data && (
+            <button className="link small add-views" onClick={addSuggestedViews} title={missingSuggested.map((v) => v.name).join(', ')}>
+              + Add suggested views
+            </button>
+          )}
           {(views.data?.length ?? 0) > 0 && (
             <>
               <h3 className="rail-section">Views</h3>
@@ -673,6 +697,7 @@ export function Shell({ user }: { user: User }) {
             mailboxes={boxes}
             onAction={run}
             onCompose={(kind, original, detail) => compose({ kind, original, detail })}
+            onNotice={(text, hint) => setToast({ text, hint })}
             onClose={() => setOpenThread(null)}
           />
         ) : (
@@ -711,12 +736,28 @@ export function Shell({ user }: { user: User }) {
               Undo
             </button>
           )}
+          {toast.hint && (
+            <button
+              className="link"
+              onClick={() => {
+                const hint = toast.hint!
+                setToast(null)
+                setRulesOpen({
+                  query: hint.query,
+                  actions: [{ type: 'add_label', mailbox_id: hint.mailbox_id }],
+                })
+              }}
+            >
+              Make a rule
+            </button>
+          )}
         </div>
       )}
       {rulesOpen && (
         <RulesDialog
           labels={labels}
           initialQuery={rulesOpen.query}
+          initialActions={rulesOpen.actions}
           onShowMatches={(q) => {
             setRulesOpen(null)
             startSearch(q)

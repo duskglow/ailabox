@@ -47,7 +47,7 @@ Node = Cond | Not | And | Or
 
 FIELDS = {
     "from", "to", "cc", "bcc", "subject", "label", "in", "is", "has", "before", "after",
-    "older_than", "newer_than", "larger", "smaller", "list", "filename", "body",
+    "older_than", "newer_than", "larger", "smaller", "list", "filename", "body", "tag",
 }  # fmt: skip
 ALIASES = {"older": "before", "newer": "after", "size": "larger", "since": "after"}
 
@@ -351,6 +351,18 @@ class Compiler:
             self.warnings.append(f"No label or folder named '{value}'.")
         return found
 
+    def _awaiting(self) -> str:
+        """You wrote last in the conversation, over two days ago, and no reply since."""
+        sent = [b.jmap_id for b in self.mailboxes if b.role == "sent"]
+        if not sent:
+            return "FALSE"
+        return (
+            f"(m.mailbox_ids && CAST({self._p(sent)} AS varchar[]) "  # noqa: S608 - values are bound
+            f"AND m.received_at < {self._p(self.now - timedelta(days=2))} "
+            "AND NOT EXISTS (SELECT 1 FROM message o WHERE o.account_id = m.account_id "
+            "AND o.thread_jmap_id = m.thread_jmap_id AND o.received_at > m.received_at))"
+        )
+
     def _cond(self, c: Cond) -> str:
         f, v = c.field, c.value
         if f is None or f == "body":
@@ -378,7 +390,9 @@ class Compiler:
             }  # fmt: skip
             if v.lower() in flags:
                 return flags[v.lower()]
-            self.warnings.append(f"Unknown is:{v} (try unread, read, starred, draft).")
+            if v.lower() in ("awaiting", "waiting"):
+                return self._awaiting()
+            self.warnings.append(f"Unknown is:{v} (try unread, read, starred, draft, awaiting).")
             return "FALSE"
         if f == "has":
             if v.lower() in ("attachment", "attachments", "file", "files"):
@@ -387,6 +401,11 @@ class Compiler:
                 return "m.is_flagged"
             if v.lower() in ("list", "newsletter", "unsubscribe"):
                 return "m.list_id IS NOT NULL"
+            if v.lower() in ("suggestion", "suggestions"):
+                return (
+                    "EXISTS (SELECT 1 FROM suggestion s "
+                    "WHERE s.message_id = m.id AND s.status = 'pending')"
+                )
             self.warnings.append(f"Unknown has:{v} (try has:attachment or has:list).")
             return "FALSE"
         if f in ("before", "after"):
@@ -409,6 +428,8 @@ class Compiler:
                 self.warnings.append(f"Couldn't read the size '{v}' (use e.g. 5M, 200K).")
                 return "FALSE"
             return f"m.size {'>=' if f == 'larger' else '<'} {self._p(size)}"
+        if f == "tag":
+            return f"CAST({self._p(v.lower())} AS varchar) = ANY(m.ai_tags)"
         if f == "list":
             return f"m.list_id ILIKE {self._p(self._like(v))}"
         if f == "filename":
