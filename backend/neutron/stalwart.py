@@ -90,6 +90,144 @@ async def find_account(jmap: JmapClient, address: str) -> StalwartAccount | None
     return None
 
 
+async def _set(jmap: JmapClient, obj: str, args: dict[str, Any]) -> dict[str, Any]:
+    """Call x:{obj}/set, raising JmapError if anything wasn't created, updated or destroyed."""
+    admin = await admin_account_id(jmap)
+    result = await jmap.call(f"x:{obj}/set", {"accountId": admin, **args}, ADMIN_USING)
+    for key in ("notCreated", "notUpdated", "notDestroyed"):
+        for problem in (result.get(key) or {}).values():
+            description = problem.get("description") or ""
+            if problem.get("type") == "objectIsLinked":
+                description = "it is still in use"
+            raise JmapError(problem.get("type", "unknown"), description, f"x:{obj}/set")
+    return result
+
+
+# --- domains ---------------------------------------------------------------------------
+
+
+@dataclass
+class StalwartDomain:
+    id: str
+    name: str
+    catch_all: str | None
+    zone_file: str
+
+
+async def list_domains(jmap: JmapClient) -> list[StalwartDomain]:
+    items = await _get_all(jmap, "Domain", ["name", "catchAllAddress", "dnsZoneFile"])
+    domains = [
+        StalwartDomain(
+            id=d["id"],
+            name=d["name"],
+            catch_all=d.get("catchAllAddress"),
+            zone_file=d.get("dnsZoneFile") or "",
+        )
+        for d in items
+    ]
+    return sorted(domains, key=lambda d: d.name)
+
+
+async def create_domain(jmap: JmapClient, name: str) -> str:
+    """Add a domain. Stalwart creates its DKIM keys."""
+    result = await _set(jmap, "Domain", {"create": {"d": {"name": name}}})
+    created: str = result["created"]["d"]["id"]
+    return created
+
+
+async def update_domain(jmap: JmapClient, domain_id: str, patch: dict[str, Any]) -> None:
+    await _set(jmap, "Domain", {"update": {domain_id: patch}})
+
+
+async def delete_domain(jmap: JmapClient, domain_id: str) -> None:
+    """Remove a domain and its DKIM keys. Check that no address uses it first."""
+    keys = [
+        k["id"]
+        for k in await _get_all(jmap, "DkimSignature", ["domainId"])
+        if k.get("domainId") == domain_id
+    ]
+    if keys:
+        await _set(jmap, "DkimSignature", {"destroy": keys})
+    await _set(jmap, "Domain", {"destroy": [domain_id]})
+
+
+async def domain_usage(jmap: JmapClient) -> dict[str, int]:
+    """How many addresses (account addresses and aliases) each domain id has."""
+    counts: dict[str, int] = {}
+    for a in await _get_all(jmap, "Account", ["domainId", "aliases"]):
+        if a.get("domainId"):
+            counts[a["domainId"]] = counts.get(a["domainId"], 0) + 1
+        for alias in (a.get("aliases") or {}).values():
+            d = alias.get("domainId")
+            if d:
+                counts[d] = counts.get(d, 0) + 1
+    return counts
+
+
+async def server_hostname(jmap: JmapClient) -> str:
+    admin = await admin_account_id(jmap)
+    result = await jmap.call(
+        "x:SystemSettings/get",
+        {"accountId": admin, "ids": ["singleton"], "properties": ["defaultHostname"]},
+        ADMIN_USING,
+    )
+    items = result.get("list") or [{}]
+    hostname: str = items[0].get("defaultHostname") or ""
+    return hostname
+
+
+async def set_server_hostname(jmap: JmapClient, hostname: str) -> None:
+    await _set(jmap, "SystemSettings", {"update": {"singleton": {"defaultHostname": hostname}}})
+
+
+# --- aliases ---------------------------------------------------------------------------
+
+
+@dataclass
+class Alias:
+    name: str  # local part
+    domain_id: str
+    enabled: bool
+    note: str
+
+
+async def account_aliases(jmap: JmapClient, account_id: str) -> tuple[str, list[Alias]]:
+    """An account's primary address and its aliases."""
+    admin = await admin_account_id(jmap)
+    result = await jmap.call(
+        "x:Account/get",
+        {"accountId": admin, "ids": [account_id], "properties": ["emailAddress", "aliases"]},
+        ADMIN_USING,
+    )
+    if not result.get("list"):
+        raise JmapError("notFound", "The Stalwart account no longer exists.", "x:Account/get")
+    a = result["list"][0]
+    aliases = [
+        Alias(
+            name=v.get("name", ""),
+            domain_id=v.get("domainId", ""),
+            enabled=v.get("enable", True),
+            note=v.get("description") or "",
+        )
+        for _, v in sorted((a.get("aliases") or {}).items(), key=lambda kv: int(kv[0]))
+    ]
+    return a.get("emailAddress") or "", aliases
+
+
+async def set_account_aliases(jmap: JmapClient, account_id: str, aliases: list[Alias]) -> None:
+    """Replace an account's aliases. Stalwart adds or removes their sending identities."""
+    value = {
+        str(i): {
+            "name": a.name,
+            "domainId": a.domain_id,
+            "enable": a.enabled,
+            "description": a.note or None,
+        }
+        for i, a in enumerate(aliases)
+    }
+    await _set(jmap, "Account", {"update": {account_id: {"aliases": value}}})
+
+
 async def can_access_mail(jmap: JmapClient, account_id: str) -> bool:
     """Check that the credential can act on this account's mail (impersonation)."""
     try:

@@ -2,20 +2,43 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 import { api, unwrap, type User } from '../api/client'
+import { AddressSettings } from './AddressSettings'
+import { DomainSettings } from './DomainSettings'
 import { IdentitySettings } from './IdentitySettings'
 import { LabelSuggestionSettings } from './LabelSuggestionSettings'
+import { SendingSettings } from './SendingSettings'
 
-export function SecuritySettings({ user, onClose }: { user: User; onClose: () => void }) {
+export type SettingsTab = 'mail' | 'addresses' | 'domains' | 'security'
+
+const TABS: { id: SettingsTab; label: string; admin?: boolean }[] = [
+  { id: 'mail', label: 'Mail' },
+  { id: 'addresses', label: 'Addresses' },
+  { id: 'domains', label: 'Domains', admin: true },
+  { id: 'security', label: 'Security' },
+]
+
+export function SecuritySettings({
+  user,
+  tab,
+  onTab,
+  onClose,
+}: {
+  user: User
+  tab: SettingsTab
+  onTab: (tab: SettingsTab) => void
+  onClose: () => void
+}) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
+  const tabs = TABS.filter((t) => !t.admin || user.is_admin)
 
   return (
     <div className="overlay" onMouseDown={onClose}>
       <div
-        className="dialog"
+        className="dialog settings-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="security-title"
@@ -27,10 +50,36 @@ export function SecuritySettings({ user, onClose }: { user: User; onClose: () =>
             Close
           </button>
         </header>
-        <IdentitySettings />
-        <LabelSuggestionSettings />
-        <TwoFactor user={user} />
-        <ApiTokens />
+        <div className="tabs" role="tablist" aria-label="Settings sections">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              className={tab === t.id ? 'tab active' : 'tab'}
+              onClick={() => onTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div role="tabpanel">
+          {tab === 'mail' && (
+            <>
+              <IdentitySettings />
+              <SendingSettings />
+              <LabelSuggestionSettings />
+            </>
+          )}
+          {tab === 'addresses' && <AddressSettings isAdmin={user.is_admin} />}
+          {tab === 'domains' && user.is_admin && <DomainSettings />}
+          {tab === 'security' && (
+            <>
+              <TwoFactor user={user} />
+              <ApiTokens />
+            </>
+          )}
+        </div>
       </div>
     </div>
   )

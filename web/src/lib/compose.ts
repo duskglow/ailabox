@@ -7,8 +7,6 @@ export type ComposeInit =
   | { kind: 'draft'; draftId: string }
   | { kind: 'reply' | 'replyAll' | 'forward'; original: MessageSummary; detail: MessageDetail }
 
-export const UNDO_SECONDS = 10
-
 const ADDRESS_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/
 
 export function isAddress(s: string): boolean {

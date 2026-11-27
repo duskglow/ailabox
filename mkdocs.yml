@@ -38,6 +38,8 @@ nav:
       - Search: search.md
       - Views and rules: rules.md
       - AI routing: routing.md
+      - Snooze and send later: later.md
+      - Addresses and domains: addresses.md
   - Operate:
       - Configuration reference: configuration.md
       - AI providers: ai.md

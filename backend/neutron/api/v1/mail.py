@@ -17,8 +17,9 @@ from sqlalchemy import func, or_, select, text
 from neutron import keys
 from neutron.auth.sessions import DB, AppSettings, Principal, require_scope
 from neutron.db import engine as db_engine
-from neutron.db.models import Account, Mailbox, Message, Suggestion
+from neutron.db.models import Account, Mailbox, Message, ScheduledSend, Suggestion
 from neutron.jmap.client import JmapClient, JmapError
+from neutron.mail import later
 from neutron.mail import proxy as image_proxy
 from neutron.mail.service import (
     Action,
@@ -113,6 +114,12 @@ class ConversationOut(BaseModel):
     flagged: bool
     has_attachment: bool
     mailbox_ids: list[uuid.UUID]
+    snoozed_until: datetime | None = Field(
+        default=None, description="Set while the conversation is snoozed."
+    )
+    send_at: datetime | None = Field(
+        default=None, description="When a message in it is scheduled to be sent."
+    )
 
     model_config = {"populate_by_name": True}
 
@@ -162,6 +169,11 @@ class SuggestionBrief(BaseModel):
     reason: str
 
 
+class ScheduledBrief(BaseModel):
+    submission_id: str = Field(description="Cancel it with POST /send/{submission_id}/cancel.")
+    send_at: datetime
+
+
 class MessageDetail(MessageSummary):
     html: str
     remote_images: int
@@ -176,6 +188,12 @@ class MessageDetail(MessageSummary):
     ai_tags: list[str]
     ai_note: str | None
     suggestions: list[SuggestionBrief] = Field(description="Pending label suggestions.")
+    snoozed_until: datetime | None = Field(
+        default=None, description="Set while the conversation is snoozed."
+    )
+    scheduled: ScheduledBrief | None = Field(
+        default=None, description="Set if this message is waiting to be sent later."
+    )
 
 
 class ActionIn(BaseModel):
@@ -422,6 +440,12 @@ async def list_conversations(
                 mailbox_ids=[ids[j] for j in r["latest_mailboxes"] if j in ids],
             )
         )
+    threads = [i.thread_id for i in items]
+    snoozes = await later.snoozed_until(db, account.id, threads)
+    sends = await later.scheduled_for(db, account.id, threads)
+    for i in items:
+        i.snoozed_until = snoozes.get(i.thread_id)
+        i.send_at = sends.get(i.thread_id)
     next_cursor = (
         f"{items[-1].received_at.isoformat()}|{items[-1].message_id}"
         if len(items) == limit
@@ -492,6 +516,12 @@ async def get_message(
         )
     ).all()
     unsubscribe = body.headers.get("list-unsubscribe")
+    snoozed = (await later.snoozed_until(db, account.id, [m.thread_jmap_id])).get(m.thread_jmap_id)
+    held = await db.scalar(
+        select(ScheduledSend).where(
+            ScheduledSend.account_id == account.id, ScheduledSend.email_jmap_id == m.jmap_id
+        )
+    )
     return MessageDetail(
         **_summary(m, ids),
         html=body.html,
@@ -530,6 +560,10 @@ async def get_message(
             )
             for s, name in pending
         ],
+        snoozed_until=snoozed,
+        scheduled=ScheduledBrief(submission_id=held.submission_id, send_at=held.send_at)
+        if held
+        else None,
     )
 
 

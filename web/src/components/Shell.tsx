@@ -12,7 +12,7 @@ import {
   type MessageSummary,
   type User,
 } from '../api/client'
-import { UNDO_SECONDS, type ComposeInit } from '../lib/compose'
+import { type ComposeInit } from '../lib/compose'
 import {
   ROLE_ICONS,
   ROLE_NAMES,
@@ -22,8 +22,11 @@ import {
   useMailAction,
   useMailEvents,
   useMailboxes,
+  usePreferences,
+  useSnooze,
   type ActionRequest,
 } from '../lib/mail'
+import { snoozePresets, whenText } from '../lib/when'
 import { useSearch, useSearchStatus, type SearchSort } from '../lib/search'
 import {
   mailboxQuery,
@@ -38,10 +41,11 @@ import { CommandBar, type Command } from './CommandBar'
 import type { SentInfo } from './Composer'
 import { ConversationList } from './ConversationList'
 import { Logo } from './Logo'
-import { SecuritySettings } from './SecuritySettings'
+import { SecuritySettings, type SettingsTab } from './SecuritySettings'
 import { RulesDialog } from './RulesDialog'
 import { SearchBar } from './SearchBar'
 import { ThreadView } from './ThreadView'
+import { WhenDialog } from './WhenDialog'
 
 // The editor is large; load it the first time someone writes.
 const Composer = lazy(() => import('./Composer').then((m) => ({ default: m.Composer })))
@@ -50,7 +54,15 @@ const Composer = lazy(() => import('./Composer').then((m) => ({ default: m.Compo
 const REMOVES = new Set(['archive', 'trash', 'spam', 'move', 'inbox', 'not_spam'])
 
 type Page = { items: Conversation[]; next_cursor: string | null }
-type Toast = { text: string; undo?: string; hint?: RuleHint }
+type Toast = {
+  text: string
+  /** A held send that can still be cancelled. */
+  undo?: string
+  hint?: RuleHint
+  action?: { label: string; run: () => void }
+  /** How long it stays up, in seconds. */
+  seconds?: number
+}
 
 const SUGGESTED_VIEWS: { name: string; query: string; icon: string; needsLlm: boolean }[] = [
   { name: 'Needs reply', query: 'tag:needs-reply in:inbox', icon: '↩', needsLlm: true },
@@ -70,7 +82,11 @@ export function Shell({ user }: { user: User }) {
   const [selected, setSelected] = useState(0)
   const [openThread, setOpenThread] = useState<string | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null)
+  const settingsOpen = settingsTab !== null
+  const [snoozeFor, setSnoozeFor] = useState<string[] | null>(null)
+  const snooze = useSnooze()
+  const prefs = usePreferences()
   const [composer, setComposer] = useState<{ init: ComposeInit; key: number } | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const action = useMailAction()
@@ -82,7 +98,7 @@ export function Shell({ user }: { user: User }) {
     if (!toast) return
     const t = setTimeout(
       () => setToast(null),
-      toast.undo ? UNDO_SECONDS * 1000 : toast.hint ? 12000 : 4000,
+      (toast.seconds ?? (toast.hint ? 12 : toast.action ? 8 : 4)) * 1000,
     )
     return () => clearTimeout(t)
   }, [toast])
@@ -207,6 +223,37 @@ export function Shell({ user }: { user: User }) {
     [action, qc, listKey, openThread],
   )
 
+  /** Snooze conversations until a time; they leave this list now. */
+  const snoozeThreads = (threadIds: string[], until: Date) => {
+    const remove = new Set(threadIds)
+    qc.setQueryData<InfiniteData<Page>>(listKey, (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((p) => ({ ...p, items: p.items.filter((c) => !remove.has(c.thread_id)) })),
+      },
+    )
+    if (openThread && remove.has(openThread)) setOpenThread(null)
+    snooze.mutate(
+      { threadIds, until },
+      {
+        onSuccess: () =>
+          setToast({
+            text: `Snoozed until ${whenText(until)}`,
+            action: { label: 'Undo', run: () => snooze.mutate({ threadIds, until: null }) },
+          }),
+        onError: (e) => setToast({ text: e.message }),
+      },
+    )
+  }
+  const unsnoozeThreads = (threadIds: string[]) =>
+    snooze.mutate(
+      { threadIds, until: null },
+      {
+        onSuccess: () => setToast({ text: 'Back in the inbox' }),
+        onError: (e) => setToast({ text: e.message }),
+      },
+    )
+
   /** Apply an action to the checked conversations, or to everything matching. */
   const runOnSelection = (req: Omit<ActionRequest, 'threadIds' | 'query'>) => {
     if (allMatching) action.mutate({ ...req, query: listQuery })
@@ -284,7 +331,7 @@ export function Shell({ user }: { user: User }) {
         setPaletteOpen((v) => !v)
         return
       }
-      if (paletteOpen || settingsOpen || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
+      if (paletteOpen || settingsOpen || snoozeFor || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
       if (composer && (e.target as HTMLElement | null)?.closest('.composer')) return
       const t = target ? [target] : []
       switch (e.key) {
@@ -325,6 +372,9 @@ export function Shell({ user }: { user: User }) {
           break
         case 'U':
           if (t.length) run({ action: 'unread', threadIds: t })
+          break
+        case 'b':
+          if (t.length) setSnoozeFor(t)
           break
         case 'I':
           if (t.length) run({ action: 'read', threadIds: t })
@@ -367,6 +417,7 @@ export function Shell({ user }: { user: User }) {
           { id: 'trash', label: 'Move to trash', group: 'Actions', run: () => run({ action: 'trash', threadIds: [target] }) },
           { id: 'spam', label: 'Report spam', group: 'Actions', run: () => run({ action: 'spam', threadIds: [target] }) },
           { id: 'unread', label: 'Mark unread', group: 'Actions', run: () => run({ action: 'unread', threadIds: [target] }) },
+          { id: 'snooze', label: 'Snooze conversation…', group: 'Actions', run: () => setSnoozeFor([target]) },
           ...labels.map((l) => ({
             id: `label:${l.id}`,
             label: `Label as ${l.name}`,
@@ -392,7 +443,11 @@ export function Shell({ user }: { user: User }) {
           },
         ]
       : []),
-    { id: 'settings', label: 'Settings', group: 'Account', run: () => setSettingsOpen(true) },
+    { id: 'settings', label: 'Settings', group: 'Account', run: () => setSettingsTab('mail') },
+    { id: 'addresses', label: 'New address or alias…', group: 'Account', run: () => setSettingsTab('addresses') },
+    ...(user.is_admin
+      ? [{ id: 'domains', label: 'Domains and DNS', group: 'Account', run: () => setSettingsTab('domains') }]
+      : []),
     { id: 'logout', label: 'Sign out', group: 'Account', run: () => logout.mutate() },
   ]
 
@@ -407,7 +462,7 @@ export function Shell({ user }: { user: User }) {
           {b.role ? ROLE_ICONS[b.role] ?? '▤' : '#'}
         </span>
         <span className="view-name">{b.role ? ROLE_NAMES[b.role] ?? b.name : b.name}</span>
-        {b.unread > 0 && b.role !== 'sent' && b.role !== 'trash' && (
+        {b.unread > 0 && b.role !== 'sent' && b.role !== 'trash' && b.role !== 'scheduled' && (
           <span className="view-count">{b.unread}</span>
         )}
       </button>
@@ -468,7 +523,7 @@ export function Shell({ user }: { user: User }) {
           <button className="link" onClick={() => setRulesOpen({})}>
             Rules
           </button>
-          <button className="link" onClick={() => setSettingsOpen(true)}>
+          <button className="link" onClick={() => setSettingsTab('mail')}>
             {user.username}
           </button>
         </div>
@@ -631,6 +686,7 @@ export function Shell({ user }: { user: User }) {
               <button onClick={() => runOnSelection({ action: 'read' })}>Read</button>
               <button onClick={() => runOnSelection({ action: 'unread' })}>Unread</button>
               <button onClick={() => runOnSelection({ action: 'flag' })}>Star</button>
+              {!allMatching && <button onClick={() => setSnoozeFor([...checked])}>Snooze</button>}
               {labels.length > 0 && (
                 <select
                   aria-label="Add a label"
@@ -675,7 +731,9 @@ export function Shell({ user }: { user: User }) {
             hasMore={!!conversations.hasNextPage}
             loadingMore={conversations.isFetchingNextPage}
             onLoadMore={() => void conversations.fetchNextPage()}
-            showRecipients={!search && (current?.role === 'sent' || current?.role === 'drafts')}
+            showRecipients={
+              !search && ['sent', 'drafts', 'scheduled'].includes(current?.role ?? '')
+            }
             checked={checked}
             onCheck={check}
           />
@@ -698,6 +756,11 @@ export function Shell({ user }: { user: User }) {
             onAction={run}
             onCompose={(kind, original, detail) => compose({ kind, original, detail })}
             onNotice={(text, hint) => setToast({ text, hint })}
+            onSnooze={() => setSnoozeFor([openThread])}
+            onEditDraft={(draftId) => {
+              setOpenThread(null)
+              compose({ kind: 'draft', draftId })
+            }}
             onClose={() => setOpenThread(null)}
           />
         ) : (
@@ -720,9 +783,16 @@ export function Shell({ user }: { user: User }) {
             setComposer(null)
             if (message) setToast({ text: message })
           }}
+          undoSeconds={prefs.data?.undo_seconds ?? 10}
           onSent={(info: SentInfo) => {
             setComposer(null)
-            setToast({ text: 'Sending…', undo: info.submissionId })
+            if (info.sendAt) {
+              setToast({ text: `Scheduled for ${whenText(info.sendAt)}`, undo: info.submissionId, seconds: 8 })
+            } else if (info.undoSeconds > 0) {
+              setToast({ text: 'Sending…', undo: info.submissionId, seconds: info.undoSeconds })
+            } else {
+              setToast({ text: 'Sent' })
+            }
             refreshMail(qc)
           }}
         />
@@ -734,6 +804,18 @@ export function Shell({ user }: { user: User }) {
           {toast.undo && (
             <button className="link" onClick={() => void undoSend(toast.undo!)}>
               Undo
+            </button>
+          )}
+          {toast.action && (
+            <button
+              className="link"
+              onClick={() => {
+                const a = toast.action!
+                setToast(null)
+                a.run()
+              }}
+            >
+              {toast.action.label}
             </button>
           )}
           {toast.hint && (
@@ -767,7 +849,43 @@ export function Shell({ user }: { user: User }) {
         />
       )}
       {paletteOpen && <CommandBar commands={commands} onClose={() => setPaletteOpen(false)} />}
-      {settingsOpen && <SecuritySettings user={user} onClose={() => setSettingsOpen(false)} />}
+      {settingsTab && (
+        <SecuritySettings
+          user={user}
+          tab={settingsTab}
+          onTab={setSettingsTab}
+          onClose={() => setSettingsTab(null)}
+        />
+      )}
+      {snoozeFor && (
+        <WhenDialog
+          title={snoozeFor.length > 1 ? `Snooze ${snoozeFor.length} conversations until` : 'Snooze until'}
+          presets={snoozePresets()}
+          onClose={() => setSnoozeFor(null)}
+          onPick={(at) => {
+            const ids = snoozeFor
+            setSnoozeFor(null)
+            if (checked.size) clearSelection()
+            snoozeThreads(ids, at)
+          }}
+        >
+          {current?.role === 'snoozed' && (
+            <p>
+              <button
+                className="link"
+                onClick={() => {
+                  const ids = snoozeFor
+                  setSnoozeFor(null)
+                  if (checked.size) clearSelection()
+                  unsnoozeThreads(ids)
+                }}
+              >
+                Unsnooze now
+              </button>
+            </p>
+          )}
+        </WhenDialog>
+      )}
     </div>
   )
 }

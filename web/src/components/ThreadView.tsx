@@ -9,7 +9,8 @@ import {
   type RuleHint,
 } from '../api/client'
 import { addressList, displayName, fileSize, fullDate, shortDate } from '../lib/format'
-import { refreshMail, useMessage, useThread, type ActionRequest } from '../lib/mail'
+import { refreshMail, useMessage, useSnooze, useThread, type ActionRequest } from '../lib/mail'
+import { whenText } from '../lib/when'
 
 interface Props {
   threadId: string
@@ -18,6 +19,10 @@ interface Props {
   onCompose: (kind: 'reply' | 'replyAll' | 'forward', m: MessageSummary, d: MessageDetail) => void
   /** Show a message to the user; with a hint, offer to make a rule. */
   onNotice: (text: string, hint?: RuleHint) => void
+  /** Open the snooze picker for this conversation. */
+  onSnooze: () => void
+  /** Open a draft in the composer (after cancelling a scheduled send). */
+  onEditDraft: (draftId: string) => void
   onClose: () => void
 }
 
@@ -34,6 +39,8 @@ function ThreadBody({
   onAction,
   onCompose,
   onNotice,
+  onSnooze,
+  onEditDraft,
   onClose,
   messages,
 }: Props & { messages: MessageSummary[] }) {
@@ -52,6 +59,9 @@ function ThreadBody({
   const flagged = messages.some((m) => m.is_flagged)
   const act = (action: ActionRequest['action'], mailboxId?: string) =>
     onAction({ action, threadIds: [threadId], mailboxId })
+  const latest = useMessage(messages[messages.length - 1].id, false)
+  const snoozedUntil = latest.data?.snoozed_until
+  const snooze = useSnooze()
 
   return (
     <article className="thread" aria-label={subject}>
@@ -75,6 +85,9 @@ function ThreadBody({
           <button onClick={() => act(flagged ? 'unflag' : 'flag')} title="Star (s)">
             {flagged ? '★ Starred' : '☆ Star'}
           </button>
+          <button onClick={onSnooze} title="Snooze: hide it until a time you choose (b)">
+            ◷ Snooze
+          </button>
           {labels.length > 0 && (
             <select
               aria-label="Add or remove a label"
@@ -94,6 +107,24 @@ function ThreadBody({
           )}
         </div>
         <h2 className="thread-subject">{subject}</h2>
+        {snoozedUntil && (
+          <p className="notice small">
+            Snoozed until {whenText(new Date(snoozedUntil))}. It comes back to the inbox then, or
+            sooner if someone replies.{' '}
+            <button
+              className="link"
+              disabled={snooze.isPending}
+              onClick={() =>
+                snooze.mutate(
+                  { threadIds: [threadId], until: null },
+                  { onSuccess: () => onNotice('Back in the inbox') },
+                )
+              }
+            >
+              Unsnooze
+            </button>
+          </p>
+        )}
         <div className="thread-labels">
           {mailboxes
             .filter((b) => inThread.has(b.id) && !b.role)
@@ -109,6 +140,7 @@ function ThreadBody({
           <MessageCard
             onCompose={onCompose}
             onNotice={onNotice}
+            onEditDraft={onEditDraft}
             key={m.id}
             summary={m}
             open={expanded.has(m.id)}
@@ -133,6 +165,7 @@ function MessageCard(props: {
   onToggle: () => void
   onCompose: Props['onCompose']
   onNotice: Props['onNotice']
+  onEditDraft: Props['onEditDraft']
 }) {
   const { summary: m, open } = props
   const sender = m.from[0]
@@ -148,7 +181,14 @@ function MessageCard(props: {
         </time>
         {!open && <span className="message-preview muted">{m.preview}</span>}
       </button>
-      {open && <MessageBody summary={m} onCompose={props.onCompose} onNotice={props.onNotice} />}
+      {open && (
+        <MessageBody
+          summary={m}
+          onCompose={props.onCompose}
+          onNotice={props.onNotice}
+          onEditDraft={props.onEditDraft}
+        />
+      )}
     </section>
   )
 }
@@ -157,10 +197,12 @@ function MessageBody({
   summary: m,
   onCompose,
   onNotice,
+  onEditDraft,
 }: {
   summary: MessageSummary
   onCompose: Props['onCompose']
   onNotice: Props['onNotice']
+  onEditDraft: Props['onEditDraft']
 }) {
   const [images, setImages] = useState(false)
   const detail = useMessage(m.id, images)
@@ -191,6 +233,14 @@ function MessageBody({
       {detail.isError && <p className="error">{detail.error.message}</p>}
       {detail.data && (
         <>
+          {detail.data.scheduled && (
+            <ScheduledBar
+              submissionId={detail.data.scheduled.submission_id}
+              sendAt={detail.data.scheduled.send_at}
+              onNotice={onNotice}
+              onEditDraft={onEditDraft}
+            />
+          )}
           <AiBar detail={detail.data} onNotice={onNotice} />
           {detail.data.remote_images > 0 && !detail.data.remote_images_loaded && (
             <div className="notice small">
@@ -285,6 +335,38 @@ function Unsubscribe(props: {
         </a>
       )}
     </p>
+  )
+}
+
+/** A message waiting to be sent later: when, and a way to stop it. */
+function ScheduledBar(props: {
+  submissionId: string
+  sendAt: string
+  onNotice: Props['onNotice']
+  onEditDraft: Props['onEditDraft']
+}) {
+  const qc = useQueryClient()
+  const cancel = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST('/api/v1/send/{submission_id}/cancel', {
+          params: { path: { submission_id: props.submissionId } },
+        }),
+      ),
+    onSuccess: (r) => {
+      refreshMail(qc)
+      void qc.invalidateQueries({ queryKey: ['message'] })
+      props.onEditDraft(r.draft_id)
+    },
+    onError: (e) => props.onNotice(e.message),
+  })
+  return (
+    <div className="notice small scheduled-bar">
+      Scheduled to send {whenText(new Date(props.sendAt))}.{' '}
+      <button className="link" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+        Cancel and edit
+      </button>
+    </div>
   )
 }
 

@@ -14,7 +14,6 @@ import {
   type Recipient,
 } from '../api/client'
 import {
-  UNDO_SECONDS,
   editorToMail,
   initialState,
   newCid,
@@ -23,7 +22,9 @@ import {
 } from '../lib/compose'
 import { fileSize } from '../lib/format'
 import { refreshMail } from '../lib/mail'
+import { sendLaterPresets } from '../lib/when'
 import { RecipientField } from './RecipientField'
+import { WhenDialog } from './WhenDialog'
 
 /** Images keep their cid so they can be sent inline. */
 const InlineImage = Image.extend({
@@ -52,13 +53,21 @@ interface Attachment {
 export interface SentInfo {
   submissionId: string
   subject: string
+  /** Set when the message was scheduled to send later. */
+  sendAt: Date | null
+  undoSeconds: number
 }
 
 interface Props {
   init: ComposeInit
+  /** How long a sent message is held so it can be undone. */
+  undoSeconds: number
   onClose: (message?: string) => void
   onSent: (info: SentInfo) => void
 }
+
+const SEND_LATER_LIMIT_MS = 30 * 24 * 3600 * 1000 - 3600 * 1000
+const NEW_ADDRESS = '__new_address__'
 
 export function Composer(props: Props) {
   const identities = useQuery({
@@ -123,6 +132,7 @@ function ComposerForm({
   init,
   identities,
   draft,
+  undoSeconds,
   onClose,
   onSent,
 }: Props & { identities: Identity[]; draft: DraftDetail | null }) {
@@ -266,8 +276,34 @@ function ComposerForm({
     return () => clearTimeout(t)
   }, [dirty, saveDraft, to, cc, bcc, subject, identityId, attachments])
 
+  /** Make a random alias on the current address's domain and send from it. */
+  const newAddress = async () => {
+    const current = identities.find((i) => i.id === identityId) ?? identities[0]
+    const domain = current?.email.split('@')[1]
+    if (!domain) return
+    const site = window.prompt(`New address at ${domain}. Who is it for? (optional, e.g. shop.example)`, '')
+    if (site === null) return
+    try {
+      const made = unwrap(await api.POST('/api/v1/addresses', { body: { domain, site: site || null } }))
+      const list = await qc.fetchQuery({
+        queryKey: ['identities'],
+        queryFn: async () => unwrap(await api.GET('/api/v1/identities')),
+        staleTime: 0,
+      })
+      const ident = list.find((i) => i.email === made.address)
+      if (ident) {
+        setIdentityId(ident.id)
+        touch()
+      }
+      void qc.invalidateQueries({ queryKey: ['addresses'] })
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  const [laterOpen, setLaterOpen] = useState(false)
   const send = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (at?: Date) => {
       if (saving.current) await saving.current
       const b = body()
       if (!b) throw new Error('Editor not ready')
@@ -275,13 +311,20 @@ function ComposerForm({
       if (attachments.some((a) => !a.blob_id && !a.error)) throw new Error('Wait for attachments to finish uploading.')
       return unwrap(
         await api.POST('/api/v1/send', {
-          body: { ...b, draft_id: draftIdRef.current, delay_seconds: UNDO_SECONDS },
+          body: at
+            ? { ...b, draft_id: draftIdRef.current, send_at: at.toISOString() }
+            : { ...b, draft_id: draftIdRef.current, delay_seconds: undoSeconds },
         }),
       )
     },
-    onSuccess: (r) => {
+    onSuccess: (r, at) => {
       setDirty(false)
-      onSent({ submissionId: r.submission_id, subject })
+      onSent({
+        submissionId: r.submission_id,
+        subject,
+        sendAt: at ? new Date(r.send_at ?? at) : null,
+        undoSeconds: undoSeconds,
+      })
     },
     onError: (e) => setError(e.message),
   })
@@ -311,7 +354,7 @@ function ComposerForm({
   const onKeyDown = (e: React.KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault()
-      send.mutate()
+      send.mutate(undefined)
     } else if (e.key === 'Escape') {
       e.preventDefault()
       void close()
@@ -338,6 +381,10 @@ function ComposerForm({
               id="compose-from"
               value={identityId}
               onChange={(e) => {
+                if (e.target.value === NEW_ADDRESS) {
+                  void newAddress()
+                  return
+                }
                 setIdentityId(e.target.value)
                 touch()
               }}
@@ -347,6 +394,7 @@ function ComposerForm({
                   {i.name ? `${i.name} <${i.email}>` : i.email}
                 </option>
               ))}
+              <option value={NEW_ADDRESS}>+ New address…</option>
             </select>
           </div>
         ) : null}
@@ -439,9 +487,24 @@ function ComposerForm({
         }}
       />
       <footer className="composer-foot">
-        <button className="primary" onClick={() => send.mutate()} disabled={send.isPending} title="Send (Ctrl+Enter)">
+        <button className="primary" onClick={() => send.mutate(undefined)} disabled={send.isPending} title="Send (Ctrl+Enter)">
           {send.isPending ? 'Sending…' : 'Send'}
         </button>
+        <button onClick={() => setLaterOpen(true)} disabled={send.isPending} title="Choose when it's sent">
+          Send later…
+        </button>
+        {laterOpen && (
+          <WhenDialog
+            title="Send later"
+            presets={sendLaterPresets()}
+            max={new Date(Date.now() + SEND_LATER_LIMIT_MS)}
+            onClose={() => setLaterOpen(false)}
+            onPick={(at) => {
+              setLaterOpen(false)
+              send.mutate(at)
+            }}
+          />
+        )}
         <span className="muted small composer-status" role="status">
           {error ? <span className="error">{error}</span> : status}
         </span>

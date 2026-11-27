@@ -55,3 +55,15 @@ All notable changes to this project are documented here. The format follows
   `needs-reply` tag with a reason from the language model; first-time sender notes;
   one-click unsubscribe (RFC 8058) sent from the server with the proxy's address checks;
   `tag:`, `is:awaiting` and `has:suggestion` in search; suggested views.
+- Snooze: hide conversations until a time (presets or your own), in a Snoozed folder
+  that other mail apps see too; they return to the inbox unread, or sooner when someone
+  replies; <kbd>b</kbd>, bulk snooze, unsnooze.
+- Send later: schedule a message up to 30 days ahead, held by the mail server
+  (FUTURERELEASE) in a Scheduled folder; cancel and edit, and deleting it cancels it;
+  moved to Sent once sent. The undo-send window is now a setting (off to 30 seconds).
+- Addresses: random or named aliases on any domain (also from the composer's From
+  list), with notes and per-address mail counts; turn an address off so the server
+  refuses mail to it, or remove it.
+- Domains (administrators): add and remove domains, DNS records from Stalwart with a
+  live check of what's published, catch-all, and the mail server's name.
+- Settings are split into Mail, Addresses, Domains and Security tabs.

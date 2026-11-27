@@ -2225,6 +2225,559 @@
           }
         }
       }
+    },
+    "/api/v1/snooze": {
+      "post": {
+        "tags": [
+          "later"
+        ],
+        "summary": "Snooze",
+        "description": "Move conversations to Snoozed until a time, when they return to the inbox, unread.\n\nA reply in the conversation brings it back sooner.",
+        "operationId": "snooze_api_v1_snooze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnoozeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaterOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/snooze/cancel": {
+      "post": {
+        "tags": [
+          "later"
+        ],
+        "summary": "Unsnooze",
+        "description": "Bring snoozed conversations back to the inbox now.",
+        "operationId": "unsnooze_api_v1_snooze_cancel_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnsnoozeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaterOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduled": {
+      "get": {
+        "tags": [
+          "later"
+        ],
+        "summary": "List Scheduled",
+        "description": "Messages waiting to be sent later, soonest first.",
+        "operationId": "list_scheduled_api_v1_scheduled_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduledOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Scheduled Api V1 Scheduled Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/preferences": {
+      "get": {
+        "tags": [
+          "later"
+        ],
+        "summary": "Get Preferences",
+        "operationId": "get_preferences_api_v1_preferences_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "later"
+        ],
+        "summary": "Update Preferences",
+        "operationId": "update_preferences_api_v1_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/addresses": {
+      "get": {
+        "tags": [
+          "addresses"
+        ],
+        "summary": "List Addresses",
+        "description": "Your addresses, with how much mail each has received.",
+        "operationId": "list_addresses_api_v1_addresses_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressBook"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "addresses"
+        ],
+        "summary": "Create Address",
+        "description": "Add an alias: a name you choose, or a random one (optionally for a site).",
+        "operationId": "create_address_api_v1_addresses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/addresses/{address}": {
+      "patch": {
+        "tags": [
+          "addresses"
+        ],
+        "summary": "Update Address",
+        "description": "Turn an alias off or on, or change its note.",
+        "operationId": "update_address_api_v1_addresses__address__patch",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Address"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "addresses"
+        ],
+        "summary": "Delete Address",
+        "description": "Remove an alias. Mail already received stays; new mail to it is refused.",
+        "operationId": "delete_address_api_v1_addresses__address__delete",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Address"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/domains": {
+      "get": {
+        "tags": [
+          "domains"
+        ],
+        "summary": "Get Domains",
+        "description": "Every domain with the DNS records it needs (not yet checked), and the server name.",
+        "operationId": "get_domains_api_v1_admin_domains_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "domains"
+        ],
+        "summary": "Add Domain",
+        "description": "Add a domain. Its DKIM keys are created; publish the records it lists.",
+        "operationId": "add_domain_api_v1_admin_domains_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/domains/{domain_id}": {
+      "patch": {
+        "tags": [
+          "domains"
+        ],
+        "summary": "Change Domain",
+        "description": "Turn the catch-all on (to your mailbox's address) or off.",
+        "operationId": "change_domain_api_v1_admin_domains__domain_id__patch",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "domains"
+        ],
+        "summary": "Remove Domain",
+        "description": "Remove a domain that no address uses any more, with its DKIM keys.",
+        "operationId": "remove_domain_api_v1_admin_domains__domain_id__delete",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/domains/{domain_id}/check": {
+      "post": {
+        "tags": [
+          "domains"
+        ],
+        "summary": "Check Domain",
+        "description": "Look up each of the domain's records in public DNS.",
+        "operationId": "check_domain_api_v1_admin_domains__domain_id__check_post",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/server": {
+      "put": {
+        "tags": [
+          "domains"
+        ],
+        "summary": "Set Server",
+        "description": "Set the mail server's hostname, used in MX and other records.",
+        "operationId": "set_server_api_v1_admin_server_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2334,6 +2887,166 @@
           "email"
         ],
         "title": "Address"
+      },
+      "AddressBook": {
+        "properties": {
+          "addresses": {
+            "items": {
+              "$ref": "#/components/schemas/AddressOut"
+            },
+            "type": "array",
+            "title": "Addresses"
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Domains",
+            "description": "Domains new addresses can use."
+          }
+        },
+        "type": "object",
+        "required": [
+          "addresses",
+          "domains"
+        ],
+        "title": "AddressBook"
+      },
+      "AddressIn": {
+        "properties": {
+          "domain": {
+            "type": "string",
+            "maxLength": 253,
+            "title": "Domain"
+          },
+          "local_part": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Part",
+            "description": "Leave out for a random address."
+          },
+          "site": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site",
+            "description": "For a random address: who it's for. It starts the address and the note."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain"
+        ],
+        "title": "AddressIn"
+      },
+      "AddressOut": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "primary": {
+            "type": "boolean",
+            "title": "Primary",
+            "description": "The mailbox's own address; it can't be changed here."
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "False: the server refuses mail to this address."
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "received": {
+            "type": "integer",
+            "title": "Received",
+            "description": "Messages in your mail addressed to it (To or Cc)."
+          },
+          "last_received": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Received"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "primary",
+          "enabled",
+          "note",
+          "domain",
+          "received",
+          "last_received"
+        ],
+        "title": "AddressOut"
+      },
+      "AddressPatch": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "title": "AddressPatch"
       },
       "ApplyOut": {
         "properties": {
@@ -2743,6 +3456,32 @@
             },
             "type": "array",
             "title": "Mailbox Ids"
+          },
+          "snoozed_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snoozed Until",
+            "description": "Set while the conversation is snoozed."
+          },
+          "send_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send At",
+            "description": "When a message in it is scheduled to be sent."
           }
         },
         "type": "object",
@@ -2838,6 +3577,158 @@
           "rule_hint"
         ],
         "title": "DecisionOut"
+      },
+      "DnsRecordOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "purpose": {
+            "type": "string",
+            "title": "Purpose"
+          },
+          "need": {
+            "type": "string",
+            "enum": [
+              "required",
+              "recommended",
+              "optional"
+            ],
+            "title": "Need"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unchecked",
+              "ok",
+              "different",
+              "missing",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "found": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Found",
+            "description": "What DNS returned, after a check."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "value",
+          "purpose",
+          "need",
+          "status",
+          "found"
+        ],
+        "title": "DnsRecordOut"
+      },
+      "DomainIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 253,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "DomainIn"
+      },
+      "DomainOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "catch_all": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catch All",
+            "description": "Where mail to unknown addresses goes."
+          },
+          "addresses": {
+            "type": "integer",
+            "title": "Addresses",
+            "description": "Addresses and aliases on this domain."
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/DnsRecordOut"
+            },
+            "type": "array",
+            "title": "Records"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "catch_all",
+          "addresses",
+          "records"
+        ],
+        "title": "DomainOut"
+      },
+      "DomainPatch": {
+        "properties": {
+          "catch_all": {
+            "type": "boolean",
+            "title": "Catch All",
+            "description": "Deliver mail for unknown addresses on this domain to your mailbox."
+          }
+        },
+        "type": "object",
+        "required": [
+          "catch_all"
+        ],
+        "title": "DomainPatch"
+      },
+      "DomainsOut": {
+        "properties": {
+          "server": {
+            "$ref": "#/components/schemas/ServerOut"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/DomainOut"
+            },
+            "type": "array",
+            "title": "Domains"
+          }
+        },
+        "type": "object",
+        "required": [
+          "server",
+          "domains"
+        ],
+        "title": "DomainsOut"
       },
       "DraftDetail": {
         "properties": {
@@ -3142,6 +4033,19 @@
           "auto"
         ],
         "title": "LabelAIOut"
+      },
+      "LaterOut": {
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated"
+        ],
+        "title": "LaterOut"
       },
       "LinkIn": {
         "properties": {
@@ -3454,6 +4358,30 @@
             "type": "array",
             "title": "Suggestions",
             "description": "Pending label suggestions."
+          },
+          "snoozed_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snoozed Until",
+            "description": "Set while the conversation is snoozed."
+          },
+          "scheduled": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduledBrief"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set if this message is waiting to be sent later."
           }
         },
         "type": "object",
@@ -3623,6 +4551,49 @@
           "new_password"
         ],
         "title": "PasswordChangeIn"
+      },
+      "Preferences": {
+        "properties": {
+          "undo_seconds": {
+            "type": "integer",
+            "enum": [
+              0,
+              5,
+              10,
+              20,
+              30
+            ],
+            "title": "Undo Seconds",
+            "description": "How long a sent message is held so it can be undone (0: send at once).",
+            "default": 10
+          }
+        },
+        "type": "object",
+        "title": "Preferences"
+      },
+      "PreferencesPatch": {
+        "properties": {
+          "undo_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  0,
+                  5,
+                  10,
+                  20,
+                  30
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undo Seconds"
+          }
+        },
+        "type": "object",
+        "title": "PreferencesPatch"
       },
       "RecipientIn": {
         "properties": {
@@ -3951,6 +4922,76 @@
         "type": "object",
         "title": "RulePatch"
       },
+      "ScheduledBrief": {
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "title": "Submission Id",
+            "description": "Cancel it with POST /send/{submission_id}/cancel."
+          },
+          "send_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Send At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "submission_id",
+          "send_at"
+        ],
+        "title": "ScheduledBrief"
+      },
+      "ScheduledOut": {
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "title": "Submission Id"
+          },
+          "message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Id"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "to": {
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            },
+            "type": "array",
+            "title": "To"
+          },
+          "send_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Send At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "submission_id",
+          "message_id",
+          "thread_id",
+          "subject",
+          "to",
+          "send_at"
+        ],
+        "title": "ScheduledOut"
+      },
       "SearchHit": {
         "properties": {
           "thread_id": {
@@ -4020,6 +5061,32 @@
             },
             "type": "array",
             "title": "Mailbox Ids"
+          },
+          "snoozed_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snoozed Until",
+            "description": "Set while the conversation is snoozed."
+          },
+          "send_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send At",
+            "description": "When a message in it is scheduled to be sent."
           },
           "matched_message_id": {
             "type": "string",
@@ -4242,8 +5309,21 @@
             "maximum": 2592000.0,
             "minimum": 0.0,
             "title": "Delay Seconds",
-            "description": "Hold the message this long before sending (undo window or send later).",
+            "description": "Hold the message this long before sending (the undo window).",
             "default": 0
+          },
+          "send_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send At",
+            "description": "Send later: hold the message until this time (at most 30 days ahead). It waits in the Scheduled folder and can be cancelled until then. Overrides delay_seconds."
           }
         },
         "type": "object",
@@ -4283,6 +5363,46 @@
           "send_at"
         ],
         "title": "SendOut"
+      },
+      "ServerIn": {
+        "properties": {
+          "hostname": {
+            "type": "string",
+            "maxLength": 253,
+            "title": "Hostname"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hostname"
+        ],
+        "title": "ServerIn"
+      },
+      "ServerOut": {
+        "properties": {
+          "hostname": {
+            "type": "string",
+            "title": "Hostname",
+            "description": "The mail server's name in DNS records; empty if unset."
+          },
+          "suggested_hostname": {
+            "type": "string",
+            "title": "Suggested Hostname",
+            "description": "stalwart.mail_hostname from Neutron's settings."
+          },
+          "placeholder_in_records": {
+            "type": "boolean",
+            "title": "Placeholder In Records",
+            "description": "The records name a container id instead of a real host: set the hostname."
+          }
+        },
+        "type": "object",
+        "required": [
+          "hostname",
+          "suggested_hostname",
+          "placeholder_in_records"
+        ],
+        "title": "ServerOut"
       },
       "SetupAdminIn": {
         "properties": {
@@ -4330,6 +5450,31 @@
           "version"
         ],
         "title": "SetupStatus"
+      },
+      "SnoozeIn": {
+        "properties": {
+          "thread_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Thread Ids"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until",
+            "description": "When the conversations come back to the inbox."
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_ids",
+          "until"
+        ],
+        "title": "SnoozeIn"
       },
       "Suggestion": {
         "properties": {
@@ -4686,6 +5831,24 @@
           "otpauth_uri"
         ],
         "title": "TotpSetupOut"
+      },
+      "UnsnoozeIn": {
+        "properties": {
+          "thread_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Thread Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_ids"
+        ],
+        "title": "UnsnoozeIn"
       },
       "UnsubscribeOut": {
         "properties": {

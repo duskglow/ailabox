@@ -8,6 +8,9 @@ loop early when an event names it. As of Stalwart 1.2, an administrator's stream
 reports the administrator's own accounts, not accounts it reaches by ``accountId``, so
 polling is what delivers new mail. Real-time push needs a per-user credential
 (planned).
+
+After each poll the loop also wakes snoozed conversations and settles scheduled sends
+(neutron/mail/later.py), so both happen within one poll interval of their time.
 """
 
 from __future__ import annotations
@@ -25,6 +28,7 @@ from neutron.config import Settings
 from neutron.db import engine as db_engine
 from neutron.db.models import Account
 from neutron.jmap.client import JmapClient
+from neutron.mail import later
 from neutron.search.indexer import Indexer
 from neutron.stalwart import client_for
 from neutron.sync.engine import AccountSync
@@ -103,6 +107,10 @@ class Worker:
                     if account_id in self.index_wakeups:
                         self.index_wakeups[account_id].set()
                 failures = 0
+                try:
+                    await later.run_due(self.jmap, db_engine.session_factory(), account_id, jmap_id)
+                except Exception:
+                    log.exception("Account %s: snooze and scheduled-send check failed", account_id)
             except asyncio.CancelledError:
                 raise
             except Exception:

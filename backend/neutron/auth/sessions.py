@@ -167,6 +167,15 @@ def require_scope(scope: str):  # type: ignore[no-untyped-def]
     return _check
 
 
+async def require_admin(
+    principal: Annotated[Principal, Depends(require_scope("admin"))],
+) -> Principal:
+    """An administrator, signed in or with a token holding the admin scope."""
+    if not principal.user.is_admin:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Administrators only.")
+    return principal
+
+
 async def require_session(
     principal: Annotated[Principal, Depends(current_principal)],
 ) -> Principal:
@@ -180,5 +189,6 @@ async def require_session(
 
 CurrentPrincipal = Annotated[Principal, Depends(current_principal)]
 SessionPrincipal = Annotated[Principal, Depends(require_session)]
+AdminPrincipal = Annotated[Principal, Depends(require_admin)]
 DB = Annotated[AsyncSession, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_settings)]

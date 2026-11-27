@@ -1510,3 +1510,230 @@ mark {
   color: var(--text);
   padding: 0.2rem 0.4rem;
 }
+
+/* Snooze, send later, addresses and domains */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.warn {
+  color: var(--danger);
+}
+
+.when-dialog {
+  width: min(420px, 100%);
+}
+
+.when-choices {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.when-choices button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  text-align: left;
+}
+
+.when-custom {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  padding-top: 0.9rem;
+}
+
+.when-custom label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1;
+  min-width: 12rem;
+}
+
+.conv-later {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.scheduled-bar {
+  margin-top: 0.5rem;
+}
+
+.settings-dialog {
+  width: min(820px, 100%);
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  margin-top: 0.75rem;
+  overflow-x: auto;
+}
+
+.tabs .tab {
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  padding: 0.45rem 0.8rem;
+  white-space: nowrap;
+}
+
+.tabs .tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.tabs + [role='tabpanel'] > .settings-section:first-child {
+  border-top: none;
+  margin-top: 0.25rem;
+}
+
+.new-address {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.new-address .inline-fields input:not([type]) {
+  flex: 1;
+  min-width: 10rem;
+}
+
+.addresses,
+.dns-records {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.addresses th,
+.dns-records th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.8rem;
+  padding: 0.3rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.addresses td,
+.dns-records td {
+  padding: 0.45rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.addresses .address {
+  word-break: break-all;
+}
+
+.addresses tr.disabled .address {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.addresses input {
+  width: 100%;
+  min-width: 8rem;
+}
+
+.row-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.row-actions button + button {
+  margin-left: 0.6rem;
+}
+
+.domain-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.domain-head h3 {
+  margin: 0;
+}
+
+.domain .inline-fields {
+  flex-wrap: wrap;
+  margin: 0.5rem 0;
+}
+
+.dns-scroll {
+  overflow-x: auto;
+  margin: 0.5rem 0;
+}
+
+.dns-records code {
+  font-size: 0.82rem;
+  word-break: break-all;
+}
+
+.dns-value {
+  display: inline-block;
+  max-width: 28rem;
+}
+
+.dns-status {
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+.dns-status.ok {
+  color: var(--ok);
+}
+
+.dns-status.missing,
+.dns-status.error {
+  color: var(--danger);
+}
+
+.dns-status.different {
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .addresses th:nth-child(2),
+  .addresses td:nth-child(2) {
+    display: none;
+  }
+
+  .row-actions {
+    white-space: normal;
+  }
+}
+
+.new-address input[type='radio'],
+.domain input[type='checkbox'] {
+  width: auto;
+}
+
+.new-address [role='radiogroup'] label,
+.domain label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}

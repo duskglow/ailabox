@@ -94,11 +94,39 @@ export function useMailEvents() {
   }, [qc])
 }
 
+export function useSnooze() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (req: { threadIds: string[]; until: Date | null }) =>
+      req.until
+        ? unwrap(
+            await api.POST('/api/v1/snooze', {
+              body: { thread_ids: req.threadIds, until: req.until.toISOString() },
+            }),
+          )
+        : unwrap(await api.POST('/api/v1/snooze/cancel', { body: { thread_ids: req.threadIds } })),
+    onSettled: () => {
+      refreshMail(qc)
+      void qc.invalidateQueries({ queryKey: ['message'] })
+    },
+  })
+}
+
+export function usePreferences() {
+  return useQuery({
+    queryKey: ['preferences'],
+    queryFn: async () => unwrap(await api.GET('/api/v1/preferences')),
+    staleTime: 5 * 60_000,
+  })
+}
+
 /** System mailboxes in display order; anything else is a label. */
-export const ROLE_ORDER = ['inbox', 'drafts', 'sent', 'archive', 'junk', 'trash']
+export const ROLE_ORDER = ['inbox', 'snoozed', 'drafts', 'scheduled', 'sent', 'archive', 'junk', 'trash']
 export const ROLE_NAMES: Record<string, string> = {
   inbox: 'Inbox',
+  snoozed: 'Snoozed',
   drafts: 'Drafts',
+  scheduled: 'Scheduled',
   sent: 'Sent',
   archive: 'Archive',
   junk: 'Spam',
@@ -106,7 +134,9 @@ export const ROLE_NAMES: Record<string, string> = {
 }
 export const ROLE_ICONS: Record<string, string> = {
   inbox: '●',
+  snoozed: '◷',
   drafts: '✎',
+  scheduled: '⏲',
   sent: '↗',
   archive: '▣',
   junk: '⚠',

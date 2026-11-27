@@ -936,6 +936,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Snooze
+         * @description Move conversations to Snoozed until a time, when they return to the inbox, unread.
+         *
+         *     A reply in the conversation brings it back sooner.
+         */
+        post: operations["snooze_api_v1_snooze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/snooze/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unsnooze
+         * @description Bring snoozed conversations back to the inbox now.
+         */
+        post: operations["unsnooze_api_v1_snooze_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Scheduled
+         * @description Messages waiting to be sent later, soonest first.
+         */
+        get: operations["list_scheduled_api_v1_scheduled_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Preferences */
+        get: operations["get_preferences_api_v1_preferences_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Preferences */
+        patch: operations["update_preferences_api_v1_preferences_patch"];
+        trace?: never;
+    };
+    "/api/v1/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Addresses
+         * @description Your addresses, with how much mail each has received.
+         */
+        get: operations["list_addresses_api_v1_addresses_get"];
+        put?: never;
+        /**
+         * Create Address
+         * @description Add an alias: a name you choose, or a random one (optionally for a site).
+         */
+        post: operations["create_address_api_v1_addresses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/addresses/{address}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Address
+         * @description Remove an alias. Mail already received stays; new mail to it is refused.
+         */
+        delete: operations["delete_address_api_v1_addresses__address__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Address
+         * @description Turn an alias off or on, or change its note.
+         */
+        patch: operations["update_address_api_v1_addresses__address__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Domains
+         * @description Every domain with the DNS records it needs (not yet checked), and the server name.
+         */
+        get: operations["get_domains_api_v1_admin_domains_get"];
+        put?: never;
+        /**
+         * Add Domain
+         * @description Add a domain. Its DKIM keys are created; publish the records it lists.
+         */
+        post: operations["add_domain_api_v1_admin_domains_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/domains/{domain_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Domain
+         * @description Remove a domain that no address uses any more, with its DKIM keys.
+         */
+        delete: operations["remove_domain_api_v1_admin_domains__domain_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Domain
+         * @description Turn the catch-all on (to your mailbox's address) or off.
+         */
+        patch: operations["change_domain_api_v1_admin_domains__domain_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/domains/{domain_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Domain
+         * @description Look up each of the domain's records in public DNS.
+         */
+        post: operations["check_domain_api_v1_admin_domains__domain_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Server
+         * @description Set the mail server's hostname, used in MX and other records.
+         */
+        put: operations["set_server_api_v1_admin_server_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -978,6 +1194,66 @@ export interface components {
             name: string;
             /** Email */
             email: string;
+        };
+        /** AddressBook */
+        AddressBook: {
+            /** Addresses */
+            addresses: components["schemas"]["AddressOut"][];
+            /**
+             * Domains
+             * @description Domains new addresses can use.
+             */
+            domains: string[];
+        };
+        /** AddressIn */
+        AddressIn: {
+            /** Domain */
+            domain: string;
+            /**
+             * Local Part
+             * @description Leave out for a random address.
+             */
+            local_part?: string | null;
+            /**
+             * Site
+             * @description For a random address: who it's for. It starts the address and the note.
+             */
+            site?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** AddressOut */
+        AddressOut: {
+            /** Address */
+            address: string;
+            /**
+             * Primary
+             * @description The mailbox's own address; it can't be changed here.
+             */
+            primary: boolean;
+            /**
+             * Enabled
+             * @description False: the server refuses mail to this address.
+             */
+            enabled: boolean;
+            /** Note */
+            note: string;
+            /** Domain */
+            domain: string;
+            /**
+             * Received
+             * @description Messages in your mail addressed to it (To or Cc).
+             */
+            received: number;
+            /** Last Received */
+            last_received: string | null;
+        };
+        /** AddressPatch */
+        AddressPatch: {
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Note */
+            note?: string | null;
         };
         /** ApplyOut */
         ApplyOut: {
@@ -1156,6 +1432,16 @@ export interface components {
             has_attachment: boolean;
             /** Mailbox Ids */
             mailbox_ids: string[];
+            /**
+             * Snoozed Until
+             * @description Set while the conversation is snoozed.
+             */
+            snoozed_until?: string | null;
+            /**
+             * Send At
+             * @description When a message in it is scheduled to be sent.
+             */
+            send_at?: string | null;
         };
         /** ConversationPage */
         ConversationPage: {
@@ -1179,6 +1465,70 @@ export interface components {
             status: string;
             /** @description Offered when you've accepted this label for this sender several times. */
             rule_hint: components["schemas"]["RuleHint"] | null;
+        };
+        /** DnsRecordOut */
+        DnsRecordOut: {
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Value */
+            value: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * Need
+             * @enum {string}
+             */
+            need: "required" | "recommended" | "optional";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "unchecked" | "ok" | "different" | "missing" | "error";
+            /**
+             * Found
+             * @description What DNS returned, after a check.
+             */
+            found: string[];
+        };
+        /** DomainIn */
+        DomainIn: {
+            /** Name */
+            name: string;
+        };
+        /** DomainOut */
+        DomainOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Catch All
+             * @description Where mail to unknown addresses goes.
+             */
+            catch_all: string | null;
+            /**
+             * Addresses
+             * @description Addresses and aliases on this domain.
+             */
+            addresses: number;
+            /** Records */
+            records: components["schemas"]["DnsRecordOut"][];
+        };
+        /** DomainPatch */
+        DomainPatch: {
+            /**
+             * Catch All
+             * @description Deliver mail for unknown addresses on this domain to your mailbox.
+             */
+            catch_all: boolean;
+        };
+        /** DomainsOut */
+        DomainsOut: {
+            server: components["schemas"]["ServerOut"];
+            /** Domains */
+            domains: components["schemas"]["DomainOut"][];
         };
         /** DraftDetail */
         DraftDetail: {
@@ -1293,6 +1643,11 @@ export interface components {
             rejected: number;
             /** Auto */
             auto: number;
+        };
+        /** LaterOut */
+        LaterOut: {
+            /** Updated */
+            updated: number;
         };
         /** LinkIn */
         LinkIn: {
@@ -1410,6 +1765,13 @@ export interface components {
              * @description Pending label suggestions.
              */
             suggestions: components["schemas"]["SuggestionBrief"][];
+            /**
+             * Snoozed Until
+             * @description Set while the conversation is snoozed.
+             */
+            snoozed_until?: string | null;
+            /** @description Set if this message is waiting to be sent later. */
+            scheduled?: components["schemas"]["ScheduledBrief"] | null;
         };
         /** MessageSummary */
         MessageSummary: {
@@ -1458,6 +1820,21 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** Preferences */
+        Preferences: {
+            /**
+             * Undo Seconds
+             * @description How long a sent message is held so it can be undone (0: send at once).
+             * @default 10
+             * @enum {integer}
+             */
+            undo_seconds: 0 | 5 | 10 | 20 | 30;
+        };
+        /** PreferencesPatch */
+        PreferencesPatch: {
+            /** Undo Seconds */
+            undo_seconds?: (0 | 5 | 10 | 20 | 30) | null;
         };
         /** RecipientIn */
         RecipientIn: {
@@ -1575,6 +1952,37 @@ export interface components {
             /** Stop */
             stop?: boolean | null;
         };
+        /** ScheduledBrief */
+        ScheduledBrief: {
+            /**
+             * Submission Id
+             * @description Cancel it with POST /send/{submission_id}/cancel.
+             */
+            submission_id: string;
+            /**
+             * Send At
+             * Format: date-time
+             */
+            send_at: string;
+        };
+        /** ScheduledOut */
+        ScheduledOut: {
+            /** Submission Id */
+            submission_id: string;
+            /** Message Id */
+            message_id: string | null;
+            /** Thread Id */
+            thread_id: string;
+            /** Subject */
+            subject: string;
+            /** To */
+            to: components["schemas"]["Address"][];
+            /**
+             * Send At
+             * Format: date-time
+             */
+            send_at: string;
+        };
         /** SearchHit */
         SearchHit: {
             /** Thread Id */
@@ -1612,6 +2020,16 @@ export interface components {
             has_attachment: boolean;
             /** Mailbox Ids */
             mailbox_ids: string[];
+            /**
+             * Snoozed Until
+             * @description Set while the conversation is snoozed.
+             */
+            snoozed_until?: string | null;
+            /**
+             * Send At
+             * @description When a message in it is scheduled to be sent.
+             */
+            send_at?: string | null;
             /**
              * Matched Message Id
              * Format: uuid
@@ -1688,10 +2106,15 @@ export interface components {
             draft_id?: string | null;
             /**
              * Delay Seconds
-             * @description Hold the message this long before sending (undo window or send later).
+             * @description Hold the message this long before sending (the undo window).
              * @default 0
              */
             delay_seconds: number;
+            /**
+             * Send At
+             * @description Send later: hold the message until this time (at most 30 days ahead). It waits in the Scheduled folder and can be cancelled until then. Overrides delay_seconds.
+             */
+            send_at?: string | null;
         };
         /** SendOut */
         SendOut: {
@@ -1704,6 +2127,29 @@ export interface components {
             message_id: string;
             /** Send At */
             send_at: string | null;
+        };
+        /** ServerIn */
+        ServerIn: {
+            /** Hostname */
+            hostname: string;
+        };
+        /** ServerOut */
+        ServerOut: {
+            /**
+             * Hostname
+             * @description The mail server's name in DNS records; empty if unset.
+             */
+            hostname: string;
+            /**
+             * Suggested Hostname
+             * @description stalwart.mail_hostname from Neutron's settings.
+             */
+            suggested_hostname: string;
+            /**
+             * Placeholder In Records
+             * @description The records name a container id instead of a real host: set the hostname.
+             */
+            placeholder_in_records: boolean;
         };
         /** SetupAdminIn */
         SetupAdminIn: {
@@ -1720,6 +2166,17 @@ export interface components {
             needs_setup: boolean;
             /** Version */
             version: string;
+        };
+        /** SnoozeIn */
+        SnoozeIn: {
+            /** Thread Ids */
+            thread_ids: string[];
+            /**
+             * Until
+             * Format: date-time
+             * @description When the conversations come back to the inbox.
+             */
+            until: string;
         };
         /** Suggestion */
         Suggestion: {
@@ -1866,6 +2323,11 @@ export interface components {
             secret: string;
             /** Otpauth Uri */
             otpauth_uri: string;
+        };
+        /** UnsnoozeIn */
+        UnsnoozeIn: {
+            /** Thread Ids */
+            thread_ids: string[];
         };
         /** UnsubscribeOut */
         UnsubscribeOut: {
@@ -3561,6 +4023,443 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnsubscribeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    snooze_api_v1_snooze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnoozeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unsnooze_api_v1_snooze_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnsnoozeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_scheduled_api_v1_scheduled_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledOut"][];
+                };
+            };
+        };
+    };
+    get_preferences_api_v1_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+        };
+    };
+    update_preferences_api_v1_preferences_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_addresses_api_v1_addresses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressBook"];
+                };
+            };
+        };
+    };
+    create_address_api_v1_addresses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_address_api_v1_addresses__address__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                address: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_address_api_v1_addresses__address__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                address: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_domains_api_v1_admin_domains_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainsOut"];
+                };
+            };
+        };
+    };
+    add_domain_api_v1_admin_domains_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DomainIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_domain_api_v1_admin_domains__domain_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_domain_api_v1_admin_domains__domain_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DomainPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_domain_api_v1_admin_domains__domain_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_server_api_v1_admin_server_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerOut"];
                 };
             };
             /** @description Validation Error */

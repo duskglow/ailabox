@@ -23,6 +23,11 @@ Action = Literal[
     "read", "unread", "flag", "unflag", "archive", "inbox", "trash", "spam", "not_spam",
     "add_label", "remove_label", "move",
 ]  # fmt: skip
+# Moves used by snooze (neutron/mail/later.py); not offered by the actions endpoint.
+InternalAction = Literal["snooze", "unsnooze"]
+
+# Folders Neutron creates when they're first needed: role -> name.
+CREATABLE = {"archive": "Archive", "snoozed": "Snoozed", "scheduled": "Scheduled"}
 
 
 class MailError(Exception):
@@ -151,29 +156,30 @@ async def message_blob_ids(jmap: JmapClient, message: Message, jmap_account_id: 
 # --- actions ---------------------------------------------------------------------------
 
 
-async def _role_mailbox(
+async def role_mailbox(
     db: AsyncSession, jmap: JmapClient, account_id: uuid.UUID, jmap_account_id: str, role: str
 ) -> str:
-    """The JMAP id of the mailbox with this role. Creates Archive if it's missing."""
+    """The JMAP id of the mailbox with this role. Creates Archive, Snoozed or Scheduled."""
     jmap_id = await db.scalar(
         select(Mailbox.jmap_id).where(Mailbox.account_id == account_id, Mailbox.role == role)
     )
     if jmap_id:
         return jmap_id
-    if role != "archive":
+    name = CREATABLE.get(role)
+    if name is None:
         raise MailError(f"This mailbox has no {role} folder.", 409)
     created = await jmap.call(
         "Mailbox/set",
-        {"accountId": jmap_account_id, "create": {"a": {"name": "Archive", "role": "archive"}}},
+        {"accountId": jmap_account_id, "create": {"a": {"name": name, "role": role}}},
     )
     made = (created.get("created") or {}).get("a")
     if not made:
         problem = (created.get("notCreated") or {}).get("a") or {}
         raise MailError(
-            f"Could not create the Archive folder: {problem.get('description') or problem}", 502
+            f"Could not create the {name} folder: {problem.get('description') or problem}", 502
         )
     # Record it now so later lookups in this request find it; sync fills in the rest.
-    db.add(Mailbox(account_id=account_id, jmap_id=made["id"], name="Archive", role="archive"))
+    db.add(Mailbox(account_id=account_id, jmap_id=made["id"], name=name, role=role))
     await db.flush()
     new_id: str = made["id"]
     return new_id
@@ -186,7 +192,7 @@ async def apply_action(
     account_id: uuid.UUID,
     jmap_account_id: str,
     messages: list[Message],
-    action: Action,
+    action: Action | InternalAction,
     mailbox_id: uuid.UUID | None = None,
 ) -> int:
     """Apply an action through JMAP, then refresh those rows in the index."""
@@ -206,10 +212,19 @@ async def apply_action(
 
     async def role(name: str) -> str:
         if name not in roles:
-            roles[name] = await _role_mailbox(db, jmap, account_id, jmap_account_id, name)
+            roles[name] = await role_mailbox(db, jmap, account_id, jmap_account_id, name)
         return roles[name]
 
     inbox = await role("inbox")
+    outgoing: set[str] = set()
+    if action == "snooze":
+        outgoing = set(
+            await db.scalars(
+                select(Mailbox.jmap_id).where(
+                    Mailbox.account_id == account_id, Mailbox.role.in_(("sent", "drafts"))
+                )
+            )
+        )
     patches: dict[str, dict[str, Any]] = {}
     for m in messages:
         p: dict[str, Any] = {}
@@ -246,11 +261,25 @@ async def apply_action(
                 p[f"mailboxIds/{archive}"] = True
         elif action == "move":
             p["mailboxIds"] = {target: True}
+        elif action == "snooze":
+            if set(m.mailbox_ids) <= outgoing:
+                continue  # your own sent mail and drafts stay where they are
+            snoozed = await role("snoozed")
+            p[f"mailboxIds/{inbox}"] = None
+            p[f"mailboxIds/{snoozed}"] = True
+        elif action == "unsnooze":
+            snoozed = await role("snoozed")
+            if snoozed not in m.mailbox_ids:
+                continue
+            p[f"mailboxIds/{snoozed}"] = None
+            p[f"mailboxIds/{inbox}"] = True
         if action == "not_spam":
             p["keywords/$junk"] = None
             p["keywords/$notjunk"] = True
         patches[m.jmap_id] = p
 
+    if not patches:
+        return 0
     # Servers cap objects per request; send large selections in chunks.
     failed: dict[str, Any] = {}
     items = list(patches.items())
@@ -268,7 +297,7 @@ async def apply_action(
 
     # Refresh the changed rows now, rather than waiting for the worker.
     syncer = AccountSync(jmap, sessionmaker, account_id, jmap_account_id)
-    ids = [m.jmap_id for m in messages]
+    ids = list(patches)
     for i in range(0, len(ids), ACTION_CHUNK):
         got = await jmap.call(
             "Email/get",

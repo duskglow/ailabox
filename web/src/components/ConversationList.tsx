@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { Conversation } from '../api/client'
 import { snippetParts } from '../lib/search'
 import { shortDate } from '../lib/format'
+import { whenText } from '../lib/when'
 
 interface Props {
   items: (Conversation & { snippet?: string | null })[]
@@ -88,7 +89,17 @@ export function ConversationList(props: Props) {
                   ★
                 </span>
               )}
-              <time dateTime={c.received_at}>{shortDate(c.received_at)}</time>
+              {c.send_at ? (
+                <time className="conv-later" dateTime={c.send_at} title="Scheduled to send">
+                  ⏲ {whenText(new Date(c.send_at))}
+                </time>
+              ) : c.snoozed_until ? (
+                <time className="conv-later" dateTime={c.snoozed_until} title="Snoozed until">
+                  ◷ {whenText(new Date(c.snoozed_until))}
+                </time>
+              ) : (
+                <time dateTime={c.received_at}>{shortDate(c.received_at)}</time>
+              )}
             </span>
           </div>
           <div className="conv-subject">{c.subject || '(no subject)'}</div>

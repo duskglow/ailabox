@@ -1,10 +1,10 @@
-"""Writing mail: identities, uploads, drafts, sending, and undoing a send."""
+"""Writing mail: identities, uploads, drafts, sending, sending later, and undoing a send."""
 
 from __future__ import annotations
 
 import re
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, UploadFile, status
@@ -14,10 +14,10 @@ from sqlalchemy import delete, select, text
 from neutron.api.v1.mail import Address, Jmap, Linked, WritePrincipal, linked_account
 from neutron.auth.sessions import DB
 from neutron.db import engine as db_engine
-from neutron.db.models import Account, Mailbox, Message
+from neutron.db.models import Account, Mailbox, Message, ScheduledSend, utcnow
 from neutron.jmap.client import CORE, MAIL, SUBMISSION, JmapClient, JmapError
 from neutron.mail.compose import Outgoing, Part, Recipient, email_object, sanitize_outgoing
-from neutron.mail.service import blob_url
+from neutron.mail.service import MailError, blob_url, role_mailbox
 from neutron.sync.engine import EMAIL_PROPERTIES, AccountSync, email_row
 
 router = APIRouter(tags=["compose"])
@@ -25,6 +25,7 @@ router = APIRouter(tags=["compose"])
 SUBMIT_USING = (CORE, MAIL, SUBMISSION)
 MAX_UPLOAD = 25 * 1024 * 1024
 MAX_DELAY = 30 * 24 * 3600  # Stalwart's maxDelayedSend
+MIN_SEND_LATER = timedelta(minutes=1)
 # Deliberately simple: one @, no spaces, a dot in the domain. Stalwart validates further.
 EMAIL_RE = re.compile(r"^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$")
 
@@ -92,7 +93,14 @@ class SendIn(ComposeIn):
         default=0,
         ge=0,
         le=MAX_DELAY,
-        description="Hold the message this long before sending (undo window or send later).",
+        description="Hold the message this long before sending (the undo window).",
+    )
+    send_at: datetime | None = Field(
+        default=None,
+        description=(
+            "Send later: hold the message until this time (at most 30 days ahead). It waits "
+            "in the Scheduled folder and can be cancelled until then. Overrides delay_seconds."
+        ),
     )
 
 
@@ -477,8 +485,31 @@ async def send(body: SendIn, principal: WritePrincipal, db: DB, jmap: Jmap) -> S
     msg, identity = await _outgoing(db, jmap, account, body)
     drafts = await _role(db, account, "drafts")
     sent = await _role(db, account, "sent")
+    destination = sent
+    params: dict[str, str] | None = None
+    if body.send_at is not None:
+        at = body.send_at if body.send_at.tzinfo else body.send_at.replace(tzinfo=UTC)
+        now = utcnow()
+        if at < now + MIN_SEND_LATER:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Pick a time in the future."
+            )
+        if at > now + timedelta(seconds=MAX_DELAY):
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Messages can be scheduled up to 30 days ahead.",
+            )
+        try:
+            destination = await role_mailbox(
+                db, jmap, account.id, account.jmap_account_id, "scheduled"
+            )
+        except MailError as e:
+            raise HTTPException(e.status, detail=str(e)) from e
+        await db.commit()
+        params = {"HOLDUNTIL": at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    elif body.delay_seconds:
+        params = {"HOLDFOR": str(body.delay_seconds)}
     old = await _destroy_draft(db, jmap, account, body.draft_id)
-    params = {"HOLDFOR": str(body.delay_seconds)} if body.delay_seconds else None
     try:
         responses = await jmap.request(
             [
@@ -507,7 +538,7 @@ async def send(body: SendIn, principal: WritePrincipal, db: DB, jmap: Jmap) -> S
                         "onSuccessUpdateEmail": {
                             "#s": {
                                 f"mailboxIds/{drafts}": None,
-                                f"mailboxIds/{sent}": True,
+                                f"mailboxIds/{destination}": True,
                                 "keywords/$draft": None,
                             }
                         },
@@ -554,11 +585,24 @@ async def send(body: SendIn, principal: WritePrincipal, db: DB, jmap: Jmap) -> S
             delete(Message).where(Message.account_id == account.id, Message.jmap_id.in_(old))
         )
     ids = await _index(db, jmap, account, [created_email["id"]])
-    send_at = submission.get("sendAt")
+    raw_at = submission.get("sendAt")
+    send_at = datetime.fromisoformat(raw_at.replace("Z", "+00:00")) if raw_at else None
+    if body.send_at is not None:
+        thread = await db.scalar(
+            select(Message.thread_jmap_id).where(Message.id == ids[created_email["id"]])
+        )
+        db.add(
+            ScheduledSend(
+                account_id=account.id,
+                submission_id=submission["id"],
+                email_jmap_id=created_email["id"],
+                thread_jmap_id=thread or "",
+                send_at=send_at or body.send_at,
+            )
+        )
+        await db.commit()
     return SendOut(
-        submission_id=submission["id"],
-        message_id=ids[created_email["id"]],
-        send_at=datetime.fromisoformat(send_at.replace("Z", "+00:00")) if send_at else None,
+        submission_id=submission["id"], message_id=ids[created_email["id"]], send_at=send_at
     )
 
 
@@ -604,5 +648,10 @@ async def cancel_send(
         )
     except JmapError as e:
         raise _jmap_error(e) from e
+    await db.execute(
+        delete(ScheduledSend).where(
+            ScheduledSend.account_id == account.id, ScheduledSend.submission_id == submission_id
+        )
+    )
     ids = await _index(db, jmap, account, [sub["emailId"]])
     return CancelOut(draft_id=ids[sub["emailId"]])

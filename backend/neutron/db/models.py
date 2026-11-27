@@ -59,6 +59,10 @@ class Account(TimestampMixin, Base):
     # JMAP account id of the linked Stalwart account; None until a mailbox is linked.
     jmap_account_id: Mapped[str | None] = mapped_column(String(100))
     email_address: Mapped[str | None] = mapped_column(String(320))
+    # Small per-account preferences (see api/v1/later.py), e.g. {"undo_seconds": 10}.
+    preferences: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default="{}"
+    )
 
     users: Mapped[list[User]] = relationship(back_populates="account")
 
@@ -352,6 +356,42 @@ class LabelSetting(Base):
     suggest: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # Apply suggestions automatically at or above this confidence; None: never.
     auto_apply_at: Mapped[float | None] = mapped_column()
+
+
+class Snooze(Base):
+    """A conversation moved to Snoozed until ``wake_at``, when it returns to the inbox."""
+
+    __tablename__ = "snooze"
+
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), primary_key=True
+    )
+    thread_jmap_id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    wake_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+
+class ScheduledSend(Base):
+    """A message held by the mail server until ``send_at`` (send later).
+
+    It waits in the Scheduled folder; once the server has sent it, the worker moves it to
+    Sent and deletes this row.
+    """
+
+    __tablename__ = "scheduled_send"
+
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), primary_key=True
+    )
+    submission_id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    email_jmap_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    thread_jmap_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    send_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
 
 
 class SyncState(Base):

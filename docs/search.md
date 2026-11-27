@@ -18,7 +18,7 @@ Put words in quotes to find them in that order: `"lease renewal"`.
 | `cc:` · `bcc:` | only those fields |
 | `subject:invoice` | words in the subject |
 | `label:receipts` · `label:Receipts/Hardware` | a label (nested labels by path) |
-| `in:inbox` · `in:sent` · `in:drafts` · `in:archive` · `in:trash` · `in:spam` · `in:anywhere` | a folder |
+| `in:inbox` · `in:sent` · `in:drafts` · `in:archive` · `in:trash` · `in:spam` · `in:snoozed` · `in:scheduled` · `in:anywhere` | a folder |
 | `is:unread` · `is:read` · `is:starred` · `is:draft` · `is:answered` | flags |
 | `is:awaiting` | conversations where you wrote last, over two days ago, with no reply since |
 | `tag:needs-reply` | mail the language model thinks needs a reply from you ([AI routing](routing.md)) |

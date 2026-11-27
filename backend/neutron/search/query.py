@@ -245,7 +245,7 @@ def parse_relative(value: str, now: datetime) -> datetime | None:
 ROLE_NAMES = {
     "inbox": "inbox", "sent": "sent", "drafts": "drafts", "draft": "drafts", "trash": "trash",
     "bin": "trash", "deleted": "trash", "spam": "junk", "junk": "junk", "archive": "archive",
-    "archived": "archive",
+    "archived": "archive", "snoozed": "snoozed", "scheduled": "scheduled",
 }  # fmt: skip
 
 

@@ -23,6 +23,12 @@ export type Rule = components['schemas']['RuleOut']
 export type RuleAction = components['schemas']['RuleAction']
 export type RuleHint = components['schemas']['RuleHint']
 export type SuggestionBrief = components['schemas']['SuggestionBrief']
+export type AddressBook = components['schemas']['AddressBook']
+export type AddressInfo = components['schemas']['AddressOut']
+export type DomainInfo = components['schemas']['DomainOut']
+export type DomainsInfo = components['schemas']['DomainsOut']
+export type DnsRecord = components['schemas']['DnsRecordOut']
+export type Preferences = components['schemas']['Preferences']
 
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
