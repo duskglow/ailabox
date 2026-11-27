@@ -332,6 +332,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/messages/{message_id}/decrypted/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Decrypted Part
+         * @description An attachment or inline image inside an encrypted message, decrypted.
+         */
+        get: operations["get_decrypted_part_api_v1_messages__message_id__decrypted__index__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/messages/{message_id}/blobs/{blob_id}": {
         parameters: {
             query?: never;
@@ -1513,6 +1533,260 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pgp/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Keys */
+        get: operations["list_keys_api_v1_pgp_keys_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pgp/keys/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Key
+         * @description Make a new key for one of my addresses.
+         */
+        post: operations["generate_key_api_v1_pgp_keys_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pgp/keys/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Keys
+         * @description Add keys. A secret key for one of my addresses becomes mine; anything else is
+         *     kept as someone else's public key.
+         */
+        post: operations["import_keys_api_v1_pgp_keys_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pgp/keys/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lookup Key
+         * @description Ask the address's own domain for its key (Web Key Directory) and keep it if found.
+         */
+        post: operations["lookup_key_api_v1_pgp_keys_lookup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pgp/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recipient Keys
+         * @description Which addresses I can encrypt to, and with which key.
+         */
+        get: operations["recipient_keys_api_v1_pgp_recipients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pgp/keys/{fingerprint}/public": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Public */
+        get: operations["export_public_api_v1_pgp_keys__fingerprint__public_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pgp/keys/{fingerprint}/secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Secret
+         * @description Download my secret key, to use it in another app. Needs my password again.
+         */
+        post: operations["export_secret_api_v1_pgp_keys__fingerprint__secret_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pgp/keys/{fingerprint}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Key
+         * @description Remove a key. Removing one of mine means mail encrypted to it can't be read here.
+         */
+        delete: operations["delete_key_api_v1_pgp_keys__fingerprint__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pgp/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_v1_pgp_settings_get"];
+        /** Put Settings */
+        put: operations["put_settings_api_v1_pgp_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/smime/certs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Certs */
+        get: operations["list_certs_api_v1_smime_certs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/smime/certs/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Cert
+         * @description A .p12/.pfx file (my certificate and key) or a certificate file (someone else's).
+         */
+        post: operations["import_cert_api_v1_smime_certs_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/smime/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recipient Certs
+         * @description Which addresses I can encrypt to with S/MIME.
+         */
+        get: operations["recipient_certs_api_v1_smime_recipients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/smime/certs/{fingerprint}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Cert
+         * @description Download a certificate (PEM), to give to someone who wants to encrypt to me.
+         */
+        get: operations["export_cert_api_v1_smime_certs__fingerprint__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Cert
+         * @description Remove a certificate. Removing mine means mail encrypted to it can't be read here.
+         */
+        delete: operations["delete_cert_api_v1_smime_certs__fingerprint__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1701,6 +1975,16 @@ export interface components {
             /** Inline */
             inline: boolean;
         };
+        /** Body_import_cert_api_v1_smime_certs_import_post */
+        Body_import_cert_api_v1_smime_certs_import_post: {
+            /** File */
+            file: string;
+            /**
+             * Password
+             * @default
+             */
+            password: string;
+        };
         /** Body_import_vcards_api_v1_contacts_import_post */
         Body_import_vcards_api_v1_contacts_import_post: {
             /** File */
@@ -1752,6 +2036,53 @@ export interface components {
              * Format: uuid
              */
             draft_id: string;
+        };
+        /** CertList */
+        CertList: {
+            /** Own */
+            own: components["schemas"]["CertOut"][];
+            /** Others */
+            others: components["schemas"]["CertOut"][];
+        };
+        /** CertOut */
+        CertOut: {
+            /**
+             * Fingerprint
+             * @description SHA-256, hex.
+             */
+            fingerprint: string;
+            /** Own */
+            own: boolean;
+            /**
+             * Trusted
+             * @description Trusted directly (mine, or imported by me).
+             */
+            trusted: boolean;
+            /** Emails */
+            emails: string[];
+            /** Subject */
+            subject: string;
+            /** Issuer */
+            issuer: string;
+            /**
+             * Not After
+             * Format: date-time
+             */
+            not_after: string;
+            /** Expired */
+            expired: boolean;
+            /** Can Encrypt */
+            can_encrypt: boolean;
+            /**
+             * Source
+             * @description imported, or message (from their signed mail)
+             */
+            source: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** CheckOut */
         CheckOut: {
@@ -2210,6 +2541,14 @@ export interface components {
              */
             utc_end: string;
         };
+        /** ExportIn */
+        ExportIn: {
+            /**
+             * Password
+             * @description Your Neutron password.
+             */
+            password: string;
+        };
         /** FolderOut */
         FolderOut: {
             /** Name */
@@ -2254,6 +2593,14 @@ export interface components {
             note: string;
             /** Count */
             count: number | null;
+        };
+        /** GenerateIn */
+        GenerateIn: {
+            /**
+             * Email
+             * @description One of your addresses.
+             */
+            email: string;
         };
         /** Guest */
         Guest: {
@@ -2374,38 +2721,6 @@ export interface components {
             /** Problems */
             problems: components["schemas"]["Problem"][];
         };
-        /** ImportIn */
-        ImportIn: {
-            /** Host */
-            host: string;
-            /**
-             * Port
-             * @default 993
-             */
-            port: number;
-            /**
-             * Security
-             * @description tls: encrypted from the start (port 993); starttls: upgraded (143, or 1143 for Proton Mail Bridge); none: unencrypted.
-             * @default tls
-             * @enum {string}
-             */
-            security: "tls" | "starttls" | "none";
-            /**
-             * Verify Tls
-             * @description Check the server's certificate. Proton Mail Bridge uses its own, so turn this off for Bridge.
-             * @default true
-             */
-            verify_tls: boolean;
-            /** Username */
-            username: string;
-            /** Password */
-            password: string;
-            /**
-             * Name
-             * @default
-             */
-            name: string;
-        };
         /** ImportOut */
         ImportOut: {
             /**
@@ -2513,6 +2828,43 @@ export interface components {
             /** Can Respond */
             can_respond: boolean;
         };
+        /** KeyList */
+        KeyList: {
+            /** Own */
+            own: components["schemas"]["KeyOut"][];
+            /** Others */
+            others: components["schemas"]["KeyOut"][];
+        };
+        /** KeyOut */
+        KeyOut: {
+            /** Fingerprint */
+            fingerprint: string;
+            /** Own */
+            own: boolean;
+            /** Emails */
+            emails: string[];
+            /** User Ids */
+            user_ids: string[];
+            /**
+             * Source
+             * @description generated, imported, autocrypt or wkd
+             */
+            source: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Expired */
+            expired: boolean;
+            /**
+             * Prefer Encrypt
+             * @description Autocrypt: the owner asked for encrypted mail.
+             */
+            prefer_encrypt: boolean;
+        };
         /** LabelAIIn */
         LabelAIIn: {
             /**
@@ -2569,6 +2921,11 @@ export interface components {
             password: string;
             /** Totp Code */
             totp_code?: string | null;
+        };
+        /** LookupIn */
+        LookupIn: {
+            /** Email */
+            email: string;
         };
         /** MailboxLink */
         MailboxLink: {
@@ -2663,6 +3020,8 @@ export interface components {
              * @description No earlier mail from this address.
              */
             first_time_sender: boolean;
+            /** @description OpenPGP: whether it was encrypted and who signed it. */
+            security?: components["schemas"]["SecurityOut"] | null;
             /**
              * Has Invitation
              * @description It holds a calendar invitation, reply or cancellation (see /messages/{id}/invitation).
@@ -2734,6 +3093,19 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PgpSettings */
+        PgpSettings: {
+            /**
+             * Sign By Default
+             * @description Sign outgoing mail unless switched off.
+             */
+            sign_by_default: boolean;
+            /**
+             * Autocrypt
+             * @description Attach my public key to outgoing mail (Autocrypt), so people can write to me encrypted.
+             */
+            autocrypt: boolean;
+        };
         /** PhoneItem */
         PhoneItem: {
             /** Number */
@@ -2769,6 +3141,13 @@ export interface components {
             /** Error */
             error: string;
         };
+        /** RecipientCert */
+        RecipientCert: {
+            /** Email */
+            email: string;
+            /** Fingerprint */
+            fingerprint: string | null;
+        };
         /** RecipientIn */
         RecipientIn: {
             /** Email */
@@ -2778,6 +3157,17 @@ export interface components {
              * @default
              */
             name: string;
+        };
+        /** RecipientKey */
+        RecipientKey: {
+            /** Email */
+            email: string;
+            /** Fingerprint */
+            fingerprint: string | null;
+            /** Source */
+            source: string | null;
+            /** Prefer Encrypt */
+            prefer_encrypt: boolean;
         };
         /** RecurrenceIO */
         RecurrenceIO: {
@@ -3049,6 +3439,22 @@ export interface components {
             /** Language Model Is Cloud */
             language_model_is_cloud: boolean;
         };
+        /** SecurityOut */
+        SecurityOut: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "openpgp" | "smime";
+            /** Encrypted */
+            encrypted: boolean;
+            signature: components["schemas"]["SignatureOut"] | null;
+            /**
+             * Error
+             * @description Why it couldn't be decrypted or checked.
+             */
+            error: string | null;
+        };
         /** SendIn */
         SendIn: {
             /** Identity Id */
@@ -3081,6 +3487,24 @@ export interface components {
              * @description The draft this replaces; it's deleted once saved or sent.
              */
             draft_id?: string | null;
+            /**
+             * Sign
+             * @description Sign with my OpenPGP key. Leave out to follow the sign-by-default setting.
+             */
+            sign?: boolean | null;
+            /**
+             * Encrypt
+             * @description Encrypt to every recipient (each needs a key or certificate) and to me.
+             * @default false
+             */
+            encrypt: boolean;
+            /**
+             * Method
+             * @description How to sign and encrypt: OpenPGP or S/MIME.
+             * @default openpgp
+             * @enum {string}
+             */
+            method: "openpgp" | "smime";
             /**
              * Delay Seconds
              * @description Hold the message this long before sending (the undo window).
@@ -3143,6 +3567,32 @@ export interface components {
             needs_setup: boolean;
             /** Version */
             version: string;
+        };
+        /** SignatureOut */
+        SignatureOut: {
+            /**
+             * Status
+             * @description verified: a key you hold made it; unknown: you don't have the key; bad: the message changed after it was signed; unchecked: signed, but this kind of message (compressed, inside encryption) can't be checked yet.
+             * @enum {string}
+             */
+            status: "verified" | "unknown" | "bad" | "unchecked";
+            /** Fingerprint */
+            fingerprint: string | null;
+            /**
+             * Signer
+             * @description The signing key's first user ID.
+             */
+            signer: string | null;
+            /**
+             * Matches Sender
+             * @description The key belongs to the From address.
+             */
+            matches_sender: boolean;
+            /**
+             * Issuer
+             * @description S/MIME: the certificate's issuer.
+             */
+            issuer?: string | null;
         };
         /** SnoozeIn */
         SnoozeIn: {
@@ -3430,6 +3880,48 @@ export interface components {
             sort?: ("relevance" | "date") | null;
             /** Icon */
             icon?: string | null;
+        };
+        /** ImportIn */
+        neutron__api__v1__imports__ImportIn: {
+            /** Host */
+            host: string;
+            /**
+             * Port
+             * @default 993
+             */
+            port: number;
+            /**
+             * Security
+             * @description tls: encrypted from the start (port 993); starttls: upgraded (143, or 1143 for Proton Mail Bridge); none: unencrypted.
+             * @default tls
+             * @enum {string}
+             */
+            security: "tls" | "starttls" | "none";
+            /**
+             * Verify Tls
+             * @description Check the server's certificate. Proton Mail Bridge uses its own, so turn this off for Bridge.
+             * @default true
+             */
+            verify_tls: boolean;
+            /** Username */
+            username: string;
+            /** Password */
+            password: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /** ImportIn */
+        neutron__api__v1__pgp__ImportIn: {
+            /**
+             * Key
+             * @description Armored key(s).
+             */
+            key: string;
+            /** Passphrase */
+            passphrase?: string | null;
         };
     };
     responses: never;
@@ -3942,6 +4434,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_decrypted_part_api_v1_messages__message_id__decrypted__index__get: {
+        parameters: {
+            query?: {
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                message_id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -6175,7 +6701,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ImportIn"];
+                "application/json": components["schemas"]["neutron__api__v1__imports__ImportIn"];
             };
         };
         responses: {
@@ -6313,6 +6839,448 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ImportOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_keys_api_v1_pgp_keys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyList"];
+                };
+            };
+        };
+    };
+    generate_key_api_v1_pgp_keys_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_keys_api_v1_pgp_keys_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["neutron__api__v1__pgp__ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lookup_key_api_v1_pgp_keys_lookup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipient_keys_api_v1_pgp_recipients_get: {
+        parameters: {
+            query: {
+                email: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipientKey"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_public_api_v1_pgp_keys__fingerprint__public_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fingerprint: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pgp-keys": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_secret_api_v1_pgp_keys__fingerprint__secret_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fingerprint: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pgp-keys": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_key_api_v1_pgp_keys__fingerprint__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fingerprint: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_pgp_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PgpSettings"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_pgp_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PgpSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PgpSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_certs_api_v1_smime_certs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertList"];
+                };
+            };
+        };
+    };
+    import_cert_api_v1_smime_certs_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_cert_api_v1_smime_certs_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipient_certs_api_v1_smime_recipients_get: {
+        parameters: {
+            query: {
+                email: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipientCert"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_cert_api_v1_smime_certs__fingerprint__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fingerprint: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pkix-cert": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_cert_api_v1_smime_certs__fingerprint__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fingerprint: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

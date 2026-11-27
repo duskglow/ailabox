@@ -6,7 +6,7 @@ import asyncio
 import uuid
 from collections.abc import AsyncIterator
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
@@ -30,7 +30,12 @@ from neutron.mail.service import (
     link_check,
     message_blob_ids,
 )
+from neutron.pgp import reading as pgp_reading
+from neutron.pgp.core import PgpError
+from neutron.pgp.store import load_keyring
 from neutron.search.engine import matching_messages
+from neutron.smime.core import SmimeError
+from neutron.smime.store import load_store, remember_signer
 from neutron.stalwart import find_account, shared_client
 
 router = APIRouter(tags=["mail"])
@@ -174,6 +179,25 @@ class ScheduledBrief(BaseModel):
     send_at: datetime
 
 
+class SignatureOut(BaseModel):
+    status: Literal["verified", "unknown", "bad", "unchecked"] = Field(
+        description="verified: a key you hold made it; unknown: you don't have the key; "
+        "bad: the message changed after it was signed; unchecked: signed, but this kind of "
+        "message (compressed, inside encryption) can't be checked yet."
+    )
+    fingerprint: str | None
+    signer: str | None = Field(description="The signing key's first user ID.")
+    matches_sender: bool = Field(description="The key belongs to the From address.")
+    issuer: str | None = Field(default=None, description="S/MIME: the certificate's issuer.")
+
+
+class SecurityOut(BaseModel):
+    method: Literal["openpgp", "smime"]
+    encrypted: bool
+    signature: SignatureOut | None
+    error: str | None = Field(description="Why it couldn't be decrypted or checked.")
+
+
 class MessageDetail(MessageSummary):
     html: str
     remote_images: int
@@ -185,6 +209,9 @@ class MessageDetail(MessageSummary):
     )
     authentication_results: str | None
     first_time_sender: bool = Field(description="No earlier mail from this address.")
+    security: SecurityOut | None = Field(
+        default=None, description="OpenPGP: whether it was encrypted and who signed it."
+    )
     has_invitation: bool = Field(
         default=False,
         description="It holds a calendar invitation, reply or cancellation "
@@ -492,6 +519,19 @@ async def get_message(
         raise _mail_error(e) from e
     except JmapError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=f"Stalwart error: {e}") from e
+    security = None
+    decrypted: list[pgp_reading.DecryptedPart] = []
+    if body.protected:
+        body, security, decrypted = await pgp_reading.apply(
+            body, jmap, m, account.jmap_account_id, _crypto_keys(db, account), images
+        )
+        sig = security.signature if security else None
+        if security and security.signer_cert and sig and sig.status != "bad" and m.from_:
+            # Keep an S/MIME sender's certificate, so I can write back encrypted.
+            await remember_signer(
+                db, account.id, security.signer_cert, m.from_[0].get("email") or ""
+            )
+            await db.commit()
     ids, _ = await _mailbox_maps(db, account.id)
     response.headers["Cache-Control"] = "private, no-store"
     sender = (m.from_[0].get("email") or "").lower() if m.from_ else ""
@@ -543,7 +583,20 @@ async def get_message(
                 inline=a.inline,
             )
             for a in body.attachments
+        ]
+        + [
+            AttachmentOut(
+                blob_id="",
+                name=p.name,
+                type=p.type,
+                size=p.size,
+                url=pgp_reading.decrypted_url(m.id, p.index, p.name),
+                download_url=pgp_reading.decrypted_url(m.id, p.index, p.name, download=True),
+                inline=p.inline,
+            )
+            for p in decrypted
         ],
+        security=_security_out(security, sender),
         list_unsubscribe=unsubscribe,
         one_click_unsubscribe=bool(
             unsubscribe
@@ -581,6 +634,65 @@ INLINE_TYPES = (
     "image/avif",
     "application/pdf",
 )
+
+
+def _crypto_keys(db: DB, account: Account) -> pgp_reading.Keys:
+    return pgp_reading.Keys(
+        openpgp=lambda: load_keyring(db, account.id),
+        smime=lambda: load_store(db, account.id),
+    )
+
+
+def _security_out(s: pgp_reading.Security | None, sender: str) -> SecurityOut | None:
+    if s is None:
+        return None
+    sig = s.signature
+    return SecurityOut(
+        method=s.method,
+        encrypted=s.encrypted,
+        signature=SignatureOut(
+            status=sig.status,
+            fingerprint=sig.fingerprint,
+            signer=sig.signer,
+            matches_sender=bool(sender and sender in sig.emails),
+            issuer=sig.issuer,
+        )
+        if sig
+        else None,
+        error=s.error,
+    )
+
+
+@router.get("/messages/{message_id}/decrypted/{index}")
+async def get_decrypted_part(
+    message_id: uuid.UUID,
+    index: int,
+    account: Linked,
+    db: DB,
+    jmap: Jmap,
+    download: bool = False,
+) -> Response:
+    """An attachment or inline image inside an encrypted message, decrypted."""
+    m = await _own_message(db, account, message_id)
+    assert account.jmap_account_id
+    try:
+        data, ctype, name = await pgp_reading.decrypted_part(
+            jmap, m, account.jmap_account_id, _crypto_keys(db, account), index
+        )
+    except (PgpError, SmimeError, JmapError) as e:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Attachment not found.") from e
+    inline = not download and ctype in INLINE_TYPES
+    safe_name = name.replace('"', "").replace("\r", "").replace("\n", "")[:200] or "attachment"
+    headers = {
+        **CONTENT_HEADERS,
+        "Content-Disposition": (
+            f"{'inline' if inline else 'attachment'}; filename*=UTF-8''{quote(safe_name)}"
+        ),
+        "Cache-Control": "private, no-store",
+    }
+    return Response(
+        data, media_type=ctype if inline else "application/octet-stream", headers=headers
+    )
 
 
 @router.get("/messages/{message_id}/blobs/{blob_id}")

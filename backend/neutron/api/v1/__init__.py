@@ -10,7 +10,9 @@ from neutron.api.v1 import (
     imports,
     later,
     mail,
+    pgp,
     search,
+    smime,
     suggestions,
     system,
     tokens,
@@ -32,3 +34,5 @@ router.include_router(later.router)
 router.include_router(addresses.router)
 router.include_router(domains.router)
 router.include_router(imports.router)
+router.include_router(pgp.router)
+router.include_router(smime.router)

@@ -461,6 +461,71 @@ class Contact(Base):
     )
 
 
+class PgpKey(TimestampMixin, Base):
+    """An OpenPGP key: one of mine (with its secret part) or someone else's public key.
+
+    My secret keys are stored encrypted with the instance secret (neutron.keys), as are
+    passphrases of imported keys. Neutron holds them so it can read and send encrypted
+    mail for you; see docs/encryption.md.
+    """
+
+    __tablename__ = "pgp_key"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False
+    )
+    fingerprint: Mapped[str] = mapped_column(String(80), nullable=False)
+    own: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    emails: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)  # lower-case
+    user_ids: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    public: Mapped[str] = mapped_column(Text, nullable=False)  # armored certificate
+    secret: Mapped[str | None] = mapped_column(Text)  # keys.encrypt(armored secret key)
+    passphrase: Mapped[str | None] = mapped_column(Text)  # keys.encrypt(passphrase)
+    source: Mapped[str] = mapped_column(String(20), nullable=False)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Autocrypt: when the key was last seen in a message, and whether its owner asked
+    # for encryption (prefer-encrypt=mutual).
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    prefer_encrypt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+    __table_args__ = (
+        Index("uq_pgp_key_account_id_fingerprint", "account_id", "fingerprint", unique=True),
+    )
+
+
+class SmimeCert(TimestampMixin, Base):
+    """An S/MIME certificate: mine (with its private key) or someone else's.
+
+    My private keys are stored encrypted with the instance secret (neutron.keys).
+    ``trusted`` marks certificates I chose to trust without a certificate authority:
+    my own and ones I imported. Ones collected from signed mail aren't.
+    """
+
+    __tablename__ = "smime_cert"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False
+    )
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)  # SHA-256
+    own: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    trusted: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    emails: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)  # lower-case
+    subject: Mapped[str] = mapped_column(Text, nullable=False)
+    issuer: Mapped[str] = mapped_column(Text, nullable=False)
+    not_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    can_encrypt: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    cert: Mapped[str] = mapped_column(Text, nullable=False)  # PEM
+    chain: Mapped[str | None] = mapped_column(Text)  # PEM, issuers of my certificate
+    key: Mapped[str | None] = mapped_column(Text)  # keys.encrypt(PEM private key)
+    source: Mapped[str] = mapped_column(String(20), nullable=False)  # imported or message
+
+    __table_args__ = (
+        Index("uq_smime_cert_account_id_fingerprint", "account_id", "fingerprint", unique=True),
+    )
+
+
 class ScheduledSend(Base):
     """A message held by the mail server until ``send_at`` (send later).
 

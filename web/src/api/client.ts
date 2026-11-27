@@ -32,7 +32,7 @@ export type Preferences = components['schemas']['Preferences']
 
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
-function readCookie(name: string): string {
+export function readCookie(name: string): string {
   const prefix = `${name}=`
   for (const part of document.cookie.split('; ')) {
     if (part.startsWith(prefix)) return decodeURIComponent(part.slice(prefix.length))
@@ -53,10 +53,16 @@ const csrf: Middleware = {
 export const api = createClient<paths>({ baseUrl: '/', credentials: 'same-origin' })
 api.use(csrf)
 
-/** POST one file as multipart form data. Plain fetch, because the body is multipart. */
-export async function postFile<T>(path: string, file: Blob, name: string): Promise<T> {
+/** POST one file as multipart form data. */
+export function postFile<T>(path: string, file: Blob, name: string): Promise<T> {
+  return postForm<T>(path, { file: new File([file], name, { type: file.type }) })
+}
+
+/** POST fields (files and text) as multipart form data. Plain fetch, because the body
+ * is multipart. */
+export async function postForm<T>(path: string, fields: Record<string, Blob | string>): Promise<T> {
   const form = new FormData()
-  form.append('file', file, name)
+  for (const [key, value] of Object.entries(fields)) form.append(key, value)
   const response = await fetch(path, {
     method: 'POST',
     body: form,

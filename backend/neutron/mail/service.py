@@ -54,6 +54,7 @@ class MessageBody:
     attachments: list[Attachment]
     headers: dict[str, str]
     has_invitation: bool = False  # a calendar part (text/calendar or .ics)
+    protected: bool = False  # looks signed or encrypted (OpenPGP); see neutron/pgp/reading
 
 
 def blob_url(message_id: uuid.UUID, blob_id: str, name: str, download: bool = False) -> str:
@@ -150,7 +151,22 @@ async def fetch_body(
         attachments=[a for a in attachments if not (a.cid and a.cid in referenced)],
         headers=headers,
         has_invitation=_has_calendar(email.get("bodyStructure")),
+        protected=looks_protected(email),
     )
+
+
+def looks_protected(email: dict[str, Any]) -> bool:
+    """From Email/get bodyStructure and bodyValues: worth checking for OpenPGP?"""
+    top = ((email.get("bodyStructure") or {}).get("type") or "").lower()
+    if top in (
+        "multipart/encrypted",
+        "multipart/signed",
+        "application/pkcs7-mime",
+        "application/x-pkcs7-mime",
+    ):
+        return True
+    values = email.get("bodyValues") or {}
+    return any("-----BEGIN PGP " in str(v.get("value") or "") for v in values.values())
 
 
 def _has_calendar(part: dict[str, Any] | None) -> bool:

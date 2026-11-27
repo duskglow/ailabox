@@ -24,6 +24,8 @@ import { fileSize } from '../lib/format'
 import { refreshMail } from '../lib/mail'
 import { sendLaterPresets } from '../lib/when'
 import { RecipientField } from './RecipientField'
+import { SecurityToggles } from './SecurityToggles'
+import { useDefaultMethod, type Method } from '../lib/pgp'
 import { WhenDialog } from './WhenDialog'
 
 /** Images keep their cid so they can be sent inline. */
@@ -149,6 +151,17 @@ function ComposerForm({
     ...start.forwardAttachments.map((a) => ({ ...a, key: a.blob_id, cid: null })),
   ])
   const [draftId, setDraftId] = useState<string | null>(draft?.draft_id ?? null)
+  // OpenPGP: sign follows the account default until switched; replies to encrypted mail
+  // start encrypted.
+  const [sign, setSign] = useState<boolean | null>(null)
+  const [chosenMethod, setMethod] = useState<Method | null>(() =>
+    !draft && init.kind !== 'new' && init.kind !== 'draft' && init.detail.security?.encrypted
+      ? init.detail.security.method
+      : null,
+  )
+  const [encrypt, setEncrypt] = useState(
+    () => !draft && init.kind !== 'new' && init.kind !== 'draft' && !!init.detail.security?.encrypted,
+  )
   const [dirty, setDirty] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
@@ -238,6 +251,8 @@ function ComposerForm({
       reply_to_message_id: start.replyToMessageId,
       draft_id: draftId,
       delay_seconds: 0,
+      encrypt: false,
+      method: "openpgp",
     }
   }, [editor, identityId, to, cc, bcc, subject, attachments, start.replyToMessageId, draftId])
 
@@ -302,6 +317,10 @@ function ComposerForm({
   }
 
   const [laterOpen, setLaterOpen] = useState(false)
+  const sender = identities.find((i) => i.id === identityId)?.email ?? ''
+  const defaultMethod = useDefaultMethod(sender)
+  const method = chosenMethod ?? defaultMethod
+  const pgpOptions = { encrypt, method, ...(sign === null ? {} : { sign }) }
   const send = useMutation({
     mutationFn: async (at?: Date) => {
       if (saving.current) await saving.current
@@ -312,8 +331,8 @@ function ComposerForm({
       return unwrap(
         await api.POST('/api/v1/send', {
           body: at
-            ? { ...b, draft_id: draftIdRef.current, send_at: at.toISOString() }
-            : { ...b, draft_id: draftIdRef.current, delay_seconds: undoSeconds },
+            ? { ...b, ...pgpOptions, draft_id: draftIdRef.current, send_at: at.toISOString() }
+            : { ...b, ...pgpOptions, draft_id: draftIdRef.current, delay_seconds: undoSeconds },
         }),
       )
     },
@@ -485,6 +504,16 @@ function ComposerForm({
           void addFiles(Array.from(e.target.files ?? []), null, false)
           e.target.value = ''
         }}
+      />
+      <SecurityToggles
+        sender={sender}
+        recipients={[...to, ...cc, ...bcc].map((r) => r.email)}
+        sign={sign}
+        onSign={setSign}
+        encrypt={encrypt}
+        onEncrypt={setEncrypt}
+        method={method}
+        onMethod={setMethod}
       />
       <footer className="composer-foot">
         <button className="primary" onClick={() => send.mutate(undefined)} disabled={send.isPending} title="Send (Ctrl+Enter)">

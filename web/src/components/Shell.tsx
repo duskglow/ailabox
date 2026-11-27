@@ -462,6 +462,7 @@ export function Shell({ user }: { user: User }) {
       : []),
     { id: 'settings', label: 'Settings', group: 'Account', run: () => setSettingsTab('mail') },
     { id: 'addresses', label: 'New address or alias…', group: 'Account', run: () => setSettingsTab('addresses') },
+    { id: 'encryption', label: 'Encryption keys (OpenPGP)', group: 'Account', run: () => setSettingsTab('encryption') },
     ...(user.is_admin
       ? [
           { id: 'domains', label: 'Domains and DNS', group: 'Account', run: () => setSettingsTab('domains') },

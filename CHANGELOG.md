@@ -85,3 +85,14 @@ All notable changes to this project are documented here. The format follows
   Neutron, following each event's own time zone), with changes to one occurrence or the
   whole series. Guests are invited by email and their answers show on the event.
   Invitations, replies and cancellations in mail show as cards with Yes, Maybe and No.
+- OpenPGP: make or import your key (kept encrypted on the server), sign and encrypt
+  outgoing mail as PGP/MIME, and read signed and encrypted mail (PGP/MIME and inline),
+  with the result shown above each message. Other people's keys come from Autocrypt
+  headers in their mail, their domain's Web Key Directory, or an import. Outgoing mail
+  carries your public key in an Autocrypt header. The secret key can be exported after
+  re-entering your password.
+- S/MIME: import your certificate (.p12/.pfx, key kept encrypted on the server), sign and
+  encrypt outgoing mail, and read S/MIME signed (detached or opaque) and encrypted mail.
+  Signatures are checked against Mozilla's certificate authorities and the certificates
+  you import; senders' certificates are kept from their signed mail. The composer
+  chooses between OpenPGP and S/MIME when both are available.

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field, field_validator
@@ -18,6 +18,10 @@ from neutron.db.models import Account, Mailbox, Message, ScheduledSend, utcnow
 from neutron.jmap.client import CORE, MAIL, SUBMISSION, JmapClient, JmapError
 from neutron.mail.compose import Outgoing, Part, Recipient, email_object, sanitize_outgoing
 from neutron.mail.service import MailError, blob_url, role_mailbox
+from neutron.pgp import core as pgp
+from neutron.pgp.store import keys_for, load_keyring, pgp_settings
+from neutron.smime import core as smime
+from neutron.smime.store import certs_for, load_store
 from neutron.sync.engine import EMAIL_PROPERTIES, AccountSync, email_row
 
 router = APIRouter(tags=["compose"])
@@ -89,6 +93,17 @@ class ComposeIn(BaseModel):
 
 
 class SendIn(ComposeIn):
+    sign: bool | None = Field(
+        default=None,
+        description="Sign with my OpenPGP key. Leave out to follow the sign-by-default setting.",
+    )
+    encrypt: bool = Field(
+        default=False,
+        description="Encrypt to every recipient (each needs a key or certificate) and to me.",
+    )
+    method: Literal["openpgp", "smime"] = Field(
+        default="openpgp", description="How to sign and encrypt: OpenPGP or S/MIME."
+    )
     delay_seconds: int = Field(
         default=0,
         ge=0,
@@ -213,7 +228,128 @@ async def _outgoing(
         in_reply_to=in_reply_to,
         references=references,
     )
+    if pgp_settings(account).autocrypt:
+        own = (await keys_for(db, account.id, [identity["email"]])).get(identity["email"].lower())
+        if own is not None and own.own:
+            cert = pgp.cert_from_text(own.public)
+            msg.headers["Autocrypt"] = pgp.autocrypt_header(identity["email"].lower(), cert)
     return msg, identity
+
+
+async def _protected_email(
+    db: DB,
+    jmap: JmapClient,
+    account: Account,
+    msg: Outgoing,
+    sender: str,
+    drafts: str,
+    recipients: list[str],
+    *,
+    sign: bool,
+    sign_required: bool,
+    encrypt: bool,
+    method: str = "openpgp",
+) -> str | None:
+    """Build the message, then sign and/or encrypt it (PGP/MIME or S/MIME). Returns its
+    id, or None when nothing needs doing (signing by default without a key)."""
+    assert account.jmap_account_id
+    smime_mode = method == "smime"
+    what = "certificate" if smime_mode else "key"
+    signer: Any
+    if smime_mode:
+        store = await load_store(db, account.id)
+        signer = store.signer_for(sender) if sign else None
+    else:
+        keyring = await load_keyring(db, account.id)
+        signer = keyring.signer_for(sender) if sign else None
+    if sign and signer is None:
+        if sign_required:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"You have no {what} for {sender} to sign with. Add one in Settings → "
+                "Encryption.",
+            )
+        if not encrypt:
+            return None
+    certs: list[Any] = []
+    if encrypt:
+        found: dict[str, Any] = (
+            await certs_for(db, account.id, [*recipients, sender])
+            if smime_mode
+            else await keys_for(db, account.id, [*recipients, sender])
+        )
+        missing = [e for e in recipients if found.get(e) is None]
+        if missing:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"No encryption {what} for " + ", ".join(missing) + ".",
+            )
+        if found.get(sender) is None:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"Add a {what} for {sender} first, so you can read your own copy.",
+            )
+        unique = {row.fingerprint: row for row in found.values() if row is not None}
+        certs = [
+            smime.read_certs(row.cert.encode())[0] if smime_mode else pgp.cert_from_text(row.public)
+            for row in unique.values()
+        ]
+    # The mail server builds the message (attachments, inline images, encodings) ...
+    try:
+        made = await jmap.call(
+            "Email/set",
+            {
+                "accountId": account.jmap_account_id,
+                "create": {"m": email_object(msg, drafts, draft=True)},
+            },
+        )
+    except JmapError as e:
+        raise _jmap_error(e) from e
+    created = (made.get("created") or {}).get("m")
+    if not created:
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY, detail="Not sent: the mail server refused the message."
+        )
+    # ... then its exact bytes are signed or encrypted, and stored in its place.
+    try:
+        resp = await jmap.download(account.jmap_account_id, created["blobId"])
+        try:
+            raw = await resp.aread()
+        finally:
+            await resp.aclose()
+        sealed = (
+            smime.protect(raw, signer, certs) if smime_mode else pgp.protect(raw, signer, certs)
+        )
+        blob = await jmap.upload(account.jmap_account_id, sealed, "message/rfc822")
+        imported = await jmap.call(
+            "Email/import",
+            {
+                "accountId": account.jmap_account_id,
+                "emails": {
+                    "p": {
+                        "blobId": blob["blobId"],
+                        "mailboxIds": {drafts: True},
+                        "keywords": {"$seen": True, "$draft": True},
+                    }
+                },
+            },
+        )
+    except (JmapError, pgp.PgpError, smime.SmimeError, ValueError) as e:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=f"Not sent: {e}") from e
+    finally:
+        try:
+            await jmap.call(
+                "Email/set", {"accountId": account.jmap_account_id, "destroy": [created["id"]]}
+            )
+        except JmapError:
+            pass
+    new = (imported.get("created") or {}).get("p")
+    if not new:
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            detail="Not sent: the mail server refused the protected message.",
+        )
+    return str(new["id"])
 
 
 async def _destroy_draft(
@@ -475,17 +611,40 @@ async def send(body: SendIn, principal: WritePrincipal, db: DB, jmap: Jmap) -> S
     elif body.delay_seconds:
         params = {"HOLDFOR": str(body.delay_seconds)}
     old = await _destroy_draft(db, jmap, account, body.draft_id)
+    sign = body.sign if body.sign is not None else pgp_settings(account).sign_by_default
+    protected_id = None
+    if sign or body.encrypt:
+        protected_id = await _protected_email(
+            db,
+            jmap,
+            account,
+            msg,
+            identity["email"].lower(),
+            drafts,
+            recipients,
+            sign=sign,
+            sign_required=body.sign is True,
+            encrypt=body.encrypt,
+            method=body.method,
+        )
+    email_calls: list[Any] = (
+        []
+        if protected_id
+        else [
+            [
+                "Email/set",
+                {
+                    "accountId": account.jmap_account_id,
+                    "create": {"m": email_object(msg, drafts, draft=True)},
+                },
+                "0",
+            ]
+        ]
+    )
     try:
         responses = await jmap.request(
             [
-                [
-                    "Email/set",
-                    {
-                        "accountId": account.jmap_account_id,
-                        "create": {"m": email_object(msg, drafts, draft=True)},
-                    },
-                    "0",
-                ],
+                *email_calls,
                 [
                     "EmailSubmission/set",
                     {
@@ -493,7 +652,7 @@ async def send(body: SendIn, principal: WritePrincipal, db: DB, jmap: Jmap) -> S
                         "create": {
                             "s": {
                                 "identityId": identity["id"],
-                                "emailId": "#m",
+                                "emailId": protected_id or "#m",
                                 "envelope": {
                                     "mailFrom": {"email": identity["email"], "parameters": params},
                                     "rcptTo": [{"email": r} for r in recipients],
@@ -514,8 +673,14 @@ async def send(body: SendIn, principal: WritePrincipal, db: DB, jmap: Jmap) -> S
             SUBMIT_USING,
         )
     except JmapError as e:
+        if protected_id:
+            await jmap.call(
+                "Email/set", {"accountId": account.jmap_account_id, "destroy": [protected_id]}
+            )
         raise _jmap_error(e) from e
-    created_email = (responses[0][1].get("created") or {}).get("m")
+    created_email = (
+        {"id": protected_id} if protected_id else (responses[0][1].get("created") or {}).get("m")
+    )
     submission = next(
         ((r[1].get("created") or {}).get("s") for r in responses if r[0] == "EmailSubmission/set"),
         None,

@@ -686,6 +686,67 @@
         }
       }
     },
+    "/api/v1/messages/{message_id}/decrypted/{index}": {
+      "get": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Get Decrypted Part",
+        "description": "An attachment or inline image inside an encrypted message, decrypted.",
+        "operationId": "get_decrypted_part_api_v1_messages__message_id__decrypted__index__get",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          },
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Index"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Download"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/messages/{message_id}/blobs/{blob_id}": {
       "get": {
         "tags": [
@@ -3829,7 +3890,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ImportIn"
+                "$ref": "#/components/schemas/neutron__api__v1__imports__ImportIn"
               }
             }
           },
@@ -4022,6 +4083,590 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pgp/keys": {
+      "get": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "List Keys",
+        "operationId": "list_keys_api_v1_pgp_keys_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pgp/keys/generate": {
+      "post": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Generate Key",
+        "description": "Make a new key for one of my addresses.",
+        "operationId": "generate_key_api_v1_pgp_keys_generate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pgp/keys/import": {
+      "post": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Import Keys",
+        "description": "Add keys. A secret key for one of my addresses becomes mine; anything else is\nkept as someone else's public key.",
+        "operationId": "import_keys_api_v1_pgp_keys_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/neutron__api__v1__pgp__ImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/KeyOut"
+                  },
+                  "type": "array",
+                  "title": "Response Import Keys Api V1 Pgp Keys Import Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pgp/keys/lookup": {
+      "post": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Lookup Key",
+        "description": "Ask the address's own domain for its key (Web Key Directory) and keep it if found.",
+        "operationId": "lookup_key_api_v1_pgp_keys_lookup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/KeyOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Lookup Key Api V1 Pgp Keys Lookup Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pgp/recipients": {
+      "get": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Recipient Keys",
+        "description": "Which addresses I can encrypt to, and with which key.",
+        "operationId": "recipient_keys_api_v1_pgp_recipients_get",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 500,
+              "title": "Email"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecipientKey"
+                  },
+                  "title": "Response Recipient Keys Api V1 Pgp Recipients Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pgp/keys/{fingerprint}/public": {
+      "get": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Export Public",
+        "operationId": "export_public_api_v1_pgp_keys__fingerprint__public_get",
+        "parameters": [
+          {
+            "name": "fingerprint",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Fingerprint"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pgp-keys": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pgp/keys/{fingerprint}/secret": {
+      "post": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Export Secret",
+        "description": "Download my secret key, to use it in another app. Needs my password again.",
+        "operationId": "export_secret_api_v1_pgp_keys__fingerprint__secret_post",
+        "parameters": [
+          {
+            "name": "fingerprint",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Fingerprint"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pgp-keys": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pgp/keys/{fingerprint}": {
+      "delete": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Delete Key",
+        "description": "Remove a key. Removing one of mine means mail encrypted to it can't be read here.",
+        "operationId": "delete_key_api_v1_pgp_keys__fingerprint__delete",
+        "parameters": [
+          {
+            "name": "fingerprint",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Fingerprint"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pgp/settings": {
+      "get": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Get Settings",
+        "operationId": "get_settings_api_v1_pgp_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PgpSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Put Settings",
+        "operationId": "put_settings_api_v1_pgp_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PgpSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PgpSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/smime/certs": {
+      "get": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "List Certs",
+        "operationId": "list_certs_api_v1_smime_certs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/smime/certs/import": {
+      "post": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Import Cert",
+        "description": "A .p12/.pfx file (my certificate and key) or a certificate file (someone else's).",
+        "operationId": "import_cert_api_v1_smime_certs_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_cert_api_v1_smime_certs_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CertOut"
+                  },
+                  "type": "array",
+                  "title": "Response Import Cert Api V1 Smime Certs Import Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/smime/recipients": {
+      "get": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Recipient Certs",
+        "description": "Which addresses I can encrypt to with S/MIME.",
+        "operationId": "recipient_certs_api_v1_smime_recipients_get",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 500,
+              "title": "Email"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecipientCert"
+                  },
+                  "title": "Response Recipient Certs Api V1 Smime Recipients Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/smime/certs/{fingerprint}": {
+      "get": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Export Cert",
+        "description": "Download a certificate (PEM), to give to someone who wants to encrypt to me.",
+        "operationId": "export_cert_api_v1_smime_certs__fingerprint__get",
+        "parameters": [
+          {
+            "name": "fingerprint",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Fingerprint"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pkix-cert": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Delete Cert",
+        "description": "Remove a certificate. Removing mine means mail encrypted to it can't be read here.",
+        "operationId": "delete_cert_api_v1_smime_certs__fingerprint__delete",
+        "parameters": [
+          {
+            "name": "fingerprint",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Fingerprint"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -4503,6 +5148,26 @@
         ],
         "title": "AttachmentOut"
       },
+      "Body_import_cert_api_v1_smime_certs_import_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Password",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_cert_api_v1_smime_certs_import_post"
+      },
       "Body_import_vcards_api_v1_contacts_import_post": {
         "properties": {
           "file": {
@@ -4657,6 +5322,101 @@
           "draft_id"
         ],
         "title": "CancelOut"
+      },
+      "CertList": {
+        "properties": {
+          "own": {
+            "items": {
+              "$ref": "#/components/schemas/CertOut"
+            },
+            "type": "array",
+            "title": "Own"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/CertOut"
+            },
+            "type": "array",
+            "title": "Others"
+          }
+        },
+        "type": "object",
+        "required": [
+          "own",
+          "others"
+        ],
+        "title": "CertList"
+      },
+      "CertOut": {
+        "properties": {
+          "fingerprint": {
+            "type": "string",
+            "title": "Fingerprint",
+            "description": "SHA-256, hex."
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "trusted": {
+            "type": "boolean",
+            "title": "Trusted",
+            "description": "Trusted directly (mine, or imported by me)."
+          },
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Emails"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "not_after": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Not After"
+          },
+          "expired": {
+            "type": "boolean",
+            "title": "Expired"
+          },
+          "can_encrypt": {
+            "type": "boolean",
+            "title": "Can Encrypt"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "imported, or message (from their signed mail)"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fingerprint",
+          "own",
+          "trusted",
+          "emails",
+          "subject",
+          "issuer",
+          "not_after",
+          "expired",
+          "can_encrypt",
+          "source",
+          "created_at"
+        ],
+        "title": "CertOut"
       },
       "CheckOut": {
         "properties": {
@@ -5748,6 +6508,22 @@
         ],
         "title": "EventOut"
       },
+      "ExportIn": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "description": "Your Neutron password."
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "ExportIn"
+      },
       "FolderOut": {
         "properties": {
           "name": {
@@ -5865,6 +6641,21 @@
           "count"
         ],
         "title": "FolderPreview"
+      },
+      "GenerateIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Email",
+            "description": "One of your addresses."
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "GenerateIn"
       },
       "Guest": {
         "properties": {
@@ -6155,65 +6946,6 @@
         ],
         "title": "ImportDetail"
       },
-      "ImportIn": {
-        "properties": {
-          "host": {
-            "type": "string",
-            "maxLength": 253,
-            "minLength": 1,
-            "title": "Host"
-          },
-          "port": {
-            "type": "integer",
-            "maximum": 65535.0,
-            "minimum": 1.0,
-            "title": "Port",
-            "default": 993
-          },
-          "security": {
-            "type": "string",
-            "enum": [
-              "tls",
-              "starttls",
-              "none"
-            ],
-            "title": "Security",
-            "description": "tls: encrypted from the start (port 993); starttls: upgraded (143, or 1143 for Proton Mail Bridge); none: unencrypted.",
-            "default": "tls"
-          },
-          "verify_tls": {
-            "type": "boolean",
-            "title": "Verify Tls",
-            "description": "Check the server's certificate. Proton Mail Bridge uses its own, so turn this off for Bridge.",
-            "default": true
-          },
-          "username": {
-            "type": "string",
-            "maxLength": 320,
-            "minLength": 1,
-            "title": "Username"
-          },
-          "password": {
-            "type": "string",
-            "maxLength": 1000,
-            "minLength": 1,
-            "title": "Password"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 200,
-            "title": "Name",
-            "default": ""
-          }
-        },
-        "type": "object",
-        "required": [
-          "host",
-          "username",
-          "password"
-        ],
-        "title": "ImportIn"
-      },
       "ImportOut": {
         "properties": {
           "id": {
@@ -6474,6 +7206,100 @@
         ],
         "title": "InvitationOut"
       },
+      "KeyList": {
+        "properties": {
+          "own": {
+            "items": {
+              "$ref": "#/components/schemas/KeyOut"
+            },
+            "type": "array",
+            "title": "Own"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/KeyOut"
+            },
+            "type": "array",
+            "title": "Others"
+          }
+        },
+        "type": "object",
+        "required": [
+          "own",
+          "others"
+        ],
+        "title": "KeyList"
+      },
+      "KeyOut": {
+        "properties": {
+          "fingerprint": {
+            "type": "string",
+            "title": "Fingerprint"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Emails"
+          },
+          "user_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "User Ids"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "generated, imported, autocrypt or wkd"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "expired": {
+            "type": "boolean",
+            "title": "Expired"
+          },
+          "prefer_encrypt": {
+            "type": "boolean",
+            "title": "Prefer Encrypt",
+            "description": "Autocrypt: the owner asked for encrypted mail."
+          }
+        },
+        "type": "object",
+        "required": [
+          "fingerprint",
+          "own",
+          "emails",
+          "user_ids",
+          "source",
+          "created_at",
+          "expires_at",
+          "expired",
+          "prefer_encrypt"
+        ],
+        "title": "KeyOut"
+      },
       "LabelAIIn": {
         "properties": {
           "suggest": {
@@ -6617,6 +7443,21 @@
           "password"
         ],
         "title": "LoginIn"
+      },
+      "LookupIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "LookupIn"
       },
       "MailboxLink": {
         "properties": {
@@ -6855,6 +7696,17 @@
             "title": "First Time Sender",
             "description": "No earlier mail from this address."
           },
+          "security": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SecurityOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "OpenPGP: whether it was encrypted and who signed it."
+          },
           "has_invitation": {
             "type": "boolean",
             "title": "Has Invitation",
@@ -7080,6 +7932,26 @@
         ],
         "title": "PasswordChangeIn"
       },
+      "PgpSettings": {
+        "properties": {
+          "sign_by_default": {
+            "type": "boolean",
+            "title": "Sign By Default",
+            "description": "Sign outgoing mail unless switched off."
+          },
+          "autocrypt": {
+            "type": "boolean",
+            "title": "Autocrypt",
+            "description": "Attach my public key to outgoing mail (Autocrypt), so people can write to me encrypted."
+          }
+        },
+        "type": "object",
+        "required": [
+          "sign_by_default",
+          "autocrypt"
+        ],
+        "title": "PgpSettings"
+      },
       "PhoneItem": {
         "properties": {
           "number": {
@@ -7172,6 +8044,31 @@
         ],
         "title": "Problem"
       },
+      "RecipientCert": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "fingerprint"
+        ],
+        "title": "RecipientCert"
+      },
       "RecipientIn": {
         "properties": {
           "email": {
@@ -7191,6 +8088,48 @@
           "email"
         ],
         "title": "RecipientIn"
+      },
+      "RecipientKey": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "prefer_encrypt": {
+            "type": "boolean",
+            "title": "Prefer Encrypt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "fingerprint",
+          "source",
+          "prefer_encrypt"
+        ],
+        "title": "RecipientKey"
       },
       "RecurrenceIO": {
         "properties": {
@@ -7907,6 +8846,52 @@
         ],
         "title": "SearchStatus"
       },
+      "SecurityOut": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "openpgp",
+              "smime"
+            ],
+            "title": "Method"
+          },
+          "encrypted": {
+            "type": "boolean",
+            "title": "Encrypted"
+          },
+          "signature": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignatureOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why it couldn't be decrypted or checked."
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "encrypted",
+          "signature",
+          "error"
+        ],
+        "title": "SecurityOut"
+      },
       "SendIn": {
         "properties": {
           "identity_id": {
@@ -7982,6 +8967,34 @@
             ],
             "title": "Draft Id",
             "description": "The draft this replaces; it's deleted once saved or sent."
+          },
+          "sign": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sign",
+            "description": "Sign with my OpenPGP key. Leave out to follow the sign-by-default setting."
+          },
+          "encrypt": {
+            "type": "boolean",
+            "title": "Encrypt",
+            "description": "Encrypt to every recipient (each needs a key or certificate) and to me.",
+            "default": false
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "openpgp",
+              "smime"
+            ],
+            "title": "Method",
+            "description": "How to sign and encrypt: OpenPGP or S/MIME.",
+            "default": "openpgp"
           },
           "delay_seconds": {
             "type": "integer",
@@ -8129,6 +9142,69 @@
           "version"
         ],
         "title": "SetupStatus"
+      },
+      "SignatureOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "unknown",
+              "bad",
+              "unchecked"
+            ],
+            "title": "Status",
+            "description": "verified: a key you hold made it; unknown: you don't have the key; bad: the message changed after it was signed; unchecked: signed, but this kind of message (compressed, inside encryption) can't be checked yet."
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint"
+          },
+          "signer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signer",
+            "description": "The signing key's first user ID."
+          },
+          "matches_sender": {
+            "type": "boolean",
+            "title": "Matches Sender",
+            "description": "The key belongs to the From address."
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer",
+            "description": "S/MIME: the certificate's issuer."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "fingerprint",
+          "signer",
+          "matches_sender"
+        ],
+        "title": "SignatureOut"
       },
       "SnoozeIn": {
         "properties": {
@@ -8840,6 +9916,93 @@
         },
         "type": "object",
         "title": "ViewPatch"
+      },
+      "neutron__api__v1__imports__ImportIn": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "maxLength": 253,
+            "minLength": 1,
+            "title": "Host"
+          },
+          "port": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "default": 993
+          },
+          "security": {
+            "type": "string",
+            "enum": [
+              "tls",
+              "starttls",
+              "none"
+            ],
+            "title": "Security",
+            "description": "tls: encrypted from the start (port 993); starttls: upgraded (143, or 1143 for Proton Mail Bridge); none: unencrypted.",
+            "default": "tls"
+          },
+          "verify_tls": {
+            "type": "boolean",
+            "title": "Verify Tls",
+            "description": "Check the server's certificate. Proton Mail Bridge uses its own, so turn this off for Bridge.",
+            "default": true
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Password"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "host",
+          "username",
+          "password"
+        ],
+        "title": "ImportIn"
+      },
+      "neutron__api__v1__pgp__ImportIn": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 1000000,
+            "minLength": 1,
+            "title": "Key",
+            "description": "Armored key(s)."
+          },
+          "passphrase": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passphrase"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "ImportIn"
       }
     }
   }

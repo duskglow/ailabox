@@ -13,6 +13,7 @@ import { refreshMail, useMessage, useSnooze, useThread, type ActionRequest } fro
 import { whenText } from '../lib/when'
 import type { ContactSeed } from './ContactsDialog'
 import { InvitationCard } from './InvitationCard'
+import { MessageSecurity } from './MessageSecurity'
 
 interface Props {
   threadId: string
@@ -252,6 +253,7 @@ function MessageBody({
       {detail.isError && <p className="error">{detail.error.message}</p>}
       {detail.data && (
         <>
+          {detail.data.security && <MessageSecurity security={detail.data.security} />}
           {detail.data.has_invitation && <InvitationCard messageId={m.id} />}
           {detail.data.scheduled && (
             <ScheduledBar

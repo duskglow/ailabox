@@ -140,6 +140,8 @@ class Outgoing:
     attachments: list[Part] = field(default_factory=list)
     in_reply_to: list[str] = field(default_factory=list)
     references: list[str] = field(default_factory=list)
+    # Extra header fields, already folded (e.g. Autocrypt).
+    headers: dict[str, str] = field(default_factory=dict)
 
 
 def body_structure(msg: Outgoing) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -209,4 +211,6 @@ def email_object(msg: Outgoing, mailbox_id: str, draft: bool) -> dict[str, Any]:
         email["inReplyTo"] = msg.in_reply_to
     if msg.references:
         email["references"] = msg.references
+    for name, value in msg.headers.items():
+        email[f"header:{name}:asRaw"] = value
     return email

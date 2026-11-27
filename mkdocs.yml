@@ -42,6 +42,7 @@ nav:
       - Addresses and domains: addresses.md
       - Contacts: contacts.md
       - Calendar: calendar.md
+      - Encryption (OpenPGP, S/MIME): encryption.md
   - Operate:
       - Configuration reference: configuration.md
       - AI providers: ai.md

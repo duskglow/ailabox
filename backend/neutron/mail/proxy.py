@@ -13,10 +13,11 @@ returned, which limits what such an attack could read.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import ipaddress
 import socket
 from dataclasses import dataclass
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, urljoin, urlsplit
 
 import httpx
 
@@ -129,6 +130,58 @@ async def fetch_image(url: str, client: httpx.AsyncClient | None = None) -> Prox
         raise ProxyError("too many redirects")
     except httpx.HTTPError as e:
         raise ProxyError("fetch failed") from e
+    finally:
+        if own:
+            await http.aclose()
+
+
+# --- Web Key Directory (draft-koch-openpgp-webkey-service) -------------------------------
+
+WKD_MAX = 256 * 1024
+_ZBASE32 = "ybndrfg8ejkmcpqxot1uwisza345h769"
+
+
+def _zbase32(data: bytes) -> str:
+    bits = "".join(f"{b:08b}" for b in data)
+    bits += "0" * (-len(bits) % 5)
+    return "".join(_ZBASE32[int(bits[i : i + 5], 2)] for i in range(0, len(bits), 5))
+
+
+def wkd_urls(email: str) -> list[str]:
+    """The advanced and direct WKD URLs for an address, in the order to try them."""
+    local, _, domain = email.partition("@")
+    domain = domain.lower().strip(".")
+    digest = _zbase32(hashlib.sha1(local.lower().encode()).digest())  # noqa: S324 - WKD's hash
+    query = "?l=" + quote(local, safe="")
+    return [
+        f"https://openpgpkey.{domain}/.well-known/openpgpkey/{domain}/hu/{digest}{query}",
+        f"https://{domain}/.well-known/openpgpkey/hu/{digest}{query}",
+    ]
+
+
+async def fetch_wkd(email: str, client: httpx.AsyncClient | None = None) -> bytes | None:
+    """Look up someone's public key in their domain's Web Key Directory.
+
+    Only the recipient's own domain is asked, and the same address checks as the image
+    proxy apply. Returns the binary key, or None if the domain doesn't publish one.
+    """
+    own = client is None
+    http = client or httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False)
+    try:
+        for url in wkd_urls(email):
+            try:
+                for _ in range(MAX_REDIRECTS + 1):
+                    await _check_host(url)
+                    resp = await http.get(url, headers={"User-Agent": "Neutron WKD client"})
+                    if resp.is_redirect and resp.headers.get("location"):
+                        url = urljoin(url, resp.headers["location"])
+                        continue
+                    break
+                if resp.status_code == 200 and 0 < len(resp.content) <= WKD_MAX:
+                    return resp.content
+            except (ProxyError, httpx.HTTPError):
+                continue
+        return None
     finally:
         if own:
             await http.aclose()

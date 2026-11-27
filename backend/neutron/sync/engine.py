@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from neutron.db.models import Mailbox, Message, SyncState
 from neutron.jmap.client import JmapClient, JmapError
+from neutron.pgp.store import collect_autocrypt
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ EMAIL_PROPERTIES = [
     "hasAttachment",
     "preview",
     "header:List-Id:asText",
+    "header:Autocrypt:asText",
 ]
 
 MAILBOX_PROPERTIES = [
@@ -347,6 +349,7 @@ class AccountSync:
             ids = result.get("created", []) + result.get("updated", [])
             destroyed = result.get("destroyed", [])
             rows: list[dict[str, Any]] = []
+            fetched: list[dict[str, Any]] = []
             for i in range(0, len(ids), BATCH):
                 got = await self.jmap.call(
                     "Email/get",
@@ -357,9 +360,17 @@ class AccountSync:
                     },
                 )
                 rows.extend(email_row(e, self.account_id) for e in got["list"])
+                fetched.extend(got["list"])
             async with self.sessionmaker() as db:
                 if rows:
                     await self._upsert_emails(db, rows)
+                created_set = set(result.get("created", []))
+                try:
+                    await collect_autocrypt(
+                        db, self.account_id, [e for e in fetched if e["id"] in created_set]
+                    )
+                except Exception:
+                    log.exception("Account %s: reading Autocrypt headers failed", self.account_id)
                 created = result.get("created", [])
                 if created:
                     # Newly arrived inbox mail is queued for rules. Only recent mail:
