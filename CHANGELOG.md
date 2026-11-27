@@ -74,3 +74,9 @@ All notable changes to this project are documented here. The format follows
   runs the import in the background with per-folder counts to compare with the source,
   and it can be cancelled, resumed and run again for new mail. The source password is
   stored encrypted. `neutron import-file` imports mbox files and Maildirs.
+- Contacts: an address book kept on the mail server (JMAP for Contacts), with search,
+  editing that keeps details added in other apps, vCard import and export, and "Add to
+  contacts" from a message. Recipient suggestions put contacts first and match any part
+  of a name or address. `neutron enable-dav` lets phone and desktop apps sync contacts
+  and calendars over CardDAV and CalDAV through the web proxy, with the client's real
+  address passed to the mail server so its login throttling still applies.

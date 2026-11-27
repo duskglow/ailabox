@@ -11,6 +11,7 @@ import {
 import { addressList, displayName, fileSize, fullDate, shortDate } from '../lib/format'
 import { refreshMail, useMessage, useSnooze, useThread, type ActionRequest } from '../lib/mail'
 import { whenText } from '../lib/when'
+import type { ContactSeed } from './ContactsDialog'
 
 interface Props {
   threadId: string
@@ -23,6 +24,8 @@ interface Props {
   onSnooze: () => void
   /** Open a draft in the composer (after cancelling a scheduled send). */
   onEditDraft: (draftId: string) => void
+  /** Open the address book with a new contact for this sender. */
+  onAddContact: (seed: ContactSeed) => void
   onClose: () => void
 }
 
@@ -41,6 +44,7 @@ function ThreadBody({
   onNotice,
   onSnooze,
   onEditDraft,
+  onAddContact,
   onClose,
   messages,
 }: Props & { messages: MessageSummary[] }) {
@@ -141,6 +145,7 @@ function ThreadBody({
             onCompose={onCompose}
             onNotice={onNotice}
             onEditDraft={onEditDraft}
+            onAddContact={onAddContact}
             key={m.id}
             summary={m}
             open={expanded.has(m.id)}
@@ -166,6 +171,7 @@ function MessageCard(props: {
   onCompose: Props['onCompose']
   onNotice: Props['onNotice']
   onEditDraft: Props['onEditDraft']
+  onAddContact: Props['onAddContact']
 }) {
   const { summary: m, open } = props
   const sender = m.from[0]
@@ -187,6 +193,7 @@ function MessageCard(props: {
           onCompose={props.onCompose}
           onNotice={props.onNotice}
           onEditDraft={props.onEditDraft}
+          onAddContact={props.onAddContact}
         />
       )}
     </section>
@@ -198,11 +205,13 @@ function MessageBody({
   onCompose,
   onNotice,
   onEditDraft,
+  onAddContact,
 }: {
   summary: MessageSummary
   onCompose: Props['onCompose']
   onNotice: Props['onNotice']
   onEditDraft: Props['onEditDraft']
+  onAddContact: Props['onAddContact']
 }) {
   const [images, setImages] = useState(false)
   const detail = useMessage(m.id, images)
@@ -216,6 +225,15 @@ function MessageBody({
   return (
     <div className="message-body">
       <dl className="message-recipients small">
+        {m.from.length > 0 && (
+          <>
+            <dt>From</dt>
+            <dd>
+              {addressList(m.from)}
+              <AddContact address={m.from[0]} onAdd={onAddContact} />
+            </dd>
+          </>
+        )}
         {m.to.length > 0 && (
           <>
             <dt>To</dt>
@@ -479,5 +497,31 @@ function MessageFrame({ html }: { html: string }) {
       srcDoc={doc}
       style={{ height }}
     />
+  )
+}
+
+/** "Add to contacts" after a sender who isn't in your contacts (or one of your addresses). */
+function AddContact({ address, onAdd }: { address: { name: string; email: string }; onAdd: Props['onAddContact'] }) {
+  const email = address.email.toLowerCase()
+  const known = useQuery({
+    queryKey: ['contact-lookup', email],
+    staleTime: 60_000,
+    enabled: !!email,
+    queryFn: async () => unwrap(await api.GET('/api/v1/contacts/lookup', { params: { query: { email } } })),
+  })
+  const identities = useQuery({
+    queryKey: ['identities'],
+    staleTime: 300_000,
+    queryFn: async () => unwrap(await api.GET('/api/v1/identities')),
+  })
+  const mine = identities.data?.some((i) => i.email.toLowerCase() === email)
+  if (!email || known.data !== null || mine !== false) return null
+  return (
+    <>
+      {' '}
+      <button className="link small" onClick={() => onAdd({ name: address.name, email: address.email })}>
+        Add to contacts
+      </button>
+    </>
   )
 }

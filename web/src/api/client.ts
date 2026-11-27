@@ -53,14 +53,11 @@ const csrf: Middleware = {
 export const api = createClient<paths>({ baseUrl: '/', credentials: 'same-origin' })
 api.use(csrf)
 
-/** Upload a file for attaching. Plain fetch, because the body is multipart. */
-export async function uploadFile(
-  file: Blob,
-  name: string,
-): Promise<{ blob_id: string; name: string; type: string; size: number }> {
+/** POST one file as multipart form data. Plain fetch, because the body is multipart. */
+export async function postFile<T>(path: string, file: Blob, name: string): Promise<T> {
   const form = new FormData()
   form.append('file', file, name)
-  const response = await fetch('/api/v1/uploads', {
+  const response = await fetch(path, {
     method: 'POST',
     body: form,
     credentials: 'same-origin',
@@ -68,7 +65,15 @@ export async function uploadFile(
   })
   const data: unknown = await response.json().catch(() => undefined)
   if (!response.ok) throw new ApiError(response.status, errorMessage(data))
-  return data as { blob_id: string; name: string; type: string; size: number }
+  return data as T
+}
+
+/** Upload a file for attaching. */
+export function uploadFile(
+  file: Blob,
+  name: string,
+): Promise<{ blob_id: string; name: string; type: string; size: number }> {
+  return postFile('/api/v1/uploads', file, name)
 }
 
 export class ApiError extends Error {

@@ -4,6 +4,7 @@ from neutron.api.v1 import (
     addresses,
     auth,
     compose,
+    contacts,
     domains,
     imports,
     later,
@@ -21,6 +22,7 @@ router.include_router(auth.router)
 router.include_router(tokens.router)
 router.include_router(mail.router)
 router.include_router(compose.router)
+router.include_router(contacts.router)
 router.include_router(search.router)
 router.include_router(views.router)
 router.include_router(suggestions.router)

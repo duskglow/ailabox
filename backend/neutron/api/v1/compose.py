@@ -5,11 +5,11 @@ from __future__ import annotations
 import re
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, select
 
 from neutron.api.v1.mail import Address, Jmap, Linked, WritePrincipal, linked_account
 from neutron.auth.sessions import DB
@@ -128,11 +128,6 @@ class SendOut(BaseModel):
 
 class CancelOut(BaseModel):
     draft_id: uuid.UUID
-
-
-class Suggestion(BaseModel):
-    name: str
-    email: str
 
 
 # --- helpers ---------------------------------------------------------------------------
@@ -316,36 +311,6 @@ async def upload(file: UploadFile, principal: WritePrincipal, db: DB, jmap: Jmap
     return UploadOut(
         blob_id=result["blobId"], name=name, type=ctype, size=int(result.get("size", len(data)))
     )
-
-
-_SUGGEST_SQL = text(
-    """
-    SELECT addr->>'email' AS email,
-           max(addr->>'name') AS name,
-           count(*) AS n,
-           max(received_at) AS last
-    FROM message,
-         LATERAL jsonb_array_elements("from" || "to" || cc) AS addr
-    WHERE account_id = :a
-      AND (addr->>'email' ILIKE :q OR addr->>'name' ILIKE :q)
-    GROUP BY addr->>'email'
-    ORDER BY n DESC, last DESC
-    LIMIT :limit
-    """
-)
-
-
-@router.get("/contacts/suggest", response_model=list[Suggestion])
-async def suggest(
-    account: Linked,
-    db: DB,
-    q: Annotated[str, Query(min_length=1, max_length=100)],
-    limit: Annotated[int, Query(ge=1, le=20)] = 8,
-) -> list[Suggestion]:
-    """Addresses from your mail that match, most frequent first."""
-    pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-    rows = await db.execute(_SUGGEST_SQL, {"a": account.id, "q": pattern, "limit": limit})
-    return [Suggestion(name=r.name or "", email=r.email) for r in rows if r.email]
 
 
 # --- drafts ----------------------------------------------------------------------------

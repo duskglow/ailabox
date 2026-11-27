@@ -10,7 +10,8 @@ polling is what delivers new mail. Real-time push needs a per-user credential
 (planned).
 
 After each poll the loop also wakes snoozed conversations and settles scheduled sends
-(neutron/mail/later.py), so both happen within one poll interval of their time.
+(neutron/mail/later.py), so both happen within one poll interval of their time, and
+follows contact changes (neutron/contacts).
 
 Imports (neutron/importer) run here too, one at a time, picked up from the database.
 """
@@ -27,6 +28,7 @@ from sqlalchemy import select
 
 from neutron.ai.providers import embedder_from_settings
 from neutron.config import Settings
+from neutron.contacts.sync import ContactSync
 from neutron.db import engine as db_engine
 from neutron.db.models import Account
 from neutron.importer.engine import claim_job, run_job
@@ -102,6 +104,7 @@ class Worker:
 
     async def _account_loop(self, account_id: uuid.UUID, jmap_id: str) -> None:
         syncer = AccountSync(self.jmap, db_engine.session_factory(), account_id, jmap_id)
+        contacts = ContactSync(self.jmap, db_engine.session_factory(), account_id, jmap_id)
         wake = self.wakeups[jmap_id]
         interval = self.settings.stalwart.sync_poll_seconds
         failures = 0
@@ -117,6 +120,10 @@ class Worker:
                     await later.run_due(self.jmap, db_engine.session_factory(), account_id, jmap_id)
                 except Exception:
                     log.exception("Account %s: snooze and scheduled-send check failed", account_id)
+                try:
+                    await contacts.sync()
+                except Exception:
+                    log.exception("Account %s: contact sync failed", account_id)
             except asyncio.CancelledError:
                 raise
             except Exception:

@@ -435,6 +435,32 @@ class ImportSeen(Base):
     email_jmap_id: Mapped[str] = mapped_column(String(100), nullable=False)
 
 
+class Contact(Base):
+    """Index row for one contact card. The card itself stays in Stalwart.
+
+    Stalwart's contact search matches whole words and can't sort, so suggestions and
+    the contact list read this index instead. A full sync rebuilds it.
+    """
+
+    __tablename__ = "contact"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False
+    )
+    jmap_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)  # shown name, never empty
+    sort_key: Mapped[str] = mapped_column(Text, nullable=False)
+    emails: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    organization: Mapped[str] = mapped_column(Text, nullable=False)
+    card: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)  # JSContact, RFC 9553
+
+    __table_args__ = (
+        Index("uq_contact_account_id_jmap_id", "account_id", "jmap_id", unique=True),
+        Index("ix_contact_account_id_sort_key", "account_id", "sort_key"),
+    )
+
+
 class ScheduledSend(Base):
     """A message held by the mail server until ``send_at`` (send later).
 

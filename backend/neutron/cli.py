@@ -218,6 +218,25 @@ def import_file(
     raise typer.Exit(asyncio.run(run()))
 
 
+@app.command("enable-dav")
+def enable_dav() -> None:
+    """Let phone and desktop apps sync contacts and calendars (CardDAV and CalDAV).
+
+    Adds the Stalwart listener that the web proxy forwards /dav to. Restart Stalwart
+    afterwards so it opens it.
+    """
+    from neutron.stalwart import client_for, ensure_dav_listener
+
+    async def run() -> bool:
+        async with client_for(get_settings()) as jmap:
+            return await ensure_dav_listener(jmap)
+
+    if asyncio.run(run()):
+        typer.echo("Added. Restart Stalwart to open it: docker compose restart stalwart")
+    else:
+        typer.echo("Already set up.")
+
+
 @app.command("setup-token")
 def setup_token() -> None:
     """Issue a new setup token for the web setup wizard (only while setup is pending)."""

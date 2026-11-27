@@ -10,7 +10,7 @@ interface Props {
   autoFocus?: boolean
 }
 
-/** Addresses as removable chips, with suggestions from mail you've exchanged. */
+/** Addresses as removable chips, with suggestions from your contacts and mail you've exchanged. */
 export function RecipientField({ label, value, onChange, autoFocus }: Props) {
   const [text, setText] = useState('')
   const [query, setQuery] = useState('')
@@ -129,6 +129,7 @@ export function RecipientField({ label, value, onChange, autoFocus }: Props) {
             >
               <span>{s.name || s.email}</span>
               {s.name && <span className="muted small"> {s.email}</span>}
+              {s.contact && <span className="badge small contact-badge">Contact</span>}
             </li>
           ))}
         </ul>

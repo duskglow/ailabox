@@ -24,6 +24,8 @@ log = logging.getLogger(__name__)
 CORE = "urn:ietf:params:jmap:core"
 MAIL = "urn:ietf:params:jmap:mail"
 SUBMISSION = "urn:ietf:params:jmap:submission"
+CONTACTS = "urn:ietf:params:jmap:contacts"  # RFC 9610
+CONTACTS_PARSE = "urn:ietf:params:jmap:contacts:parse"
 STALWART = "urn:stalwart:jmap"
 
 Invocation = list[Any]  # [name, arguments, call id]

@@ -990,67 +990,6 @@
         }
       }
     },
-    "/api/v1/contacts/suggest": {
-      "get": {
-        "tags": [
-          "compose"
-        ],
-        "summary": "Suggest",
-        "description": "Addresses from your mail that match, most frequent first.",
-        "operationId": "suggest_api_v1_contacts_suggest_get",
-        "parameters": [
-          {
-            "name": "q",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 100,
-              "title": "Q"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 20,
-              "minimum": 1,
-              "default": 8,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Suggestion"
-                  },
-                  "title": "Response Suggest Api V1 Contacts Suggest Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/drafts": {
       "post": {
         "tags": [
@@ -1239,6 +1178,413 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CancelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contacts": {
+      "get": {
+        "tags": [
+          "contacts"
+        ],
+        "summary": "List Contacts",
+        "description": "Contacts in name order. ``q`` matches names, organizations, emails and phones.",
+        "operationId": "list_contacts_api_v1_contacts_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "contacts"
+        ],
+        "summary": "Create Contact",
+        "operationId": "create_contact_api_v1_contacts_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contacts/suggest": {
+      "get": {
+        "tags": [
+          "contacts"
+        ],
+        "summary": "Suggest",
+        "description": "Addresses that match: your contacts first, then people from your mail, most\nfrequent first.",
+        "operationId": "suggest_api_v1_contacts_suggest_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 8,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Suggestion"
+                  },
+                  "title": "Response Suggest Api V1 Contacts Suggest Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contacts/lookup": {
+      "get": {
+        "tags": [
+          "contacts"
+        ],
+        "summary": "Lookup",
+        "description": "The contact with this email address, or null.",
+        "operationId": "lookup_api_v1_contacts_lookup_get",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 320,
+              "title": "Email"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ContactBrief"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Lookup Api V1 Contacts Lookup Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contacts/export": {
+      "get": {
+        "tags": [
+          "contacts"
+        ],
+        "summary": "Export",
+        "description": "Download every contact as one vCard (.vcf) file.",
+        "operationId": "export_api_v1_contacts_export_get",
+        "responses": {
+          "200": {
+            "description": "All contacts as vCards.",
+            "content": {
+              "text/vcard": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contacts/{contact_id}": {
+      "get": {
+        "tags": [
+          "contacts"
+        ],
+        "summary": "Get Contact",
+        "operationId": "get_contact_api_v1_contacts__contact_id__get",
+        "parameters": [
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Contact Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "contacts"
+        ],
+        "summary": "Update Contact",
+        "description": "Save a contact. Only the fields that changed are written, so details added in\nanother app stay.",
+        "operationId": "update_contact_api_v1_contacts__contact_id__put",
+        "parameters": [
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Contact Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "contacts"
+        ],
+        "summary": "Delete Contact",
+        "operationId": "delete_contact_api_v1_contacts__contact_id__delete",
+        "parameters": [
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Contact Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contacts/import": {
+      "post": {
+        "tags": [
+          "contacts"
+        ],
+        "summary": "Import Vcards",
+        "description": "Add the contacts in a vCard (.vcf) file, skipping ones you already have.",
+        "operationId": "import_vcards_api_v1_contacts_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_vcards_api_v1_contacts_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
                 }
               }
             }
@@ -3530,6 +3876,20 @@
         ],
         "title": "AttachmentOut"
       },
+      "Body_import_vcards_api_v1_contacts_import_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_vcards_api_v1_contacts_import_post"
+      },
       "Body_upload_api_v1_uploads_post": {
         "properties": {
           "file": {
@@ -3686,6 +4046,169 @@
           "identity_id"
         ],
         "title": "ComposeIn"
+      },
+      "ContactBrief": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The card's JMAP id."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Shown name: the name, else organization, else email."
+          },
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Emails"
+          },
+          "organization": {
+            "type": "string",
+            "title": "Organization"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "emails",
+          "organization"
+        ],
+        "title": "ContactBrief"
+      },
+      "ContactIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          },
+          "emails": {
+            "items": {
+              "$ref": "#/components/schemas/EmailItem"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Emails"
+          },
+          "phones": {
+            "items": {
+              "$ref": "#/components/schemas/PhoneItem"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Phones"
+          },
+          "organization": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Organization",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title",
+            "default": ""
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "ContactIn"
+      },
+      "ContactList": {
+        "properties": {
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/ContactBrief"
+            },
+            "type": "array",
+            "title": "Contacts"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contacts",
+          "total"
+        ],
+        "title": "ContactList"
+      },
+      "ContactOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "emails": {
+            "items": {
+              "$ref": "#/components/schemas/EmailItem"
+            },
+            "type": "array",
+            "title": "Emails"
+          },
+          "phones": {
+            "items": {
+              "$ref": "#/components/schemas/PhoneItem"
+            },
+            "type": "array",
+            "title": "Phones"
+          },
+          "organization": {
+            "type": "string",
+            "title": "Organization"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "other": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Other",
+            "description": "Other details on the card that Neutron keeps but doesn't edit."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "name",
+          "emails",
+          "phones",
+          "organization",
+          "title",
+          "notes",
+          "other"
+        ],
+        "title": "ContactOut"
       },
       "ConversationOut": {
         "properties": {
@@ -4124,6 +4647,31 @@
           "draft_id"
         ],
         "title": "DraftOut"
+      },
+      "EmailItem": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Address"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "home",
+              "work",
+              "other"
+            ],
+            "title": "Label",
+            "default": "other"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address"
+        ],
+        "title": "EmailItem"
       },
       "FolderOut": {
         "properties": {
@@ -4654,6 +5202,25 @@
           "totals"
         ],
         "title": "ImportOut"
+      },
+      "ImportResult": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "description": "Already in your contacts (same email address) or invalid."
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "skipped"
+        ],
+        "title": "ImportResult"
       },
       "InterpretIn": {
         "properties": {
@@ -5287,6 +5854,32 @@
           "new_password"
         ],
         "title": "PasswordChangeIn"
+      },
+      "PhoneItem": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Number"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "mobile",
+              "home",
+              "work",
+              "other"
+            ],
+            "title": "Label",
+            "default": "other"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number"
+        ],
+        "title": "PhoneItem"
       },
       "Preferences": {
         "properties": {
@@ -6263,6 +6856,12 @@
           "email": {
             "type": "string",
             "title": "Email"
+          },
+          "contact": {
+            "type": "boolean",
+            "title": "Contact",
+            "description": "From your contacts, not just your mail.",
+            "default": false
           }
         },
         "type": "object",

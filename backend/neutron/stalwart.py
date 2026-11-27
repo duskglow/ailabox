@@ -235,3 +235,41 @@ async def can_access_mail(jmap: JmapClient, account_id: str) -> bool:
     except JmapError:
         return False
     return True
+
+
+# --- CardDAV and CalDAV through the web proxy -------------------------------------------
+
+DAV_LISTENER = "neutron-dav"
+DAV_PORT = 8081
+# Only containers on Compose's internal network (IPv4 by default) can reach the port; it's
+# not published.
+PRIVATE_NETWORKS = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+
+
+async def ensure_dav_listener(jmap: JmapClient) -> bool:
+    """Add the HTTP listener the web proxy forwards CardDAV and CalDAV to.
+
+    The proxy sends each client's address with the PROXY protocol, so Stalwart's login
+    throttling and bans apply to the real client rather than to the proxy. Stalwart's
+    main HTTP listener (used by Neutron's API) is left as it is. Returns False if the
+    listener exists already. Stalwart opens a new listener when it next starts.
+    """
+    listeners = await _get_all(jmap, "NetworkListener", ["name"])
+    if any(item.get("name") == DAV_LISTENER for item in listeners):
+        return False
+    await _set(
+        jmap,
+        "NetworkListener",
+        {
+            "create": {
+                "l": {
+                    "name": DAV_LISTENER,
+                    "bind": {f"[::]:{DAV_PORT}": True},
+                    "protocol": "http",
+                    "useTls": False,
+                    "overrideProxyTrustedNetworks": {n: True for n in PRIVATE_NETWORKS},
+                }
+            }
+        },
+    )
+    return True

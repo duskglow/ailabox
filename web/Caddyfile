@@ -20,6 +20,20 @@
 		reverse_proxy api:8000
 	}
 
+	# Contacts and calendars for phone and desktop apps (CardDAV, CalDAV). Stalwart
+	# serves them on an internal listener that reads each client's address from the
+	# PROXY protocol, so its login throttling sees real clients. Set up the listener
+	# with `neutron enable-dav`.
+	redir /.well-known/carddav /dav/card 307
+	redir /.well-known/caldav /dav/cal 307
+	handle /dav/* {
+		reverse_proxy stalwart:8081 {
+			transport http {
+				proxy_protocol v2
+			}
+		}
+	}
+
 	handle {
 		root * /srv/neutron
 		@assets path /assets/*

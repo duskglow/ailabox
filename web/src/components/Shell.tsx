@@ -38,6 +38,7 @@ import {
 } from '../lib/views'
 import { AskPanel } from './AskPanel'
 import { CommandBar, type Command } from './CommandBar'
+import { ContactsDialog, type ContactSeed } from './ContactsDialog'
 import type { SentInfo } from './Composer'
 import { ConversationList } from './ConversationList'
 import { Logo } from './Logo'
@@ -135,6 +136,7 @@ export function Shell({ user }: { user: User }) {
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [anchor, setAnchor] = useState<number | null>(null)
   const [allMatching, setAllMatching] = useState(false)
+  const [contacts, setContacts] = useState<{ seed: ContactSeed | null } | null>(null)
   const [rulesOpen, setRulesOpen] = useState<{ query?: string; actions?: RuleAction[] } | null>(null)
   const [savingView, setSavingView] = useState(false)
   const [viewName, setViewName] = useState('')
@@ -433,6 +435,8 @@ export function Shell({ user }: { user: User }) {
       run: () => openView(v),
     })),
     { id: 'rules', label: 'Rules', group: 'Mail', run: () => setRulesOpen({}) },
+    { id: 'contacts', label: 'Contacts', group: 'Mail', run: () => setContacts({ seed: null }) },
+    { id: 'new-contact', label: 'New contact', group: 'Mail', run: () => setContacts({ seed: {} }) },
     ...(search
       ? [
           {
@@ -523,6 +527,9 @@ export function Shell({ user }: { user: User }) {
           )}
         </div>
         <div className="rail-foot">
+          <button className="link" onClick={() => setContacts({ seed: null })}>
+            Contacts
+          </button>
           <button className="link" onClick={() => setRulesOpen({})}>
             Rules
           </button>
@@ -764,6 +771,7 @@ export function Shell({ user }: { user: User }) {
               setOpenThread(null)
               compose({ kind: 'draft', draftId })
             }}
+            onAddContact={(seed) => setContacts({ seed })}
             onClose={() => setOpenThread(null)}
           />
         ) : (
@@ -849,6 +857,16 @@ export function Shell({ user }: { user: User }) {
             setSearchKey((k) => k + 1)
           }}
           onClose={() => setRulesOpen(null)}
+        />
+      )}
+      {contacts && (
+        <ContactsDialog
+          seed={contacts.seed}
+          onClose={() => setContacts(null)}
+          onWrite={(to) => {
+            setContacts(null)
+            compose({ kind: 'new', to: [to] })
+          }}
         />
       )}
       {paletteOpen && <CommandBar commands={commands} onClose={() => setPaletteOpen(false)} />}
