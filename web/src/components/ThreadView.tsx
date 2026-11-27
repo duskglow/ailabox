@@ -12,6 +12,7 @@ import { addressList, displayName, fileSize, fullDate, shortDate } from '../lib/
 import { refreshMail, useMessage, useSnooze, useThread, type ActionRequest } from '../lib/mail'
 import { whenText } from '../lib/when'
 import type { ContactSeed } from './ContactsDialog'
+import { InvitationCard } from './InvitationCard'
 
 interface Props {
   threadId: string
@@ -251,6 +252,7 @@ function MessageBody({
       {detail.isError && <p className="error">{detail.error.message}</p>}
       {detail.data && (
         <>
+          {detail.data.has_invitation && <InvitationCard messageId={m.id} />}
           {detail.data.scheduled && (
             <ScheduledBar
               submissionId={detail.data.scheduled.submission_id}

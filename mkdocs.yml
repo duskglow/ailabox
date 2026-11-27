@@ -41,6 +41,7 @@ nav:
       - Snooze and send later: later.md
       - Addresses and domains: addresses.md
       - Contacts: contacts.md
+      - Calendar: calendar.md
   - Operate:
       - Configuration reference: configuration.md
       - AI providers: ai.md

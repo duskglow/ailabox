@@ -50,6 +50,7 @@ import { WhenDialog } from './WhenDialog'
 
 // The editor is large; load it the first time someone writes.
 const Composer = lazy(() => import('./Composer').then((m) => ({ default: m.Composer })))
+const CalendarView = lazy(() => import('./CalendarView').then((m) => ({ default: m.CalendarView })))
 
 /** Actions that take a conversation out of the current view. */
 const REMOVES = new Set(['archive', 'trash', 'spam', 'move', 'inbox', 'not_spam'])
@@ -137,6 +138,7 @@ export function Shell({ user }: { user: User }) {
   const [anchor, setAnchor] = useState<number | null>(null)
   const [allMatching, setAllMatching] = useState(false)
   const [contacts, setContacts] = useState<{ seed: ContactSeed | null } | null>(null)
+  const [mode, setMode] = useState<'mail' | 'calendar'>('mail')
   const [rulesOpen, setRulesOpen] = useState<{ query?: string; actions?: RuleAction[] } | null>(null)
   const [savingView, setSavingView] = useState(false)
   const [viewName, setViewName] = useState('')
@@ -313,6 +315,7 @@ export function Shell({ user }: { user: User }) {
   }
 
   const selectMailbox = (id: string) => {
+    setMode('mail')
     clearSelection()
     setActiveViewId(null)
     setSearchKey((k) => k + 1)
@@ -333,7 +336,8 @@ export function Shell({ user }: { user: User }) {
         setPaletteOpen((v) => !v)
         return
       }
-      if (paletteOpen || settingsOpen || snoozeFor || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
+      if (paletteOpen || settingsOpen || snoozeFor || contacts || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
+      if (mode === 'calendar') return
       if (composer && (e.target as HTMLElement | null)?.closest('.composer')) return
       const t = target ? [target] : []
       switch (e.key) {
@@ -436,6 +440,15 @@ export function Shell({ user }: { user: User }) {
     })),
     { id: 'rules', label: 'Rules', group: 'Mail', run: () => setRulesOpen({}) },
     { id: 'contacts', label: 'Contacts', group: 'Mail', run: () => setContacts({ seed: null }) },
+    {
+      id: 'calendar',
+      label: 'Calendar',
+      group: 'Mail',
+      run: () => {
+        setMode('calendar')
+        setOpenThread(null)
+      },
+    },
     { id: 'new-contact', label: 'New contact', group: 'Mail', run: () => setContacts({ seed: {} }) },
     ...(search
       ? [
@@ -461,8 +474,8 @@ export function Shell({ user }: { user: User }) {
   const renderBox = (b: Mailbox) => (
     <li key={b.id}>
       <button
-        className={b.id === mailboxId ? 'view active' : 'view'}
-        aria-current={b.id === mailboxId ? 'page' : undefined}
+        className={mode === 'mail' && b.id === mailboxId ? 'view active' : 'view'}
+        aria-current={mode === 'mail' && b.id === mailboxId ? 'page' : undefined}
         onClick={() => selectMailbox(b.id)}
       >
         <span className="view-icon" aria-hidden="true">
@@ -491,6 +504,23 @@ export function Shell({ user }: { user: User }) {
         </button>
         <div className="views-scroll">
           <ul className="views">{system.map(renderBox)}</ul>
+          <ul className="views">
+            <li>
+              <button
+                className={mode === 'calendar' ? 'view active' : 'view'}
+                aria-current={mode === 'calendar' ? 'page' : undefined}
+                onClick={() => {
+                  setMode('calendar')
+                  setOpenThread(null)
+                }}
+              >
+                <span className="view-icon" aria-hidden="true">
+                  ▦
+                </span>
+                <span className="view-name">Calendar</span>
+              </button>
+            </li>
+          </ul>
           {missingSuggested.length > 0 && views.data && (
             <button className="link small add-views" onClick={addSuggestedViews} title={missingSuggested.map((v) => v.name).join(', ')}>
               + Add suggested views
@@ -539,6 +569,12 @@ export function Shell({ user }: { user: User }) {
         </div>
       </nav>
 
+      {mode === 'calendar' ? (
+        <Suspense fallback={<div className="calendar-pane empty muted">Loading…</div>}>
+          <CalendarView />
+        </Suspense>
+      ) : (
+      <>
       <section className="list" aria-label={currentName}>
         <header className="pane-head">
           <SearchBar
@@ -784,6 +820,8 @@ export function Shell({ user }: { user: User }) {
           </div>
         )}
       </section>
+      </>
+      )}
 
       {composer && (
         <Suspense fallback={null}>

@@ -80,3 +80,8 @@ All notable changes to this project are documented here. The format follows
   of a name or address. `neutron enable-dav` lets phone and desktop apps sync contacts
   and calendars over CardDAV and CalDAV through the web proxy, with the client's real
   address passed to the mail server so its login throttling still applies.
+- Calendar: week, month and agenda views of calendars kept on the mail server (JMAP for
+  Calendars, CalDAV). Events with time zones, all-day events and repeats (expanded by
+  Neutron, following each event's own time zone), with changes to one occurrence or the
+  whole series. Guests are invited by email and their answers show on the event.
+  Invitations, replies and cancellations in mail show as cards with Yes, Maybe and No.

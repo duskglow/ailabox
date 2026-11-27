@@ -26,6 +26,8 @@ MAIL = "urn:ietf:params:jmap:mail"
 SUBMISSION = "urn:ietf:params:jmap:submission"
 CONTACTS = "urn:ietf:params:jmap:contacts"  # RFC 9610
 CONTACTS_PARSE = "urn:ietf:params:jmap:contacts:parse"
+CALENDARS = "urn:ietf:params:jmap:calendars"  # draft-ietf-jmap-calendars
+CALENDARS_PARSE = "urn:ietf:params:jmap:calendars:parse"
 STALWART = "urn:stalwart:jmap"
 
 Invocation = list[Any]  # [name, arguments, call id]

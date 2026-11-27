@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from neutron.api.v1 import (
     addresses,
     auth,
+    calendar,
     compose,
     contacts,
     domains,
@@ -23,6 +24,7 @@ router.include_router(tokens.router)
 router.include_router(mail.router)
 router.include_router(compose.router)
 router.include_router(contacts.router)
+router.include_router(calendar.router)
 router.include_router(search.router)
 router.include_router(views.router)
 router.include_router(suggestions.router)

@@ -185,6 +185,11 @@ class MessageDetail(MessageSummary):
     )
     authentication_results: str | None
     first_time_sender: bool = Field(description="No earlier mail from this address.")
+    has_invitation: bool = Field(
+        default=False,
+        description="It holds a calendar invitation, reply or cancellation "
+        "(see /messages/{id}/invitation).",
+    )
     ai_tags: list[str]
     ai_note: str | None
     suggestions: list[SuggestionBrief] = Field(description="Pending label suggestions.")
@@ -547,6 +552,7 @@ async def get_message(
         ),
         authentication_results=body.headers.get("authentication-results"),
         first_time_sender=first_time,
+        has_invitation=body.has_invitation,
         ai_tags=list(m.ai_tags),
         ai_note=m.ai_note,
         suggestions=[

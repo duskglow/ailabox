@@ -53,6 +53,7 @@ class MessageBody:
     remote_images: int
     attachments: list[Attachment]
     headers: dict[str, str]
+    has_invitation: bool = False  # a calendar part (text/calendar or .ics)
 
 
 def blob_url(message_id: uuid.UUID, blob_id: str, name: str, download: bool = False) -> str:
@@ -73,7 +74,25 @@ async def fetch_body(
         {
             "accountId": jmap_account_id,
             "ids": [message.jmap_id],
-            "properties": ["htmlBody", "textBody", "attachments", "bodyValues", "headers"],
+            "properties": [
+                "htmlBody",
+                "textBody",
+                "attachments",
+                "bodyValues",
+                "headers",
+                "bodyStructure",
+            ],
+            "bodyProperties": [
+                "partId",
+                "blobId",
+                "size",
+                "name",
+                "type",
+                "charset",
+                "disposition",
+                "cid",
+                "subParts",
+            ],
             "fetchHTMLBodyValues": True,
             "maxBodyValueBytes": MAX_BODY_BYTES,
         },
@@ -130,7 +149,19 @@ async def fetch_body(
         remote_images=clean.remote_images,
         attachments=[a for a in attachments if not (a.cid and a.cid in referenced)],
         headers=headers,
+        has_invitation=_has_calendar(email.get("bodyStructure")),
     )
+
+
+def _has_calendar(part: dict[str, Any] | None) -> bool:
+    if not part:
+        return False
+    ctype = (part.get("type") or "").lower()
+    if ctype in ("text/calendar", "application/ics") or (part.get("name") or "").lower().endswith(
+        ".ics"
+    ):
+        return True
+    return any(_has_calendar(p) for p in part.get("subParts") or [])
 
 
 async def message_blob_ids(jmap: JmapClient, message: Message, jmap_account_id: str) -> set[str]:

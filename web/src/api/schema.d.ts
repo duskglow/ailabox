@@ -678,6 +678,157 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Calendars */
+        get: operations["list_calendars_api_v1_calendars_get"];
+        put?: never;
+        /** Create Calendar */
+        post: operations["create_calendar_api_v1_calendars_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendars/{calendar_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Calendar
+         * @description Delete a calendar and its events. The default calendar can't be deleted.
+         */
+        delete: operations["delete_calendar_api_v1_calendars__calendar_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Calendar */
+        patch: operations["update_calendar_api_v1_calendars__calendar_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/calendar/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Events
+         * @description Event occurrences in a range (up to 100 days), repeats expanded, in start order.
+         */
+        get: operations["list_events_api_v1_calendar_events_get"];
+        put?: never;
+        /**
+         * Create Event
+         * @description Add an event. With guests, Stalwart emails them an invitation.
+         */
+        post: operations["create_event_api_v1_calendar_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/events/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Event
+         * @description An event; with ``occurrence``, that occurrence of a repeating event.
+         */
+        get: operations["get_event_api_v1_calendar_events__event_id__get"];
+        /**
+         * Update Event
+         * @description Save an event. Only changed fields are written; guests get an update.
+         */
+        put: operations["update_event_api_v1_calendar_events__event_id__put"];
+        post?: never;
+        /**
+         * Delete Event
+         * @description Delete an event, or one occurrence. As organizer, guests get a cancellation.
+         */
+        delete: operations["delete_event_api_v1_calendar_events__event_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/events/{event_id}/rsvp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rsvp
+         * @description Answer an invitation. The organizer is told by email.
+         */
+        post: operations["rsvp_api_v1_calendar_events__event_id__rsvp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/{message_id}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Invitation
+         * @description The calendar invitation (or reply, or cancellation) in a message.
+         */
+        get: operations["get_invitation_api_v1_messages__message_id__invitation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/{message_id}/invitation/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Invitation
+         * @description Put an invitation's event in my default calendar (without answering it yet).
+         */
+        post: operations["add_invitation_api_v1_messages__message_id__invitation_add_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search": {
         parameters: {
             query?: never;
@@ -1560,6 +1711,40 @@ export interface components {
             /** File */
             file: string;
         };
+        /** CalendarIn */
+        CalendarIn: {
+            /** Name */
+            name: string;
+            /**
+             * Color
+             * @description #rrggbb
+             */
+            color?: string | null;
+        };
+        /** CalendarOut */
+        CalendarOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string | null;
+            /** Is Default */
+            is_default: boolean;
+            /** Is Visible */
+            is_visible: boolean;
+            /** May Write */
+            may_write: boolean;
+        };
+        /** CalendarPatch */
+        CalendarPatch: {
+            /** Name */
+            name?: string | null;
+            /** Color */
+            color?: string | null;
+            /** Is Visible */
+            is_visible?: boolean | null;
+        };
         /** CancelOut */
         CancelOut: {
             /**
@@ -1868,6 +2053,163 @@ export interface components {
              */
             label: "home" | "work" | "other";
         };
+        /** EventIn */
+        EventIn: {
+            /**
+             * Calendar Id
+             * @description Default: the default calendar.
+             */
+            calendar_id?: string | null;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /**
+             * All Day
+             * @default false
+             */
+            all_day: boolean;
+            /**
+             * Start
+             * Format: date-time
+             * @description Local date and time, without an offset.
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             * @description Local; for all-day events, the day after the last day.
+             */
+            end: string;
+            /**
+             * Time Zone
+             * @description IANA name. Leave out for all-day events.
+             */
+            time_zone?: string | null;
+            recurrence?: components["schemas"]["RecurrenceIO"] | null;
+            /**
+             * Guests
+             * @description Email addresses to invite. Changing guests sends invitations or cancellations by email.
+             */
+            guests?: string[];
+        };
+        /** EventInstance */
+        EventInstance: {
+            /**
+             * Id
+             * @description The event's JMAP id.
+             */
+            id: string;
+            /**
+             * Occurrence
+             * @description For a repeating event, which occurrence (its recurrence id).
+             */
+            occurrence: string | null;
+            /** Calendar Ids */
+            calendar_ids: string[];
+            /** Title */
+            title: string;
+            /** Location */
+            location: string;
+            /** All Day */
+            all_day: boolean;
+            /**
+             * Start
+             * Format: date-time
+             * @description UTC. For all-day events, see start_date.
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Start Date
+             * @description All-day events: the first day.
+             */
+            start_date: string | null;
+            /**
+             * End Date
+             * @description All-day events: the day after the last day.
+             */
+            end_date: string | null;
+            /** Recurring */
+            recurring: boolean;
+            /**
+             * My Status
+             * @description My answer, if I'm a guest.
+             */
+            my_status: string | null;
+            /** Has Guests */
+            has_guests: boolean;
+        };
+        /** EventOut */
+        EventOut: {
+            /** Id */
+            id: string;
+            /** Occurrence */
+            occurrence: string | null;
+            /** Calendar Ids */
+            calendar_ids: string[];
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Location */
+            location: string;
+            /** All Day */
+            all_day: boolean;
+            /**
+             * Start
+             * Format: date-time
+             * @description Local, in time_zone (or floating).
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Time Zone */
+            time_zone: string | null;
+            recurrence: components["schemas"]["RecurrenceIO"] | null;
+            /** Guests */
+            guests: components["schemas"]["Guest"][];
+            /**
+             * Organizer
+             * @description Organizer's address; empty without guests.
+             */
+            organizer: string;
+            /**
+             * Is Organizer
+             * @description True if I organise it (or it has no guests).
+             */
+            is_organizer: boolean;
+            /** My Status */
+            my_status: string | null;
+            /**
+             * Utc Start
+             * Format: date-time
+             */
+            utc_start: string;
+            /**
+             * Utc End
+             * Format: date-time
+             */
+            utc_end: string;
+        };
         /** FolderOut */
         FolderOut: {
             /** Name */
@@ -1912,6 +2254,26 @@ export interface components {
             note: string;
             /** Count */
             count: number | null;
+        };
+        /** Guest */
+        Guest: {
+            /** Email */
+            email: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Status
+             * @default needs-action
+             */
+            status: string;
+            /**
+             * Organizer
+             * @default false
+             */
+            organizer: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2102,6 +2464,55 @@ export interface components {
             /** Explanation */
             explanation: string;
         };
+        /** InvitationOut */
+        InvitationOut: {
+            /**
+             * Method
+             * @description request, cancel, reply, publish, ...
+             */
+            method: string;
+            /** Uid */
+            uid: string;
+            /** Title */
+            title: string;
+            /** Location */
+            location: string;
+            /** All Day */
+            all_day: boolean;
+            /**
+             * Start
+             * Format: date-time
+             * @description UTC
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Time Zone */
+            time_zone: string | null;
+            /** Recurring */
+            recurring: boolean;
+            /** Organizer */
+            organizer: string;
+            /** Organizer Name */
+            organizer_name: string;
+            /**
+             * Replies
+             * @description For a reply: the guests' answers in it.
+             */
+            replies: components["schemas"]["Guest"][];
+            /**
+             * Event Id
+             * @description The event in my calendar, if it's there.
+             */
+            event_id: string | null;
+            /** My Status */
+            my_status: string | null;
+            /** Can Respond */
+            can_respond: boolean;
+        };
         /** LabelAIIn */
         LabelAIIn: {
             /**
@@ -2252,6 +2663,12 @@ export interface components {
              * @description No earlier mail from this address.
              */
             first_time_sender: boolean;
+            /**
+             * Has Invitation
+             * @description It holds a calendar invitation, reply or cancellation (see /messages/{id}/invitation).
+             * @default false
+             */
+            has_invitation: boolean;
             /** Ai Tags */
             ai_tags: string[];
             /** Ai Note */
@@ -2362,10 +2779,46 @@ export interface components {
              */
             name: string;
         };
+        /** RecurrenceIO */
+        RecurrenceIO: {
+            /**
+             * Frequency
+             * @enum {string}
+             */
+            frequency: "daily" | "weekly" | "monthly" | "yearly";
+            /**
+             * Interval
+             * @default 1
+             */
+            interval: number;
+            /** Count */
+            count?: number | null;
+            /** Until */
+            until?: string | null;
+            /**
+             * By Day
+             * @description Weekly: mo, tu, ... su.
+             */
+            by_day?: string[];
+            /**
+             * Custom
+             * @description A rule Neutron can't show fully. Send it back unchanged to keep it.
+             * @default false
+             */
+            custom: boolean;
+        };
         /** ReorderIn */
         ReorderIn: {
             /** Ids */
             ids: string[];
+        };
+        /** RsvpIn */
+        RsvpIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "tentative" | "declined";
         };
         /** RuleAction */
         RuleAction: {
@@ -4131,6 +4584,398 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calendars_api_v1_calendars_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"][];
+                };
+            };
+        };
+    };
+    create_calendar_api_v1_calendars_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_calendar_api_v1_calendars__calendar_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_calendar_api_v1_calendars__calendar_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_events_api_v1_calendar_events_get: {
+        parameters: {
+            query: {
+                /** @description Range start (with an offset, or UTC). */
+                start: string;
+                /** @description Range end, exclusive. */
+                end: string;
+                /** @description Viewer's IANA time zone, for floating events. */
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventInstance"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_event_api_v1_calendar_events_post: {
+        parameters: {
+            query?: {
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_event_api_v1_calendar_events__event_id__get: {
+        parameters: {
+            query?: {
+                occurrence?: string | null;
+                tz?: string;
+            };
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_event_api_v1_calendar_events__event_id__put: {
+        parameters: {
+            query?: {
+                /** @description Change only this occurrence of a repeating event. */
+                occurrence?: string | null;
+                tz?: string;
+            };
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_event_api_v1_calendar_events__event_id__delete: {
+        parameters: {
+            query?: {
+                /** @description Remove only this occurrence. */
+                occurrence?: string | null;
+            };
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rsvp_api_v1_calendar_events__event_id__rsvp_post: {
+        parameters: {
+            query?: {
+                tz?: string;
+            };
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RsvpIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_invitation_api_v1_messages__message_id__invitation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_invitation_api_v1_messages__message_id__invitation_add_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationOut"];
                 };
             };
             /** @description Validation Error */

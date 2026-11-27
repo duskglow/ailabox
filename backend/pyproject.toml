@@ -24,6 +24,8 @@ dependencies = [
   "anthropic>=1.0",
   "dnspython>=2.7",
   "cryptography>=43",
+  "python-dateutil>=2.9",
+  "tzdata>=2024.1",
 ]
 
 [project.optional-dependencies]
@@ -32,6 +34,7 @@ dev = [
   "pytest-asyncio>=0.24",
   "ruff>=0.8",
   "mypy>=1.13",
+  "types-python-dateutil>=2.9",
 ]
 
 [project.scripts]
