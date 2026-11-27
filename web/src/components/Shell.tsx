@@ -446,7 +446,10 @@ export function Shell({ user }: { user: User }) {
     { id: 'settings', label: 'Settings', group: 'Account', run: () => setSettingsTab('mail') },
     { id: 'addresses', label: 'New address or alias…', group: 'Account', run: () => setSettingsTab('addresses') },
     ...(user.is_admin
-      ? [{ id: 'domains', label: 'Domains and DNS', group: 'Account', run: () => setSettingsTab('domains') }]
+      ? [
+          { id: 'domains', label: 'Domains and DNS', group: 'Account', run: () => setSettingsTab('domains') },
+          { id: 'import', label: 'Import mail from another provider', group: 'Account', run: () => setSettingsTab('import') },
+        ]
       : []),
     { id: 'logout', label: 'Sign out', group: 'Account', run: () => logout.mutate() },
   ]

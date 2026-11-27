@@ -1152,6 +1152,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Source
+         * @description Sign in to the source and show where each folder's mail would go. Changes nothing.
+         */
+        post: operations["check_source_api_v1_imports_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Imports */
+        get: operations["list_imports_api_v1_imports_get"];
+        put?: never;
+        /**
+         * Start Import
+         * @description Start importing. The worker begins within a few seconds.
+         */
+        post: operations["start_import_api_v1_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Import
+         * @description An import with per-folder progress, to compare with the source's counts.
+         */
+        get: operations["get_import_api_v1_imports__job_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Forget Import
+         * @description Forget an import and its stored password. Imported mail stays.
+         */
+        delete: operations["forget_import_api_v1_imports__job_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{job_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rerun Import
+         * @description Run it again: picks up mail that arrived since, or resumes after a failure.
+         */
+        post: operations["rerun_import_api_v1_imports__job_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Import
+         * @description Stop after the current batch. Mail imported so far stays; run it again to continue.
+         */
+        post: operations["cancel_import_api_v1_imports__job_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1352,6 +1457,11 @@ export interface components {
              * Format: uuid
              */
             draft_id: string;
+        };
+        /** CheckOut */
+        CheckOut: {
+            /** Folders */
+            folders: components["schemas"]["FolderPreview"][];
         };
         /** ChipOut */
         ChipOut: {
@@ -1562,6 +1672,51 @@ export interface components {
              */
             draft_id: string;
         };
+        /** FolderOut */
+        FolderOut: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "role" | "label" | "all" | "skip";
+            /** Target */
+            target: string;
+            /** Note */
+            note: string;
+            /** Count */
+            count: number | null;
+            /** Imported */
+            imported: number;
+            /** Linked */
+            linked: number;
+            /** Skipped */
+            skipped: number;
+            /** Failed */
+            failed: number;
+            /**
+             * Done
+             * @description Messages read from this folder so far.
+             */
+            done: number;
+        };
+        /** FolderPreview */
+        FolderPreview: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "role" | "label" | "all" | "skip";
+            /** Target */
+            target: string;
+            /** Note */
+            note: string;
+            /** Count */
+            count: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1593,6 +1748,141 @@ export interface components {
             name?: string | null;
             /** Html Signature */
             html_signature?: string | null;
+        };
+        /** ImapIn */
+        ImapIn: {
+            /** Host */
+            host: string;
+            /**
+             * Port
+             * @default 993
+             */
+            port: number;
+            /**
+             * Security
+             * @description tls: encrypted from the start (port 993); starttls: upgraded (143, or 1143 for Proton Mail Bridge); none: unencrypted.
+             * @default tls
+             * @enum {string}
+             */
+            security: "tls" | "starttls" | "none";
+            /**
+             * Verify Tls
+             * @description Check the server's certificate. Proton Mail Bridge uses its own, so turn this off for Bridge.
+             * @default true
+             */
+            verify_tls: boolean;
+            /** Username */
+            username: string;
+            /** Password */
+            password: string;
+        };
+        /** ImportDetail */
+        ImportDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Source
+             * @description Where it imports from, e.g. user@host:993.
+             */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed" | "cancelled";
+            /** Error */
+            error: string | null;
+            /** Password Stored */
+            password_stored: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            totals: components["schemas"]["Totals"];
+            /** Folders */
+            folders: components["schemas"]["FolderOut"][];
+            /** Problems */
+            problems: components["schemas"]["Problem"][];
+        };
+        /** ImportIn */
+        ImportIn: {
+            /** Host */
+            host: string;
+            /**
+             * Port
+             * @default 993
+             */
+            port: number;
+            /**
+             * Security
+             * @description tls: encrypted from the start (port 993); starttls: upgraded (143, or 1143 for Proton Mail Bridge); none: unencrypted.
+             * @default tls
+             * @enum {string}
+             */
+            security: "tls" | "starttls" | "none";
+            /**
+             * Verify Tls
+             * @description Check the server's certificate. Proton Mail Bridge uses its own, so turn this off for Bridge.
+             * @default true
+             */
+            verify_tls: boolean;
+            /** Username */
+            username: string;
+            /** Password */
+            password: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /** ImportOut */
+        ImportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Source
+             * @description Where it imports from, e.g. user@host:993.
+             */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed" | "cancelled";
+            /** Error */
+            error: string | null;
+            /** Password Stored */
+            password_stored: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            totals: components["schemas"]["Totals"];
         };
         /** InterpretIn */
         InterpretIn: {
@@ -1836,6 +2126,15 @@ export interface components {
             /** Undo Seconds */
             undo_seconds?: (0 | 5 | 10 | 20 | 30) | null;
         };
+        /** Problem */
+        Problem: {
+            /** Folder */
+            folder: string;
+            /** Uid */
+            uid: number;
+            /** Error */
+            error: string;
+        };
         /** RecipientIn */
         RecipientIn: {
             /** Email */
@@ -1951,6 +2250,14 @@ export interface components {
             enabled?: boolean | null;
             /** Stop */
             stop?: boolean | null;
+        };
+        /** RunIn */
+        RunIn: {
+            /**
+             * Password
+             * @description Replace the stored password.
+             */
+            password?: string | null;
         };
         /** ScheduledBrief */
         ScheduledBrief: {
@@ -2304,6 +2611,26 @@ export interface components {
             last_used_at: string | null;
             /** Expires At */
             expires_at: string | null;
+        };
+        /** Totals */
+        Totals: {
+            /**
+             * Imported
+             * @description Stored as new messages.
+             */
+            imported: number;
+            /**
+             * Linked
+             * @description Already there (seen in another folder); label added.
+             */
+            linked: number;
+            /**
+             * Skipped
+             * @description Duplicates within a folder, or deleted at the source.
+             */
+            skipped: number;
+            /** Failed */
+            failed: number;
         };
         /** TotpCodeIn */
         TotpCodeIn: {
@@ -4460,6 +4787,218 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_source_api_v1_imports_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImapIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_imports_api_v1_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"][];
+                };
+            };
+        };
+    };
+    start_import_api_v1_imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_import_api_v1_imports__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forget_import_api_v1_imports__job_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rerun_import_api_v1_imports__job_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_import_api_v1_imports__job_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
                 };
             };
             /** @description Validation Error */

@@ -21,6 +21,7 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -216,6 +217,8 @@ class Message(Base):
         Index("ix_message_account_received", "account_id", "received_at", "id"),
         Index("ix_message_account_thread", "account_id", "thread_jmap_id"),
         Index("ix_message_mailbox_ids", "mailbox_ids", postgresql_using="gin"),
+        # Finds a message by Message-ID (the importer uses it to avoid duplicates).
+        Index("ix_message_account_message_id", "account_id", text("lower(message_id_header)")),
     )
 
 
@@ -371,6 +374,65 @@ class Snooze(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
+
+
+class ImportJob(TimestampMixin, Base):
+    """An import from another provider (IMAP) or from files, re-runnable for new mail."""
+
+    __tablename__ = "import_job"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # imap | mbox | maildir
+    # IMAP: host, port, security, verify_tls, username. Files: path.
+    source: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    # The IMAP password, encrypted with the instance key (neutron.keys.encrypt).
+    secret: Mapped[str | None] = mapped_column(Text)
+    # queued | running | done | failed | cancelled
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="queued")
+    cancel_requested: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    error: Mapped[str | None] = mapped_column(Text)
+    # Recent per-message problems: [{"folder", "uid", "error"}], newest last, capped.
+    problems: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ImportFolder(Base):
+    """Progress through one source folder of an import."""
+
+    __tablename__ = "import_folder"
+
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("import_job.id", ondelete="CASCADE"), primary_key=True
+    )
+    name: Mapped[str] = mapped_column(Text, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)  # role | label | all | skip
+    target: Mapped[str] = mapped_column(Text, nullable=False)
+    position: Mapped[int] = mapped_column(nullable=False, default=0)
+    validity: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    last_uid: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    source_count: Mapped[int | None] = mapped_column()
+    imported: Mapped[int] = mapped_column(nullable=False, default=0)  # stored as new messages
+    linked: Mapped[int] = mapped_column(nullable=False, default=0)  # already there; label added
+    skipped: Mapped[int] = mapped_column(nullable=False, default=0)  # duplicates, deleted
+    failed: Mapped[int] = mapped_column(nullable=False, default=0)
+
+
+class ImportSeen(Base):
+    """Messages already imported into an account, so no message is stored twice."""
+
+    __tablename__ = "import_seen"
+
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), primary_key=True
+    )
+    key: Mapped[str] = mapped_column(String(300), primary_key=True)  # see sources.message_key
+    email_jmap_id: Mapped[str] = mapped_column(String(100), nullable=False)
 
 
 class ScheduledSend(Base):

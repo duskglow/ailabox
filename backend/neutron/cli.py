@@ -131,6 +131,93 @@ def reindex(
     typer.echo(f"Marked {count} messages for reindexing. The worker will pick them up.")
 
 
+@app.command("import-file")
+def import_file(
+    path: Annotated[Path, typer.Argument(help="An mbox file, or a Maildir directory.")],
+    into: Annotated[
+        str | None,
+        typer.Option(
+            help="For an mbox: the folder or label to put its mail in (default: the file's "
+            "name, so Sent.mbox goes to Sent)."
+        ),
+    ] = None,
+    address: Annotated[
+        str | None,
+        typer.Option(help="The linked mailbox to import into, if there's more than one."),
+    ] = None,
+) -> None:
+    """Import mail from an mbox file or a Maildir into a linked mailbox.
+
+    Run it where Neutron can read the file (for Docker, mount it into the api container).
+    Nothing is stored twice: running it again only adds what's new.
+    """
+    from sqlalchemy import select
+
+    from neutron.db import engine as db_engine
+    from neutron.db.models import Account, ImportJob
+    from neutron.importer.engine import run_job, totals
+    from neutron.stalwart import client_for
+
+    settings = get_settings()
+    kind = "maildir" if path.is_dir() else "mbox"
+    shown: dict[str, int] = {}
+
+    def progress(folder: str, done: int, total: int) -> None:
+        step = max(total // 10, 1)
+        if done == total or done // step != shown.get(folder, -1):
+            shown[folder] = done // step
+            typer.echo(f"  {folder}: {done:,} of {total:,}")
+
+    async def run() -> int:
+        db_engine.init_engine(settings)
+        jmap = client_for(settings)
+        try:
+            sessions = db_engine.session_factory()
+            async with sessions() as db:
+                query = select(Account).where(Account.jmap_account_id.is_not(None))
+                if address:
+                    query = query.where(Account.email_address == address.strip().lower())
+                accounts = list(await db.scalars(query))
+                if len(accounts) != 1:
+                    typer.echo(
+                        "No linked mailbox found."
+                        if not accounts
+                        else "More than one mailbox is linked; choose one with --address.",
+                        err=True,
+                    )
+                    return 1
+                job = ImportJob(
+                    account_id=accounts[0].id,
+                    name=f"{kind} {path.name}",
+                    kind=kind,
+                    source={"path": str(path.resolve()), **({"into": into} if into else {})},
+                    status="running",
+                    cancel_requested=False,
+                    problems=[],
+                )
+                db.add(job)
+                await db.commit()
+                job_id = job.id
+            typer.echo(f"Importing {path} into {accounts[0].email_address}...")
+            final = await run_job(jmap, sessions, settings, job_id, progress=progress)
+            async with sessions() as db:
+                t = await totals(db, job_id)
+                job_row = await db.get(ImportJob, job_id)
+                error = job_row.error if job_row else None
+            typer.echo(
+                f"{final}: {t['imported']:,} stored, {t['linked']:,} already there (labelled), "
+                f"{t['skipped']:,} skipped, {t['failed']:,} failed."
+            )
+            if error:
+                typer.echo(error, err=True)
+            return 0 if final == "done" else 1
+        finally:
+            await jmap.aclose()
+            await db_engine.dispose_engine()
+
+    raise typer.Exit(asyncio.run(run()))
+
+
 @app.command("setup-token")
 def setup_token() -> None:
     """Issue a new setup token for the web setup wizard (only while setup is pending)."""

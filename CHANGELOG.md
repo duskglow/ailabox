@@ -67,3 +67,10 @@ All notable changes to this project are documented here. The format follows
 - Domains (administrators): add and remove domains, DNS records from Stalwart with a
   live check of what's published, catch-all, and the mail server's name.
 - Settings are split into Mail, Addresses, Domains and Security tabs.
+- Import: copy mail from any IMAP server, with a Proton Mail Bridge preset, keeping
+  folders, labels, flags and dates. Proton's Folders/ and Labels/ become labels, and a
+  message with several labels is stored once (matched by Message-ID, including mail
+  already in the mailbox). A preview shows where each folder's mail goes; the worker
+  runs the import in the background with per-folder counts to compare with the source,
+  and it can be cancelled, resumed and run again for new mail. The source password is
+  stored encrypted. `neutron import-file` imports mbox files and Maildirs.

@@ -46,5 +46,5 @@ Browser ─► Caddy (TLS) ─► web (static app)  │
 5. Views and rules: saved views, bulk actions, rule engine, command bar actions (done)
 6. AI routing: suggestions, feedback, AI views (done)
 7. Aliases, snooze, send later, undo send, domain admin (done)
-8. Import and migration tools
+8. Import and migration tools (done)
 9. Later: OpenPGP and S/MIME, contacts and calendar, mobile app (PWA)

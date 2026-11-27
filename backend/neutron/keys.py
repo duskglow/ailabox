@@ -1,4 +1,4 @@
-"""The instance secret key, used to sign URLs (e.g. image-proxy links)."""
+"""The instance secret key: signs URLs (e.g. image-proxy links) and encrypts stored secrets."""
 
 from __future__ import annotations
 
@@ -7,6 +7,10 @@ import hashlib
 import hmac
 import secrets
 
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from neutron.config import Settings
@@ -45,3 +49,33 @@ def sign(*parts: str) -> str:
 
 def verify(signature: str, *parts: str) -> bool:
     return hmac.compare_digest(sign(*parts), signature)
+
+
+# --- encrypting stored secrets (e.g. an import source's password) ----------------------
+
+
+def _aead() -> AESGCM:
+    key = HKDF(
+        algorithm=hashes.SHA256(), length=32, salt=None, info=b"neutron stored secrets v1"
+    ).derive(secret_key())
+    return AESGCM(key)
+
+
+def encrypt(plaintext: str, context: str) -> str:
+    """Encrypt with a key derived from the instance secret. ``context`` binds it to a use."""
+    nonce = secrets.token_bytes(12)
+    sealed = _aead().encrypt(nonce, plaintext.encode(), context.encode())
+    return "v1:" + base64.urlsafe_b64encode(nonce + sealed).decode()
+
+
+def decrypt(token: str, context: str) -> str:
+    """Reverse ``encrypt``. Raises ValueError if the token was altered or the key changed."""
+    if not token.startswith("v1:"):
+        raise ValueError("Unknown secret format")
+    data = base64.urlsafe_b64decode(token[3:].encode())
+    try:
+        return _aead().decrypt(data[:12], data[12:], context.encode()).decode()
+    except InvalidTag as e:
+        raise ValueError(
+            "The stored secret can't be decrypted (was the secret key changed?)"
+        ) from e

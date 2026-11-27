@@ -11,6 +11,8 @@ polling is what delivers new mail. Real-time push needs a per-user credential
 
 After each poll the loop also wakes snoozed conversations and settles scheduled sends
 (neutron/mail/later.py), so both happen within one poll interval of their time.
+
+Imports (neutron/importer) run here too, one at a time, picked up from the database.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ from neutron.ai.providers import embedder_from_settings
 from neutron.config import Settings
 from neutron.db import engine as db_engine
 from neutron.db.models import Account
+from neutron.importer.engine import claim_job, run_job
 from neutron.jmap.client import JmapClient
 from neutron.mail import later
 from neutron.search.indexer import Indexer
@@ -36,6 +39,7 @@ from neutron.sync.engine import AccountSync
 log = logging.getLogger(__name__)
 
 ACCOUNT_RESCAN_SECONDS = 5
+IMPORT_POLL_SECONDS = 5
 
 
 class Worker:
@@ -57,12 +61,14 @@ class Worker:
             embedder_from_settings(self.settings.ai),
         )
         push = asyncio.create_task(self._push_loop(), name="push")
+        imports = asyncio.create_task(self._import_loop(), name="imports")
         try:
             while True:
                 await self._start_new_accounts()
                 await asyncio.sleep(ACCOUNT_RESCAN_SECONDS)
         finally:
             push.cancel()
+            imports.cancel()
             for t in [*self.tasks.values(), *self.index_tasks.values()]:
                 t.cancel()
             await self.jmap.aclose()
@@ -119,6 +125,21 @@ class Worker:
             delay = interval if failures == 0 else min(300, 5 * 2**failures)
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(wake.wait(), timeout=delay)
+
+    async def _import_loop(self) -> None:
+        """Run queued imports one at a time (they're long, and gentle on the source)."""
+        while True:
+            try:
+                job_id = await claim_job(db_engine.session_factory())
+                if job_id is not None:
+                    log.info("Starting import %s", job_id)
+                    await run_job(self.jmap, db_engine.session_factory(), self.settings, job_id)
+                    continue
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("Import loop failed")
+            await asyncio.sleep(IMPORT_POLL_SECONDS)
 
     async def _push_loop(self) -> None:
         failures = 0

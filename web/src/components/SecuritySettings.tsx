@@ -5,15 +5,17 @@ import { api, unwrap, type User } from '../api/client'
 import { AddressSettings } from './AddressSettings'
 import { DomainSettings } from './DomainSettings'
 import { IdentitySettings } from './IdentitySettings'
+import { ImportSettings } from './ImportSettings'
 import { LabelSuggestionSettings } from './LabelSuggestionSettings'
 import { SendingSettings } from './SendingSettings'
 
-export type SettingsTab = 'mail' | 'addresses' | 'domains' | 'security'
+export type SettingsTab = 'mail' | 'addresses' | 'domains' | 'import' | 'security'
 
 const TABS: { id: SettingsTab; label: string; admin?: boolean }[] = [
   { id: 'mail', label: 'Mail' },
   { id: 'addresses', label: 'Addresses' },
   { id: 'domains', label: 'Domains', admin: true },
+  { id: 'import', label: 'Import', admin: true },
   { id: 'security', label: 'Security' },
 ]
 
@@ -73,6 +75,7 @@ export function SecuritySettings({
           )}
           {tab === 'addresses' && <AddressSettings isAdmin={user.is_admin} />}
           {tab === 'domains' && user.is_admin && <DomainSettings />}
+          {tab === 'import' && user.is_admin && <ImportSettings />}
           {tab === 'security' && (
             <>
               <TwoFactor user={user} />
