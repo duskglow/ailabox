@@ -47,6 +47,7 @@ import { RulesDialog } from './RulesDialog'
 import { SearchBar } from './SearchBar'
 import { ThreadView } from './ThreadView'
 import { WhenDialog } from './WhenDialog'
+import { syncPush, useOnline } from '../lib/pwa'
 
 // The editor is large; load it the first time someone writes.
 const Composer = lazy(() => import('./Composer').then((m) => ({ default: m.Composer })))
@@ -82,14 +83,18 @@ export function Shell({ user }: { user: User }) {
   const mailboxes = useMailboxes()
   const [chosenMailbox, setMailboxId] = useState<string | null>(null)
   const [selected, setSelected] = useState(0)
-  const [openThread, setOpenThread] = useState<string | null>(null)
+  const [openThread, setOpenThread] = useState<string | null>(
+    () => new URLSearchParams(window.location.search).get('thread'),
+  )
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null)
   const settingsOpen = settingsTab !== null
   const [snoozeFor, setSnoozeFor] = useState<string[] | null>(null)
   const snooze = useSnooze()
   const prefs = usePreferences()
-  const [composer, setComposer] = useState<{ init: ComposeInit; key: number } | null>(null)
+  const [composer, setComposer] = useState<{ init: ComposeInit; key: number } | null>(() =>
+    new URLSearchParams(window.location.search).get('compose') ? { init: { kind: 'new' }, key: 1 } : null,
+  )
   const [toast, setToast] = useState<Toast | null>(null)
   const action = useMailAction()
 
@@ -138,7 +143,40 @@ export function Shell({ user }: { user: User }) {
   const [anchor, setAnchor] = useState<number | null>(null)
   const [allMatching, setAllMatching] = useState(false)
   const [contacts, setContacts] = useState<{ seed: ContactSeed | null } | null>(null)
-  const [mode, setMode] = useState<'mail' | 'calendar'>('mail')
+  // Links from notifications and app shortcuts: ?thread=, ?compose=1, ?view=calendar.
+  const [launch] = useState(() => new URLSearchParams(window.location.search))
+  const [mode, setMode] = useState<'mail' | 'calendar'>(() =>
+    launch.get('view') === 'calendar' ? 'calendar' : 'mail',
+  )
+  const online = useOnline()
+  // Launch links are read once (above); tidy the address bar. Also keep this browser's
+  // notification subscription current on the server.
+  useEffect(() => {
+    if (launch.toString()) window.history.replaceState(null, '', '/')
+    syncPush().catch(() => undefined)
+  }, [launch])
+  // A notification tapped while the app is open.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const onMessage = (e: MessageEvent<{ type?: string; thread?: string | null }>) => {
+      if (e.data?.type !== 'open-thread') return
+      setMode('mail')
+      if (e.data.thread) setOpenThread(e.data.thread)
+    }
+    navigator.serviceWorker.addEventListener('message', onMessage)
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage)
+  }, [])
+  // The app icon's badge: unread conversations in the inbox (installed app only).
+  const inboxUnread = system.find((b) => b.role === 'inbox')?.unread ?? 0
+  useEffect(() => {
+    const nav = navigator as Navigator & {
+      setAppBadge?: (n?: number) => Promise<void>
+      clearAppBadge?: () => Promise<void>
+    }
+    if (!nav.setAppBadge) return
+    const done = inboxUnread > 0 ? nav.setAppBadge(inboxUnread) : nav.clearAppBadge?.()
+    done?.catch(() => undefined)
+  }, [inboxUnread])
   const [rulesOpen, setRulesOpen] = useState<{ query?: string; actions?: RuleAction[] } | null>(null)
   const [savingView, setSavingView] = useState(false)
   const [viewName, setViewName] = useState('')
@@ -492,6 +530,11 @@ export function Shell({ user }: { user: User }) {
 
   return (
     <div className={openThread ? 'shell reading' : 'shell'}>
+      {!online && (
+        <div className="offline-banner" role="status">
+          You're offline. Neutron will catch up when you're connected again.
+        </div>
+      )}
       <nav className="rail" aria-label="Mailboxes">
         <div className="rail-head">
           <Logo />

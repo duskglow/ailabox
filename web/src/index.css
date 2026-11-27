@@ -1758,6 +1758,23 @@ mark {
   gap: 0.35rem;
 }
 
+.check-row input[type='checkbox'],
+.check-row input[type='radio'] {
+  width: auto;
+  flex: none;
+}
+
+/* A setting on its own line, its text wrapping beside the box. */
+.settings-section > .check-row {
+  display: flex;
+  align-items: flex-start;
+  margin: 0.35rem 0;
+}
+
+.settings-section > .check-row input {
+  margin-top: 0.2rem;
+}
+
 .import-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
@@ -2865,4 +2882,36 @@ a.link:hover {
   .key-table td:nth-child(3) {
     display: none;
   }
+}
+
+/* Installed app (PWA) */
+
+/* Phones: the visible height (not the one behind the address bar), and room for
+   notches and the home indicator when installed. */
+@supports (height: 100dvh) {
+  .shell {
+    height: 100dvh;
+  }
+}
+
+.shell {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.composer {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.offline-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: #e8a33d;
+  color: #1d1d1b;
+  text-align: center;
+  font-size: 0.85rem;
+  padding: calc(0.3rem + env(safe-area-inset-top)) 0.75rem 0.3rem;
 }

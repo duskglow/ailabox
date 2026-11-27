@@ -29,6 +29,7 @@ dependencies = [
   "pysequoia>=0.1.36,<0.2",
   "asn1crypto>=1.5",
   "certifi>=2024.2.2",
+  "http-ece>=1.2",
 ]
 
 [project.optional-dependencies]

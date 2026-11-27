@@ -47,4 +47,4 @@ Browser ─► Caddy (TLS) ─► web (static app)  │
 6. AI routing: suggestions, feedback, AI views (done)
 7. Aliases, snooze, send later, undo send, domain admin (done)
 8. Import and migration tools (done)
-9. Contacts, calendar, OpenPGP and S/MIME (done); the mobile app (PWA) next
+9. Contacts, calendar, OpenPGP and S/MIME, and the installable app with notifications (done)

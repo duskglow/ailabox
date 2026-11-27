@@ -206,6 +206,11 @@ class Message(Base):
     ai_pending: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # Set alongside rules_pending; cleared once devices have been notified (after rules,
+    # so mail a rule moves out of the inbox doesn't notify).
+    push_pending: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     # Tags from the language model, e.g. "needs-reply". Searchable as tag:NAME.
     ai_tags: Mapped[list[str]] = mapped_column(
         ARRAY(String(50)), nullable=False, default=list, server_default="{}"
@@ -560,6 +565,28 @@ class SyncState(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
     )
+
+
+class PushSubscription(Base):
+    """A browser or installed app that gets notifications for new mail (Web Push)."""
+
+    __tablename__ = "push_subscription"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False
+    )
+    endpoint: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200), nullable=False)
+    auth: Mapped[str] = mapped_column(String(100), nullable=False)
+    label: Mapped[str] = mapped_column(String(200), nullable=False)  # e.g. "Firefox on Android"
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failures: Mapped[int] = mapped_column(default=0, nullable=False)
+
+    __table_args__ = (Index("ix_push_subscription_account_id", "account_id"),)
 
 
 class InstanceSetting(Base):

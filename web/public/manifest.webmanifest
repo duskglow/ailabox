@@ -1,0 +1,23 @@
+{
+  "name": "Neutron",
+  "short_name": "Neutron",
+  "description": "Your mail, search, calendar and contacts.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#161615",
+  "theme_color": "#3b5bdb",
+  "categories": ["productivity", "communication"],
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "New message", "url": "/?compose=1", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Calendar", "url": "/?view=calendar", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

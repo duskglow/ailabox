@@ -378,7 +378,8 @@ class AccountSync:
                     await db.execute(
                         text(
                             """
-                            UPDATE message SET rules_pending = true, ai_pending = true
+                            UPDATE message
+                            SET rules_pending = true, ai_pending = true, push_pending = true
                             WHERE account_id = :a AND jmap_id = ANY(:ids) AND NOT is_draft
                               AND received_at > now() - interval '1 day'
                               AND mailbox_ids && CAST(ARRAY(

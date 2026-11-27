@@ -29,6 +29,7 @@ from neutron.config import Settings
 from neutron.db.models import Message, MessageChunk, MessageText
 from neutron.jmap.client import JmapClient, JmapError
 from neutron.mail.compose import html_to_text
+from neutron.push.notify import notify_pending
 from neutron.rules.engine import run_pending
 
 log = logging.getLogger(__name__)
@@ -298,6 +299,11 @@ class Indexer:
                     jmap_account,
                     self.settings.search.language,
                 )
+                # Devices hear about new mail once rules are done with it.
+                try:
+                    await notify_pending(self.sessionmaker, self.settings, account_id)
+                except Exception:
+                    log.exception("Account %s: notifications failed", account_id)
                 done += await self.embed(account_id)
                 # Suggestions compare embeddings, so they come after embedding.
                 done += await classify_pending(

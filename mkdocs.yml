@@ -43,6 +43,7 @@ nav:
       - Contacts: contacts.md
       - Calendar: calendar.md
       - Encryption (OpenPGP, S/MIME): encryption.md
+      - On your phone (the app): mobile.md
   - Operate:
       - Configuration reference: configuration.md
       - AI providers: ai.md

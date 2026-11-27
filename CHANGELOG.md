@@ -96,3 +96,9 @@ All notable changes to this project are documented here. The format follows
   Signatures are checked against Mozilla's certificate authorities and the certificates
   you import; senders' certificates are kept from their signed mail. The composer
   chooses between OpenPGP and S/MIME when both are available.
+- Installable app (PWA): a web app manifest, icons and a service worker that lets the
+  app start offline (it caches only the app itself, never mail). Notifications for new
+  inbox mail by Web Push, sent after rules have run, encrypted to each device and signed
+  with the server's VAPID key; an option hides sender and subject. Tapping one opens the
+  conversation. The app icon shows the unread count, an offline banner appears when the
+  connection drops, and shortcuts open a new message or the calendar.

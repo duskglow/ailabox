@@ -272,7 +272,7 @@ function MessageBody({
               </button>
             </div>
           )}
-          <MessageFrame html={detail.data.html} />
+          {(detail.data.html || !detail.data.security?.error) && <MessageFrame html={detail.data.html} />}
           {detail.data.attachments.length > 0 && (
             <ul className="attachments">
               {detail.data.attachments.map((a) => (

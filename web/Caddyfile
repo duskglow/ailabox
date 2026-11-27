@@ -38,6 +38,11 @@
 		root * /srv/neutron
 		@assets path /assets/*
 		header @assets Cache-Control "public, max-age=31536000, immutable"
+		# The service worker must be checked for updates on every visit.
+		@sw path /sw.js
+		header @sw Cache-Control "no-cache"
+		@manifest path /manifest.webmanifest
+		header @manifest Content-Type "application/manifest+json"
 		try_files {path} /index.html
 		file_server
 	}

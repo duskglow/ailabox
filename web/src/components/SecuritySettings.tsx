@@ -8,6 +8,7 @@ import { EncryptionSettings } from './EncryptionSettings'
 import { IdentitySettings } from './IdentitySettings'
 import { ImportSettings } from './ImportSettings'
 import { LabelSuggestionSettings } from './LabelSuggestionSettings'
+import { NotificationSettings } from './NotificationSettings'
 import { SendingSettings } from './SendingSettings'
 
 export type SettingsTab = 'mail' | 'addresses' | 'encryption' | 'domains' | 'import' | 'security'
@@ -72,6 +73,7 @@ export function SecuritySettings({
             <>
               <IdentitySettings />
               <SendingSettings />
+              <NotificationSettings />
               <LabelSuggestionSettings />
             </>
           )}
