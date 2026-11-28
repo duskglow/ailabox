@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Neutron API",
-    "description": "REST API for Neutron. Browser clients authenticate with a session cookie and send the `X-CSRF-Token` header on unsafe requests; scripts use `Authorization: Bearer <api token>`.",
+    "title": "Ailabox API",
+    "description": "REST API for Ailabox. Browser clients authenticate with a session cookie and send the `X-CSRF-Token` header on unsafe requests; scripts use `Authorization: Bearer <api token>`.",
     "version": "0.1.0.dev0"
   },
   "paths": {
@@ -2296,7 +2296,7 @@
           "search"
         ],
         "summary": "Search",
-        "description": "Search with Neutron's query language. See the docs for the syntax.",
+        "description": "Search with Ailabox's query language. See the docs for the syntax.",
         "operationId": "search_api_v1_search_get",
         "parameters": [
           {
@@ -3890,7 +3890,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/neutron__api__v1__imports__ImportIn"
+                "$ref": "#/components/schemas/ailabox__api__v1__imports__ImportIn"
               }
             }
           },
@@ -4172,7 +4172,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/neutron__api__v1__pgp__ImportIn"
+                "$ref": "#/components/schemas/ailabox__api__v1__pgp__ImportIn"
               }
             }
           },
@@ -5934,7 +5934,7 @@
             },
             "type": "array",
             "title": "Other",
-            "description": "Other details on the card that Neutron keeps but doesn't edit."
+            "description": "Other details on the card that Ailabox keeps but doesn't edit."
           }
         },
         "type": "object",
@@ -6756,7 +6756,7 @@
             "maxLength": 1024,
             "minLength": 1,
             "title": "Password",
-            "description": "Your Neutron password."
+            "description": "Your Ailabox password."
           }
         },
         "type": "object",
@@ -8455,7 +8455,7 @@
           "custom": {
             "type": "boolean",
             "title": "Custom",
-            "description": "A rule Neutron can't show fully. Send it back unchanged to keep it.",
+            "description": "A rule Ailabox can't show fully. Send it back unchanged to keep it.",
             "default": false
           }
         },
@@ -9349,7 +9349,7 @@
           "suggested_hostname": {
             "type": "string",
             "title": "Suggested Hostname",
-            "description": "stalwart.mail_hostname from Neutron's settings."
+            "description": "stalwart.mail_hostname from Ailabox's settings."
           },
           "placeholder_in_records": {
             "type": "boolean",
@@ -10310,7 +10310,7 @@
         "type": "object",
         "title": "ViewPatch"
       },
-      "neutron__api__v1__imports__ImportIn": {
+      "ailabox__api__v1__imports__ImportIn": {
         "properties": {
           "host": {
             "type": "string",
@@ -10369,7 +10369,7 @@
         ],
         "title": "ImportIn"
       },
-      "neutron__api__v1__pgp__ImportIn": {
+      "ailabox__api__v1__pgp__ImportIn": {
         "properties": {
           "key": {
             "type": "string",

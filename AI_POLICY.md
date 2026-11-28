@@ -1,11 +1,11 @@
 # AI use policy
 
-This policy covers AI tools used to *build* Neutron. For the AI features *inside*
-Neutron (semantic search, Ask mode, routing suggestions), see [docs/ai.md](https://github.com/duskglow/neutron/blob/main/docs/ai.md).
+This policy covers AI tools used to *build* Ailabox. For the AI features *inside*
+Ailabox (semantic search, Ask mode, routing suggestions), see [docs/ai.md](https://github.com/duskglow/ailabox/blob/main/docs/ai.md).
 
 ## How this project was made
 
-Neutron was written with [Claude Code](https://claude.com/claude-code), using Anthropic's
+Ailabox was written with [Claude Code](https://claude.com/claude-code), using Anthropic's
 Claude Opus 5.5 model, under the direction of a human maintainer. The maintainer:
 
 * set the goals;
@@ -17,8 +17,8 @@ Commits co-written with AI carry a `Co-Authored-By` trailer that says so.
 
 ## AI-assisted contributions are welcome
 
-You may use AI tools to write code, tests or documentation for Neutron. We care about the
-quality of a contribution, not about which tools produced it. [CLAUDE.md](https://github.com/duskglow/neutron/blob/main/CLAUDE.md) gives
+You may use AI tools to write code, tests or documentation for Ailabox. We care about the
+quality of a contribution, not about which tools produced it. [CLAUDE.md](https://github.com/duskglow/ailabox/blob/main/CLAUDE.md) gives
 AI assistants the context they need.
 
 ## Your contribution is your responsibility
@@ -26,10 +26,10 @@ AI assistants the context they need.
 * **You are the author.** Whatever you submit, you are accountable for it: its correctness,
   its licensing, and its consequences. "The AI wrote it" doesn't explain a bug, a
   hallucinated API, or a broken test. Low-quality contributions are treated as low-quality
-  contributions, whatever tool produced them. Under the [CLA](https://github.com/duskglow/neutron/blob/main/CLA.md), AI-assisted code is
+  contributions, whatever tool produced them. Under the [CLA](https://github.com/duskglow/ailabox/blob/main/CLA.md), AI-assisted code is
   your Contribution like any other.
 * **Test it and review it yourself before you submit it.** Run the test suites (`pytest`,
-  `npm run build`, `npm run lint`). Try the change for real, against a running Neutron and
+  `npm run build`, `npm run lint`). Try the change for real, against a running Ailabox and
   Stalwart where that makes sense. Read every line. If you can't explain what a change
   does and why it's correct, it isn't ready.
 * **Check the facts.** Anything that claims something about mail formats or protocols must
@@ -58,17 +58,17 @@ AI assistants the context they need.
 
 ## This project's own rules still apply
 
-AI assistance changes nothing in [CONTRIBUTING.md](https://github.com/duskglow/neutron/blob/main/CONTRIBUTING.md). In particular:
+AI assistance changes nothing in [CONTRIBUTING.md](https://github.com/duskglow/ailabox/blob/main/CONTRIBUTING.md). In particular:
 
 * **Never paste real mail, addresses, passwords, API tokens, DKIM or PGP private keys, or
   database dumps into an AI service** you don't control. Mail is other people's private
   correspondence too. Use made-up test messages, with `example.com` addresses.
 * Test fixtures contain only invented messages and addresses, never real ones, even
   redacted.
-* Neutron's own AI features never send message content to a cloud provider unless the
+* Ailabox's own AI features never send message content to a cloud provider unless the
   user has turned that provider on for that feature. Don't add a path that does.
 * Don't copy code from projects whose licenses aren't compatible with both the AGPL and
-  Neutron's commercial licensing (see the CLA, section 6).
+  Ailabox's commercial licensing (see the CLA, section 6).
 
 Maintainers may ask how a change was produced and tested. They may decline contributions
 that show signs of unreviewed generation, such as code that doesn't match its description,

@@ -9,7 +9,7 @@ import { SmimeSettings } from './SmimeSettings'
 type Key = components['schemas']['KeyOut']
 
 const SOURCE: Record<string, string> = {
-  generated: 'Made in Neutron',
+  generated: 'Made in Ailabox',
   imported: 'Imported',
   autocrypt: 'From their mail (Autocrypt)',
   wkd: 'From their domain (WKD)',
@@ -50,7 +50,7 @@ function MyKeys() {
     <section className="settings-section">
       <h3>Your OpenPGP keys</h3>
       <p className="muted small">
-        Your key signs your mail and lets people send you encrypted mail. Neutron keeps it on
+        Your key signs your mail and lets people send you encrypted mail. Ailabox keeps it on
         your server, encrypted, so it can read and sign for you on any device.
       </p>
       {own.length === 0 && <p className="small">You have no key yet.</p>}
@@ -81,7 +81,7 @@ async function downloadSecret(fingerprint: string, password: string): Promise<vo
   const response = await fetch(`/api/v1/pgp/keys/${fingerprint}/secret`, {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': readCookie('neutron_csrf') },
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': readCookie('ailabox_csrf') },
     body: JSON.stringify({ password }),
   })
   if (!response.ok) {
@@ -136,8 +136,8 @@ function OwnKey({ k }: { k: Key }) {
           >
             <input
               type="password"
-              placeholder="Your Neutron password"
-              aria-label="Your Neutron password"
+              placeholder="Your Ailabox password"
+              aria-label="Your Ailabox password"
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -251,7 +251,7 @@ function ImportKey() {
         </div>
         {secret && (
           <p className="muted small">
-            Neutron keeps the key and its passphrase encrypted on your server, so it can use the
+            Ailabox keeps the key and its passphrase encrypted on your server, so it can use the
             key without asking.
           </p>
         )}
@@ -283,7 +283,7 @@ function OtherKeys() {
     <section className="settings-section">
       <h3>Other people's OpenPGP keys</h3>
       <p className="muted small">
-        Neutron learns keys from mail that carries them (Autocrypt), and can ask a person's
+        Ailabox learns keys from mail that carries them (Autocrypt), and can ask a person's
         domain for theirs (Web Key Directory). Check a fingerprint with its owner before
         trusting it for something sensitive.
       </p>

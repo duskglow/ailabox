@@ -12,7 +12,7 @@ Browser ─► Caddy (TLS) ─► web (static app)  │
 
 ## Principles
 
-- **Stalwart owns the mail.** Neutron's database is a derived index plus your
+- **Stalwart owns the mail.** Ailabox's database is a derived index plus your
   settings. If the index is lost, a resync rebuilds it.
 - **Every change goes through JMAP.** Labels, flags, moves and sending all go through
   JMAP, so IMAP clients stay in step.
@@ -27,10 +27,10 @@ Browser ─► Caddy (TLS) ─► web (static app)  │
 
 | Path | What |
 |---|---|
-| `backend/neutron/api/v1` | REST routers |
-| `backend/neutron/auth` | passwords, sessions, CSRF, TOTP, API tokens, login throttling |
-| `backend/neutron/db` | models and migrations |
-| `backend/neutron/config.py` | typed settings (environment variables + TOML) |
+| `backend/ailabox/api/v1` | REST routers |
+| `backend/ailabox/auth` | passwords, sessions, CSRF, TOTP, API tokens, login throttling |
+| `backend/ailabox/db` | models and migrations |
+| `backend/ailabox/config.py` | typed settings (environment variables + TOML) |
 | `web/src` | React app |
 | `deploy/` | Compose stack, Caddy and Stalwart config |
 

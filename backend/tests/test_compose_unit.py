@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from neutron.mail.compose import Outgoing, Part, Recipient, email_object, html_to_text
+from ailabox.mail.compose import Outgoing, Part, Recipient, email_object, html_to_text
 
 
 def _msg(**kw: object) -> Outgoing:

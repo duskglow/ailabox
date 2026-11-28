@@ -858,7 +858,7 @@ export interface paths {
         };
         /**
          * Search
-         * @description Search with Neutron's query language. See the docs for the syntax.
+         * @description Search with Ailabox's query language. See the docs for the syntax.
          */
         get: operations["search_api_v1_search_get"];
         put?: never;
@@ -2321,7 +2321,7 @@ export interface components {
             notes: string;
             /**
              * Other
-             * @description Other details on the card that Neutron keeps but doesn't edit.
+             * @description Other details on the card that Ailabox keeps but doesn't edit.
              */
             other: string[];
         };
@@ -2664,7 +2664,7 @@ export interface components {
         ExportIn: {
             /**
              * Password
-             * @description Your Neutron password.
+             * @description Your Ailabox password.
              */
             password: string;
         };
@@ -3327,7 +3327,7 @@ export interface components {
             by_day?: string[];
             /**
              * Custom
-             * @description A rule Neutron can't show fully. Send it back unchanged to keep it.
+             * @description A rule Ailabox can't show fully. Send it back unchanged to keep it.
              * @default false
              */
             custom: boolean;
@@ -3678,7 +3678,7 @@ export interface components {
             hostname: string;
             /**
              * Suggested Hostname
-             * @description stalwart.mail_hostname from Neutron's settings.
+             * @description stalwart.mail_hostname from Ailabox's settings.
              */
             suggested_hostname: string;
             /**
@@ -4067,7 +4067,7 @@ export interface components {
             icon?: string | null;
         };
         /** ImportIn */
-        neutron__api__v1__imports__ImportIn: {
+        ailabox__api__v1__imports__ImportIn: {
             /** Host */
             host: string;
             /**
@@ -4099,7 +4099,7 @@ export interface components {
             name: string;
         };
         /** ImportIn */
-        neutron__api__v1__pgp__ImportIn: {
+        ailabox__api__v1__pgp__ImportIn: {
             /**
              * Key
              * @description Armored key(s).
@@ -6886,7 +6886,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["neutron__api__v1__imports__ImportIn"];
+                "application/json": components["schemas"]["ailabox__api__v1__imports__ImportIn"];
             };
         };
         responses: {
@@ -7098,7 +7098,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["neutron__api__v1__pgp__ImportIn"];
+                "application/json": components["schemas"]["ailabox__api__v1__pgp__ImportIn"];
             };
         };
         responses: {

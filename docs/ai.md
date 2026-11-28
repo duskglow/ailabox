@@ -8,7 +8,7 @@ Everything works without AI. Two optional kinds of model add features:
 | [Describe it](search.md#describe-it-and-ask) (natural-language search) | a language model |
 | [Ask](search.md#describe-it-and-ask) (answers from your mail) | a language model; an embedding model makes it much better |
 
-Both are configured in the `[ai]` section of `neutron.toml` and can come from
+Both are configured in the `[ai]` section of `ailabox.toml` and can come from
 different places, for example local embeddings with a cloud language model.
 
 ## What leaves your server
@@ -53,14 +53,14 @@ api_key = "sk-ant-..."
 # llm_model = "claude-opus-5-5"   # the default
 ```
 
-Neutron uses Claude's structured output, so answers always have the expected shape.
+Ailabox uses Claude's structured output, so answers always have the expected shape.
 It also enables Anthropic's server-side refusal fallback: if a safety check declines
 a request, it's retried on a suitable model rather than failing.
 
 ### Local language models
 
 A local model needs much more memory than embeddings, and ideally a GPU. Run Ollama
-on a capable machine and point Neutron at it:
+on a capable machine and point Ailabox at it:
 
 ```toml
 [ai]
@@ -88,9 +88,9 @@ llama-server -m nomic-embed-text-v1.5.Q8_0.gguf --embedding --device Vulkan0 -ng
 ```
 
 - `--jinja` uses the model's chat template, which JSON-schema output needs.
-- `--reasoning-budget 0` turns off "thinking" for models that have it. Neutron asks
+- `--reasoning-budget 0` turns off "thinking" for models that have it. Ailabox asks
   for short JSON answers, and thinking first only adds waiting.
-- Always set `--api-key`, and let only the Neutron server reach these ports.
+- Always set `--api-key`, and let only the Ailabox server reach these ports.
 
 ```toml
 [ai]
@@ -106,10 +106,10 @@ embedding_model = "nomic-embed-text-v1.5"   # keep "nomic-embed" in the name: it
                                              # turns on the prefixes the model needs
 ```
 
-Then check both from the Neutron server:
+Then check both from the Ailabox server:
 
 ```bash
-docker compose exec api neutron ai-check --long
+docker compose exec api ailabox ai-check --long
 ```
 
 It reports each model, the embedding size, whether a related text scores higher than

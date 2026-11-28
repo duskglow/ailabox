@@ -2,11 +2,11 @@
 
 Needs the database variables (see conftest) and:
 
-- NEUTRON_TEST_STALWART_URL       e.g. http://127.0.0.1:8080
-- NEUTRON_TEST_STALWART_USER      an administrator
-- NEUTRON_TEST_STALWART_PASSWORD
+- AILABOX_TEST_STALWART_URL       e.g. http://127.0.0.1:8080
+- AILABOX_TEST_STALWART_USER      an administrator
+- AILABOX_TEST_STALWART_PASSWORD
 
-Each run creates a throwaway account in the ``neutron.test`` domain, imports invented
+Each run creates a throwaway account in the ``ailabox.test`` domain, imports invented
 messages into it, and deletes it afterwards.
 """
 
@@ -22,13 +22,13 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 
-from neutron.jmap.client import JmapClient
-from neutron.stalwart import ADMIN_USING, admin_account_id
+from ailabox.jmap.client import JmapClient
+from ailabox.stalwart import ADMIN_USING, admin_account_id
 from tests.conftest import STALWART
 
 pytestmark = [pytest.mark.db, pytest.mark.stalwart]
 
-DOMAIN = "neutron.test"
+DOMAIN = "ailabox.test"
 PASSWORD = "a long test password"
 PDF = b"%PDF-1.4\n% invented test attachment\n"
 PNG = bytes.fromhex(
@@ -147,15 +147,15 @@ async def stalwart_account() -> AsyncIterator[tuple[JmapClient, str, str]]:
 
 
 def _csrf(c: AsyncClient) -> dict[str, str]:
-    return {"X-CSRF-Token": c.cookies.get("neutron_csrf", "")}
+    return {"X-CSRF-Token": c.cookies.get("ailabox_csrf", "")}
 
 
 async def test_sync_read_and_act(
     app_client: AsyncClient, stalwart_account: tuple[JmapClient, str, str]
 ) -> None:
-    from neutron.db import engine as db_engine
-    from neutron.db.models import Account
-    from neutron.sync.engine import AccountSync
+    from ailabox.db import engine as db_engine
+    from ailabox.db.models import Account
+    from ailabox.sync.engine import AccountSync
 
     jmap, jmap_account, address = stalwart_account
     c = app_client

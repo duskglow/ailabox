@@ -1,0 +1,18 @@
+# Copy to ailabox.toml, or run `ailabox setup` to generate it.
+# Every option is listed in docs/configuration.md.
+
+[server]
+public_url = "https://mail.example.com"
+
+[database]
+url = "postgresql+asyncpg://ailabox:change-me@db:5432/ailabox"
+
+[stalwart]
+url = "http://stalwart:8080"
+admin_user = "admin"
+admin_password = "change-me"
+mail_hostname = "mx.example.com"
+
+[ai]
+embedding_provider = "none"   # "ollama" with the ollama profile
+llm_provider = "none"

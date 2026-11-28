@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 
-from neutron.jmap.client import JmapClient
+from ailabox.jmap.client import JmapClient
 from tests.test_stalwart_integration import PASSWORD, _csrf, stalwart_account
 
 pytestmark = [pytest.mark.db, pytest.mark.stalwart]
@@ -60,12 +60,12 @@ async def test_search(
     stalwart_account: tuple[JmapClient, str, str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from neutron.api.v1 import search as search_api
-    from neutron.config import Settings
-    from neutron.db import engine as db_engine
-    from neutron.db.models import Account
-    from neutron.search.indexer import Indexer
-    from neutron.sync.engine import AccountSync
+    from ailabox.api.v1 import search as search_api
+    from ailabox.config import Settings
+    from ailabox.db import engine as db_engine
+    from ailabox.db.models import Account
+    from ailabox.search.indexer import Indexer
+    from ailabox.sync.engine import AccountSync
 
     embedder, llm = FakeEmbedder(), FakeLLM()
     monkeypatch.setattr(search_api, "_ai", lambda ai: (embedder, llm))

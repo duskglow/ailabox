@@ -1,5 +1,5 @@
 """End-to-end S/MIME against Stalwart with an invented CA. Mail goes only between the
-test's own throwaway accounts in neutron.test."""
+test's own throwaway accounts in ailabox.test."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.serialization import pkcs12
 from httpx import AsyncClient
 
-from neutron.jmap.client import JmapClient
-from neutron.smime import core
-from neutron.stalwart import ADMIN_USING, admin_account_id
+from ailabox.jmap.client import JmapClient
+from ailabox.smime import core
+from ailabox.stalwart import ADMIN_USING, admin_account_id
 from tests.test_compose_integration import PDF, _new_account
 from tests.test_pgp_integration import _import, _raw_mail
 from tests.test_smime_unit import _ca, _leaf, _store
@@ -26,9 +26,9 @@ __all__ = ["stalwart_account"]
 async def test_smime(
     app_client: AsyncClient, stalwart_account: tuple[JmapClient, str, str]
 ) -> None:
-    from neutron.db import engine as db_engine
-    from neutron.db.models import Account, Message
-    from neutron.sync.engine import AccountSync
+    from ailabox.db import engine as db_engine
+    from ailabox.db.models import Account, Message
+    from ailabox.sync.engine import AccountSync
 
     jmap, jmap_account, address = stalwart_account
     c = app_client

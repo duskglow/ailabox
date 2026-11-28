@@ -1,8 +1,8 @@
-# Neutron edge proxy.
+# Ailabox edge proxy.
 #
-# NEUTRON_WEB_HOST  web app and API, with automatic HTTPS (e.g. mail.example.com).
+# AILABOX_WEB_HOST  web app and API, with automatic HTTPS (e.g. mail.example.com).
 #                   Set it to ":80" to serve plain HTTP behind another TLS proxy.
-# NEUTRON_MAIL_HOST mail server host name. Only its plain-HTTP ACME challenge is
+# AILABOX_MAIL_HOST mail server host name. Only its plain-HTTP ACME challenge is
 #                   forwarded here, so Stalwart can get its own certificate for
 #                   SMTP and IMAP.
 {
@@ -11,7 +11,7 @@
 	}
 }
 
-{$NEUTRON_WEB_HOST::80} {
+{$AILABOX_WEB_HOST::80} {
 	# Compressing the event stream would buffer it.
 	@compressible not path /api/v1/events
 	encode @compressible zstd gzip
@@ -23,7 +23,7 @@
 	# Contacts and calendars for phone and desktop apps (CardDAV, CalDAV). Stalwart
 	# serves them on an internal listener that reads each client's address from the
 	# PROXY protocol, so its login throttling sees real clients. Set up the listener
-	# with `neutron enable-dav`.
+	# with `ailabox enable-dav`.
 	redir /.well-known/carddav /dav/card 307
 	redir /.well-known/caldav /dav/cal 307
 	handle /dav/* {
@@ -35,7 +35,7 @@
 	}
 
 	handle {
-		root * /srv/neutron
+		root * /srv/ailabox
 		@assets path /assets/*
 		header @assets Cache-Control "public, max-age=31536000, immutable"
 		# The service worker must be checked for updates on every visit.
@@ -57,11 +57,11 @@
 	}
 }
 
-http://{$NEUTRON_MAIL_HOST:mail.invalid} {
+http://{$AILABOX_MAIL_HOST:mail.invalid} {
 	handle /.well-known/acme-challenge/* {
 		reverse_proxy stalwart:8080
 	}
 	handle {
-		redir https://{$NEUTRON_WEB_HOST}{uri}
+		redir https://{$AILABOX_WEB_HOST}{uri}
 	}
 }

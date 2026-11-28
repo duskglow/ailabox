@@ -6,18 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+The project was developed as "Neutron" and renamed **Ailabox** before its first release.
+Commands, settings (`AILABOX_*`), the config file (`ailabox.toml`), images and cookies
+use the new name.
+
 ### Added
 - Project skeleton: FastAPI backend, React web app, Docker Compose deployment,
   documentation site and CI.
-- Typed configuration from environment variables and `neutron.toml`.
+- Typed configuration from environment variables and `ailabox.toml`.
 - First-run setup (setup token, admin account), password login, TOTP two-factor
   authentication, personal API tokens.
-- `neutron` command-line tool: `serve`, `migrate`, `setup`, `create-admin`,
+- `ailabox` command-line tool: `serve`, `migrate`, `setup`, `create-admin`,
   `setup-token`, `openapi`, `config-docs`.
 - Dual licensing (AGPL-3.0-or-later or commercial), Contributor License Agreement and
   CLA bot, code of conduct, AI use policy.
 - Mail reading: link an account to a Stalwart mailbox; a sync worker
-  (`neutron worker`) indexes mailboxes and message metadata over JMAP and keeps them
+  (`ailabox worker`) indexes mailboxes and message metadata over JMAP and keeps them
   current; conversation list, threads, and a reader that renders sanitised HTML in a
   sandboxed frame, with remote images blocked by default and loaded on request through
   a signed proxy that refuses internal addresses; inline images and attachments;
@@ -36,7 +40,7 @@ All notable changes to this project are documented here. The format follows
   for parts it can't read; full-text search over subjects, people, attachment names
   and message text, ranked; optional search by meaning with an embedding model
   (pgvector, combined by reciprocal rank fusion); highlighted snippets; background
-  indexing with progress; `neutron reindex`.
+  indexing with progress; `ailabox reindex`.
 - AI: pluggable providers (Ollama, OpenAI-compatible, Claude). With a language model,
   "Describe it" turns plain language into a search, and Ask answers questions from
   your mail with cited sources.
@@ -73,16 +77,16 @@ All notable changes to this project are documented here. The format follows
   already in the mailbox). A preview shows where each folder's mail goes; the worker
   runs the import in the background with per-folder counts to compare with the source,
   and it can be cancelled, resumed and run again for new mail. The source password is
-  stored encrypted. `neutron import-file` imports mbox files and Maildirs.
+  stored encrypted. `ailabox import-file` imports mbox files and Maildirs.
 - Contacts: an address book kept on the mail server (JMAP for Contacts), with search,
   editing that keeps details added in other apps, vCard import and export, and "Add to
   contacts" from a message. Recipient suggestions put contacts first and match any part
-  of a name or address. `neutron enable-dav` lets phone and desktop apps sync contacts
+  of a name or address. `ailabox enable-dav` lets phone and desktop apps sync contacts
   and calendars over CardDAV and CalDAV through the web proxy, with the client's real
   address passed to the mail server so its login throttling still applies.
 - Calendar: week, month and agenda views of calendars kept on the mail server (JMAP for
   Calendars, CalDAV). Events with time zones, all-day events and repeats (expanded by
-  Neutron, following each event's own time zone), with changes to one occurrence or the
+  Ailabox, following each event's own time zone), with changes to one occurrence or the
   whole series. Guests are invited by email and their answers show on the event.
   Invitations, replies and cancellations in mail show as cards with Yes, Maybe and No.
 - OpenPGP: make or import your key (kept encrypted on the server), sign and encrypt

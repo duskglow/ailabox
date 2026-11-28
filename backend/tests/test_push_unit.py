@@ -13,8 +13,8 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 
-from neutron.db.models import Message
-from neutron.push import notify, webpush
+from ailabox.db.models import Message
+from ailabox.push import notify, webpush
 
 
 def _b64u(data: bytes) -> str:

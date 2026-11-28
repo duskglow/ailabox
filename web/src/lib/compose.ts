@@ -146,5 +146,5 @@ export function editorToMail(html: string): { html: string; cids: Set<string> } 
 }
 
 export function newCid(): string {
-  return `${crypto.randomUUID()}@neutron`
+  return `${crypto.randomUUID()}@ailabox`
 }

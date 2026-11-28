@@ -7,10 +7,10 @@ import uuid
 import httpx
 import pytest
 
-from neutron import keys
-from neutron.mail import proxy
-from neutron.mail.html import sanitize, text_to_html
-from neutron.sync.engine import email_row
+from ailabox import keys
+from ailabox.mail import proxy
+from ailabox.mail.html import sanitize, text_to_html
+from ailabox.sync.engine import email_row
 
 ACCOUNT = uuid.UUID("00000000-0000-0000-0000-000000000001")
 

@@ -86,7 +86,7 @@ export function SmimeSettings() {
           {notice && <span className="small">{notice}</span>}
         </form>
         <p className="muted small">
-          A <code>.p12</code> file holds your certificate and private key; Neutron keeps the key
+          A <code>.p12</code> file holds your certificate and private key; Ailabox keeps the key
           encrypted on your server. A certificate file on its own (<code>.pem</code>,
           <code> .cer</code>) is someone else's, or a certificate authority you choose to trust.
         </p>

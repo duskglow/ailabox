@@ -1,6 +1,6 @@
 """End-to-end calendar against Stalwart: calendars, events, repeats, invitations.
 
-Invitations go between the test's own throwaway accounts in the neutron.test domain,
+Invitations go between the test's own throwaway accounts in the ailabox.test domain,
 so Stalwart delivers them locally; nothing leaves the server.
 """
 
@@ -16,8 +16,8 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 
-from neutron.jmap.client import CALENDARS, CORE, MAIL, JmapClient
-from neutron.stalwart import ADMIN_USING, admin_account_id
+from ailabox.jmap.client import CALENDARS, CORE, MAIL, JmapClient
+from ailabox.stalwart import ADMIN_USING, admin_account_id
 from tests.test_addresses_integration import _setup
 from tests.test_stalwart_integration import DOMAIN, _csrf, stalwart_account
 
@@ -229,9 +229,9 @@ async def test_invitations(
     stalwart_account: tuple[JmapClient, str, str],
     guest: tuple[str, str],
 ) -> None:
-    from neutron.db import engine as db_engine
-    from neutron.db.models import Account, Message
-    from neutron.sync.engine import AccountSync
+    from ailabox.db import engine as db_engine
+    from ailabox.db.models import Account, Message
+    from ailabox.sync.engine import AccountSync
 
     jmap, jmap_account, address = stalwart_account
     guest_account, guest_address = guest
@@ -383,7 +383,7 @@ async def test_invitations(
         [
             "BEGIN:VCALENDAR",
             "VERSION:2.0",
-            "PRODID:-//Neutron tests//EN",
+            "PRODID:-//Ailabox tests//EN",
             "METHOD:REQUEST",
             "BEGIN:VEVENT",
             f"UID:{uid}",

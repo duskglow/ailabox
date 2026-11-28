@@ -16,14 +16,14 @@ your inbox, unread.
   Archive) cancels the snooze.
 
 Snoozed is a real folder on the mail server, so other mail apps see snoozed mail
-there. Neutron's worker returns conversations to the inbox, checking every
+there. Ailabox's worker returns conversations to the inbox, checking every
 `stalwart.sync_poll_seconds` (15 seconds by default).
 
 ## Send later
 
 In the composer, choose **Send later…** next to **Send**, and pick a time up to 30 days
 ahead. The mail server holds the message until then (SMTP FUTURERELEASE), so it's sent
-on time even if Neutron is down.
+on time even if Ailabox is down.
 
 - Waiting messages are in the **Scheduled** folder, showing when each will go.
 - Open one and choose **Cancel and edit** to stop it. It comes back as a draft.

@@ -1,5 +1,5 @@
 {
-  "name": "neutron-web",
+  "name": "ailabox-web",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "gen:api": "neutron openapi --output src/api/openapi.json && npm run gen:types",
+    "gen:api": "ailabox openapi --output src/api/openapi.json && npm run gen:types",
     "gen:types": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts",
     "typecheck": "tsc -b"
   },

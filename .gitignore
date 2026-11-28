@@ -1,8 +1,8 @@
 # Local configuration and secrets: never commit
 .env
-neutron.toml
+ailabox.toml
 deploy/.env
-deploy/neutron.toml
+deploy/ailabox.toml
 deploy/stalwart/config.toml
 *.local
 

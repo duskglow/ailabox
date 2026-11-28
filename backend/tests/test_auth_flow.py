@@ -20,7 +20,7 @@ async def _setup_admin(client: AsyncClient) -> None:
 
 
 def _csrf(client: AsyncClient) -> dict[str, str]:
-    return {"X-CSRF-Token": client.cookies.get("neutron_csrf", "")}
+    return {"X-CSRF-Token": client.cookies.get("ailabox_csrf", "")}
 
 
 async def test_setup_then_login(app_client: AsyncClient) -> None:

@@ -1,8 +1,8 @@
-# Neutron Contributor License Agreement
+# Ailabox Contributor License Agreement
 
 Version 1.0
 
-Thank you for contributing to Neutron. Neutron is offered both under the GNU Affero
+Thank you for contributing to Ailabox. Ailabox is offered both under the GNU Affero
 General Public License (AGPL) and under commercial licenses. To keep that possible,
 every contribution needs the rights described below. This agreement is based on the
 Apache Software Foundation's Individual Contributor License Agreement. The main
@@ -10,17 +10,17 @@ difference is section 2, which allows contributions to be licensed under other t
 including commercial ones.
 
 You accept this agreement by signing it through the CLA check on your first pull
-request. It then covers all your contributions to Neutron. You keep the copyright in
+request. It then covers all your contributions to Ailabox. You keep the copyright in
 your contributions; this agreement grants licenses, it doesn't transfer ownership.
 
 ## 1. Definitions
 
 - **"You"** means the individual, or the legal entity on whose behalf you are
   authorized to act, who submits a Contribution.
-- **"Maintainer"** means Russell Miller, the copyright holder of Neutron, and any
-  person or legal entity to which he transfers ownership of the Neutron project.
+- **"Maintainer"** means Russell Miller, the copyright holder of Ailabox, and any
+  person or legal entity to which he transfers ownership of the Ailabox project.
 - **"Contribution"** means any work of authorship, including changes to existing
-  work, that You intentionally submit to the Maintainer for inclusion in Neutron,
+  work, that You intentionally submit to the Maintainer for inclusion in Ailabox,
   through a pull request, an issue, a patch or any other channel. Anything You mark
   "Not a Contribution" when you submit it is excluded.
 
@@ -35,7 +35,7 @@ This license includes the right to distribute Your Contributions under any licen
 terms the Maintainer chooses, **including proprietary and commercial licenses**, in
 addition to the AGPL. The Maintainer agrees that each Contribution will also remain
 available under the AGPL version 3 or later, or another license approved by the
-Open Source Initiative, as part of the version of Neutron that includes it.
+Open Source Initiative, as part of the version of Ailabox that includes it.
 
 ## 3. Patent license
 
@@ -45,7 +45,7 @@ license (except as stated in this section) to make, have made, use, offer to sel
 sell, import and otherwise transfer the work. This license applies only to patent
 claims You can license that are necessarily infringed by Your Contribution alone, or
 by its combination with the work to which You submitted it. If anyone starts patent
-litigation claiming that Neutron or a Contribution infringes a patent, every patent
+litigation claiming that Ailabox or a Contribution infringes a patent, every patent
 license this agreement grants to that party ends on the date the litigation is filed.
 
 ## 4. Your representations
@@ -62,7 +62,7 @@ You represent that:
    conflicts with this agreement.
 
 Code produced with AI tools is your Contribution for the purposes of this agreement.
-You are responsible for it as described in [AI_POLICY.md](https://github.com/duskglow/neutron/blob/main/AI_POLICY.md).
+You are responsible for it as described in [AI_POLICY.md](https://github.com/duskglow/ailabox/blob/main/AI_POLICY.md).
 
 ## 5. No warranty
 
@@ -75,7 +75,7 @@ support for them.
 If you submit work that isn't your original creation, submit it separately from any
 Contribution of your own. Identify its source, its license and any restrictions you
 know of, for example by marking it "Submitted on behalf of a third party: [name]".
-Neutron can only accept third-party code under licenses compatible with both the
+Ailabox can only accept third-party code under licenses compatible with both the
 AGPL and the commercial licensing described above, such as MIT, BSD or Apache-2.0.
 
 ## 7. Notifying changes

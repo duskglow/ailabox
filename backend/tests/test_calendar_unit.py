@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from neutron.calendars.events import (
+from ailabox.calendars.events import (
     Fields,
     Recurrence,
     apply_patch,

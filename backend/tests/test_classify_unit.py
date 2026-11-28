@@ -7,8 +7,8 @@ import uuid
 import httpx
 import pytest
 
-from neutron.ai.classify import similar_mail_vote
-from neutron.mail import proxy
+from ailabox.ai.classify import similar_mail_vote
+from ailabox.mail import proxy
 
 SHOP, TRAVEL, OTHER = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
 

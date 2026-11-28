@@ -18,15 +18,15 @@ jobs:
       postgres:
         image: pgvector/pgvector:0.8.7-pg17-trixie
         env:
-          POSTGRES_USER: neutron
-          POSTGRES_PASSWORD: neutron
-          POSTGRES_DB: neutron_test
+          POSTGRES_USER: ailabox
+          POSTGRES_PASSWORD: ailabox
+          POSTGRES_DB: ailabox_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U neutron" --health-interval 5s --health-timeout 5s
+          --health-cmd "pg_isready -U ailabox" --health-interval 5s --health-timeout 5s
           --health-retries 10
     env:
-      NEUTRON_TEST_DATABASE_URL: postgresql+asyncpg://neutron:neutron@localhost:5432/neutron_test
+      AILABOX_TEST_DATABASE_URL: postgresql+asyncpg://ailabox:ailabox@localhost:5432/ailabox_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,12 +37,12 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: ruff format --check .
-      - run: mypy neutron
+      - run: mypy ailabox
       - run: pytest -q
       - name: Generated files are up to date
         run: |
-          neutron config-docs --output ../docs/configuration.md
-          neutron openapi --output ../web/src/api/openapi.json
+          ailabox config-docs --output ../docs/configuration.md
+          ailabox openapi --output ../web/src/api/openapi.json
           git diff --exit-code -- ../docs/configuration.md ../web/src/api/openapi.json
 
   web:

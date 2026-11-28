@@ -8,14 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from neutron.importer.folders import (
+from ailabox.importer.folders import (
     decode_mutf7,
     encode_mutf7,
     parse_list_line,
     plan_folder,
     plan_folders,
 )
-from neutron.importer.sources import MaildirSource, MboxSource, SourceError, message_key
+from ailabox.importer.sources import MaildirSource, MboxSource, SourceError, message_key
 
 
 def test_mutf7_round_trip() -> None:
@@ -86,7 +86,7 @@ def test_message_key() -> None:
 
 
 def test_secrets_round_trip(monkeypatch: pytest.MonkeyPatch) -> None:
-    from neutron import keys
+    from ailabox import keys
 
     monkeypatch.setattr(keys, "_cache", b"k" * 40)
     token = keys.encrypt("bridge password", "import-source")

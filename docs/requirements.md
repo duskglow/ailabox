@@ -22,7 +22,7 @@ a relay (smarthost). See [DNS and deliverability](dns.md).
 
 ## Domains
 
-A domain you control with access to its DNS records. Neutron needs two host names,
+A domain you control with access to its DNS records. Ailabox needs two host names,
 for example:
 
 - `mail.example.com` for the web app,

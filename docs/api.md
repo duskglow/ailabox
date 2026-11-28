@@ -1,6 +1,6 @@
 # API
 
-Neutron's REST API lives under `/api/v1`. A running server serves:
+Ailabox's REST API lives under `/api/v1`. A running server serves:
 
 - the OpenAPI schema at `/api/openapi.json`,
 - interactive docs at `/api/docs`.
@@ -16,9 +16,9 @@ curl -H "Authorization: Bearer ntn_..." https://mail.example.com/api/v1/auth/me
 Tokens can't manage tokens, change the password or change two-factor settings. Those
 actions need an interactive login.
 
-**Browsers** use the `neutron_session` cookie set by `POST /api/v1/auth/login`. Every
+**Browsers** use the `ailabox_session` cookie set by `POST /api/v1/auth/login`. Every
 request other than GET, HEAD or OPTIONS must send the `X-CSRF-Token` header, with
-the value of the `neutron_csrf` cookie.
+the value of the `ailabox_csrf` cookie.
 
 ## Errors
 

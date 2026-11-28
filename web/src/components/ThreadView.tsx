@@ -456,8 +456,8 @@ const FRAME_STYLE = `
          color: #1d1d1b; background: #fff; overflow-wrap: anywhere; }
   img { max-width: 100%; height: auto; }
   table { max-width: 100%; }
-  pre.neutron-text { white-space: pre-wrap; font: inherit; margin: 0; }
-  pre.neutron-text .q { color: #777; }
+  pre.ailabox-text { white-space: pre-wrap; font: inherit; margin: 0; }
+  pre.ailabox-text .q { color: #777; }
   blockquote { margin: 0 0 0 0.8em; padding-left: 0.8em; border-left: 2px solid #ccc; color: #555; }
 `
 

@@ -8,15 +8,15 @@ from typing import Any
 import httpx
 import pytest
 
-from neutron.ai import checks
-from neutron.ai.providers import (
+from ailabox.ai import checks
+from ailabox.ai.providers import (
     AIError,
     OpenAICompatibleEmbedder,
     OpenAICompatibleLLM,
     embedder_from_settings,
     llm_from_settings,
 )
-from neutron.config import AISettings, Settings
+from ailabox.config import AISettings, Settings
 
 
 def _recorder(handler: Any) -> tuple[httpx.MockTransport, list[httpx.Request]]:
@@ -127,7 +127,7 @@ async def test_ai_check_reports(monkeypatch: pytest.MonkeyPatch) -> None:
         is_cloud = False
 
         async def complete_json(self, *a: Any, **k: Any) -> dict[str, Any]:
-            return {"ok": True, "word": "neutron"}
+            return {"ok": True, "word": "ailabox"}
 
     monkeypatch.setattr(checks, "embedder_from_settings", lambda ai: Emb())
     monkeypatch.setattr(checks, "llm_from_settings", lambda ai: LLM())

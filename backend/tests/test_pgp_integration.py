@@ -1,5 +1,5 @@
 """End-to-end OpenPGP against Stalwart: keys, signed and encrypted sending, reading,
-Autocrypt. Mail goes only between the test's own throwaway accounts in neutron.test."""
+Autocrypt. Mail goes only between the test's own throwaway accounts in ailabox.test."""
 
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 
-from neutron.jmap.client import CORE, MAIL, JmapClient
-from neutron.pgp import core
-from neutron.stalwart import ADMIN_USING, admin_account_id
+from ailabox.jmap.client import CORE, MAIL, JmapClient
+from ailabox.pgp import core
+from ailabox.stalwart import ADMIN_USING, admin_account_id
 from tests.test_compose_integration import PDF, _new_account
 from tests.test_stalwart_integration import DOMAIN, PASSWORD, _csrf, stalwart_account
 
@@ -64,9 +64,9 @@ async def _import(jmap: JmapClient, account: str, raw: bytes) -> None:
 async def test_openpgp(
     app_client: AsyncClient, stalwart_account: tuple[JmapClient, str, str]
 ) -> None:
-    from neutron.db import engine as db_engine
-    from neutron.db.models import Account, Message
-    from neutron.sync.engine import AccountSync
+    from ailabox.db import engine as db_engine
+    from ailabox.db.models import Account, Message
+    from ailabox.sync.engine import AccountSync
 
     jmap, jmap_account, address = stalwart_account
     c = app_client
@@ -187,7 +187,7 @@ async def test_openpgp(
         hidden_ring = core.Keyring(own=[core.OwnKey(hidden_key, None, [hidden], "")])
         assert core.unwrap(hidden_raw, hidden_ring).entity is not None  # type: ignore[union-attr]
 
-        # My Sent copy reads back in Neutron, attachment included.
+        # My Sent copy reads back in Ailabox, attachment included.
         await sync.sync()
         detail = (await c.get(f"/api/v1/messages/{sent_id}")).json()
         assert detail["security"]["encrypted"] and "Secret plan" in detail["html"]

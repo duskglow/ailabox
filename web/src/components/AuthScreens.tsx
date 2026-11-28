@@ -66,7 +66,7 @@ export function SetupScreen() {
     <main className="center-screen">
       <form className="card" onSubmit={submit}>
         <Logo />
-        <h1>Set up Neutron</h1>
+        <h1>Set up Ailabox</h1>
         <p className="muted">
           Create the administrator account. The setup token is printed in the API log; run{' '}
           <code>docker compose logs api</code> to find it.

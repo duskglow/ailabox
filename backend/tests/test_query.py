@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from neutron.search.query import (
+from ailabox.search.query import (
     And,
     Compiler,
     Cond,

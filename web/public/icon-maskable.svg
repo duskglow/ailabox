@@ -1,8 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" fill="#3b5bdb"/>
-  <g transform="translate(256 256) scale(0.72)">
-    <ellipse rx="176" ry="70" transform="rotate(-32)" fill="none" stroke="#fff" stroke-width="24"/>
-    <circle r="72" fill="#fff"/>
-    <circle cx="149" cy="-93" r="26" fill="#fff"/>
+  <g transform="translate(256 256) scale(0.8) translate(-256 -256)">
+  <g fill="none" stroke="#fff" stroke-width="26" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M292 168 H152 L110 262 V354 Q110 386 142 386 H370 Q402 386 402 354 V262 L374 200"/>
+    <path d="M110 262 H196 L220 304 H292 L316 262 H402"/>
+  </g>
+  <g transform="translate(322 148) rotate(28) scale(1.35)">
+    <path d="M-34 -28 H50 Q62 -28 62 -16 V16 Q62 28 50 28 H-34 L-62 0 Z" fill="#fff"/>
+    <circle cx="-30" cy="0" r="9" fill="#3b5bdb"/>
+  </g>
   </g>
 </svg>

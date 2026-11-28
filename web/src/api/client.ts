@@ -44,7 +44,7 @@ export function readCookie(name: string): string {
 const csrf: Middleware = {
   onRequest({ request }) {
     if (UNSAFE.has(request.method)) {
-      request.headers.set('X-CSRF-Token', readCookie('neutron_csrf'))
+      request.headers.set('X-CSRF-Token', readCookie('ailabox_csrf'))
     }
     return request
   },
@@ -67,7 +67,7 @@ export async function postForm<T>(path: string, fields: Record<string, Blob | st
     method: 'POST',
     body: form,
     credentials: 'same-origin',
-    headers: { 'X-CSRF-Token': readCookie('neutron_csrf') },
+    headers: { 'X-CSRF-Token': readCookie('ailabox_csrf') },
   })
   const data: unknown = await response.json().catch(() => undefined)
   if (!response.ok) throw new ApiError(response.status, errorMessage(data))

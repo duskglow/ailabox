@@ -14,7 +14,7 @@ labels: bug
 
 **Environment**
 
-- Neutron version:
+- Ailabox version:
 - Stalwart version:
 - Install method (Compose, other):
 - Browser (for web app issues):

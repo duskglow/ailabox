@@ -54,7 +54,7 @@ export function DomainSettings() {
           {add.error && <span className="error small">{add.error.message}</span>}
         </form>
         <p className="muted small">
-          Neutron creates its signing (DKIM) keys and lists the DNS records to publish at your DNS
+          Ailabox creates its signing (DKIM) keys and lists the DNS records to publish at your DNS
           provider. There's no limit on domains.
         </p>
       </section>

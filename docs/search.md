@@ -41,7 +41,7 @@ Put words in quotes to find them in that order: `"lease renewal"`.
 Messages in Trash and Spam are left out unless you name a folder, for example
 `in:trash`, or use `in:anywhere`.
 
-Neutron shows how it read your search as chips under the box. If part of a search
+Ailabox shows how it read your search as chips under the box. If part of a search
 can't be understood (a label that doesn't exist, a date it can't read), it says so,
 and that part matches nothing.
 
@@ -76,5 +76,5 @@ line shows how far indexing has got.
 To rebuild the index, for example after changing `search.language`, run:
 
 ```bash
-docker compose exec api neutron reindex
+docker compose exec api ailabox reindex
 ```

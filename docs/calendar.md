@@ -1,6 +1,6 @@
 # Calendar
 
-Neutron's calendar lives on the mail server, so the events you see in Neutron are the
+Ailabox's calendar lives on the mail server, so the events you see in Ailabox are the
 same ones your phone and desktop apps sync over CalDAV. Invitations travel by email in
 the standard format (iCalendar), so they work with people on Gmail, Outlook, Proton
 and everyone else.
@@ -38,14 +38,14 @@ For a repeating event, choose **Edit this event** to change one occurrence (its 
 title, place or description), or **Edit all events** to change the series. Deleting
 asks the same question.
 
-Repeats that Neutron can't edit, like "the last Friday of every month" made in another
+Repeats that Ailabox can't edit, like "the last Friday of every month" made in another
 app, are shown as **Custom** and kept as they are when you save other changes.
 
 ## Invitations
 
 When an invitation arrives, the message shows a card with the event, its time in your
 time zone, and **Yes**, **Maybe** and **No**. Your answer is emailed to the organizer,
-and the event appears in your calendar. Invitations from people using the same Neutron
+and the event appears in your calendar. Invitations from people using the same Ailabox
 server are already in your calendar when they arrive. For others, choose **Add to
 calendar** first, then answer.
 
@@ -62,7 +62,7 @@ Evolution. CalDAV goes through the same setup as contacts. The administrator tur
 on once (see [Contacts](contacts.md#phone-and-desktop-apps-carddav)). Then add a CalDAV
 account in the app:
 
-- **Server:** your Neutron address, for example `mail.example.com`. Apps that ask for a
+- **Server:** your Ailabox address, for example `mail.example.com`. Apps that ask for a
   full URL can use `https://mail.example.com/dav/cal/`.
 - **User name and password:** your mailbox's sign-in, the same as for IMAP.
 

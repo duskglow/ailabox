@@ -1,0 +1,40 @@
+from fastapi import APIRouter
+
+from ailabox.api.v1 import (
+    addresses,
+    auth,
+    calendar,
+    compose,
+    contacts,
+    domains,
+    imports,
+    later,
+    mail,
+    pgp,
+    push,
+    search,
+    smime,
+    suggestions,
+    system,
+    tokens,
+    views,
+)
+
+router = APIRouter(prefix="/api/v1")
+router.include_router(system.router)
+router.include_router(auth.router)
+router.include_router(tokens.router)
+router.include_router(mail.router)
+router.include_router(compose.router)
+router.include_router(contacts.router)
+router.include_router(calendar.router)
+router.include_router(search.router)
+router.include_router(views.router)
+router.include_router(suggestions.router)
+router.include_router(later.router)
+router.include_router(addresses.router)
+router.include_router(domains.router)
+router.include_router(imports.router)
+router.include_router(pgp.router)
+router.include_router(smime.router)
+router.include_router(push.router)

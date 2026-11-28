@@ -532,7 +532,7 @@ export function Shell({ user }: { user: User }) {
     <div className={openThread ? 'shell reading' : 'shell'}>
       {!online && (
         <div className="offline-banner" role="status">
-          You're offline. Neutron will catch up when you're connected again.
+          You're offline. Ailabox will catch up when you're connected again.
         </div>
       )}
       <nav className="rail" aria-label="Mailboxes">

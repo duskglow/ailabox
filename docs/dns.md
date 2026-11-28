@@ -16,7 +16,7 @@ Mail from a new server is judged by its DNS. Set all of these before sending rea
 | MTA-STS | `_mta-sts.example.com TXT "v=STSv1; id=..."` | Require TLS for incoming mail |
 | TLS-RPT | `_smtp._tls.example.com TXT "v=TLSRPTv1; rua=mailto:..."` | TLS failure reports |
 
-Stalwart produces the full set for each domain (a BIND-style zone). Neutron's
+Stalwart produces the full set for each domain (a BIND-style zone). Ailabox's
 **Settings → Domains** lists it and checks what's published; see
 [Addresses and domains](addresses.md).
 

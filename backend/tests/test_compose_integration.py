@@ -9,8 +9,8 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 
-from neutron.jmap.client import JmapClient
-from neutron.stalwart import ADMIN_USING, admin_account_id
+from ailabox.jmap.client import JmapClient
+from ailabox.stalwart import ADMIN_USING, admin_account_id
 from tests.test_stalwart_integration import (  # the fixture is reused from there
     DOMAIN,
     PASSWORD,
@@ -82,9 +82,9 @@ async def _wait_for_mail(jmap: JmapClient, account: str) -> list[dict[str, Any]]
 async def test_compose_and_send(
     app_client: AsyncClient, stalwart_account: tuple[JmapClient, str, str]
 ) -> None:
-    from neutron.db import engine as db_engine
-    from neutron.db.models import Account
-    from neutron.sync.engine import AccountSync
+    from ailabox.db import engine as db_engine
+    from ailabox.db.models import Account
+    from ailabox.sync.engine import AccountSync
 
     jmap, jmap_account, address = stalwart_account
     c = app_client
@@ -124,7 +124,7 @@ async def test_compose_and_send(
         assert pdf.status_code == 201 and png.status_code == 201, (pdf.text, png.text)
         attachments = [
             {**{k: pdf.json()[k] for k in ("blob_id", "name", "type")}, "cid": None},
-            {**{k: png.json()[k] for k in ("blob_id", "name", "type")}, "cid": "dot@neutron"},
+            {**{k: png.json()[k] for k in ("blob_id", "name", "type")}, "cid": "dot@ailabox"},
         ]
 
         page = (await c.get("/api/v1/conversations")).json()
@@ -137,7 +137,7 @@ async def test_compose_and_send(
             "cc": [{"email": cc_addr}],
             "bcc": [{"email": bcc_addr}],
             "subject": "Re: Lunch on Friday?",
-            "html": '<p>See <b>attached</b>.</p><img src="cid:dot@neutron"><script>x()</script>',
+            "html": '<p>See <b>attached</b>.</p><img src="cid:dot@ailabox"><script>x()</script>',
             "attachments": attachments,
             "reply_to_message_id": original["id"],
         }
@@ -151,7 +151,7 @@ async def test_compose_and_send(
         draft = (await c.get(f"/api/v1/drafts/{d2}")).json()
         assert draft["identity_id"] == me["id"]
         assert draft["subject"] == compose["subject"]
-        assert 'data-cid="dot@neutron"' in draft["html"]
+        assert 'data-cid="dot@ailabox"' in draft["html"]
         assert "<script" not in draft["html"]
         assert draft["reply_to_message_id"] == original["id"]
         assert [b["email"] for b in draft["bcc"]] == [bcc_addr]
@@ -186,7 +186,7 @@ async def test_compose_and_send(
             assert e["inReplyTo"] and e["references"]
             files = [a["name"] for a in e["attachments"] if a.get("disposition") == "attachment"]
             assert files == ["notes.pdf"]
-            assert any((a.get("cid") or "").strip("<>") == "dot@neutron" for a in e["attachments"])
+            assert any((a.get("cid") or "").strip("<>") == "dot@ailabox" for a in e["attachments"])
             text = next(
                 e["bodyValues"][p["partId"]]["value"]
                 for p in e["textBody"]

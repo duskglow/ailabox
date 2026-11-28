@@ -12,7 +12,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import update
 
-from neutron.jmap.client import JmapClient
+from ailabox.jmap.client import JmapClient
 from tests.test_stalwart_integration import PASSWORD, _csrf, stalwart_account
 
 pytestmark = [pytest.mark.db, pytest.mark.stalwart]
@@ -46,10 +46,10 @@ async def _threads(c: AsyncClient, mailbox_id: str) -> list[dict[str, Any]]:
 async def test_snooze_wake_and_reply(
     app_client: AsyncClient, stalwart_account: tuple[JmapClient, str, str]
 ) -> None:
-    from neutron.db import engine as db_engine
-    from neutron.db.models import Account, Snooze
-    from neutron.mail import later
-    from neutron.sync.engine import AccountSync
+    from ailabox.db import engine as db_engine
+    from ailabox.db.models import Account, Snooze
+    from ailabox.mail import later
+    from ailabox.sync.engine import AccountSync
 
     jmap, jmap_account, address = stalwart_account
     c = app_client
@@ -147,7 +147,7 @@ async def test_snooze_wake_and_reply(
         headers=_csrf(c),
     )
     async with sessions() as db:
-        from neutron.db.models import Message
+        from ailabox.db.models import Message
 
         original = await db.get(Message, first["message_id"])
         assert original is not None and original.message_id_header
@@ -187,10 +187,10 @@ async def test_snooze_wake_and_reply(
 async def test_send_later_and_preferences(
     app_client: AsyncClient, stalwart_account: tuple[JmapClient, str, str]
 ) -> None:
-    from neutron.db import engine as db_engine
-    from neutron.db.models import Account, ScheduledSend
-    from neutron.mail import later
-    from neutron.sync.engine import AccountSync
+    from ailabox.db import engine as db_engine
+    from ailabox.db.models import Account, ScheduledSend
+    from ailabox.mail import later
+    from ailabox.sync.engine import AccountSync
 
     jmap, jmap_account, address = stalwart_account
     c = app_client
@@ -269,7 +269,7 @@ async def test_send_later_and_preferences(
     r = await c.post("/api/v1/send", json={**compose, "subject": "Already gone"}, headers=_csrf(c))
     now_sent = r.json()
     async with sessions() as db:
-        from neutron.db.models import Message
+        from ailabox.db.models import Message
 
         email_jmap = (await db.get(Message, now_sent["message_id"])).jmap_id  # type: ignore[union-attr]
     await jmap.call(

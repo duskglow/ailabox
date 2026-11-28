@@ -1,14 +1,14 @@
 # CLAUDE.md
 
-Guidance for Claude (and other AI assistants) working on Neutron, a self-hosted mail
-system. Neutron is a FastAPI backend, a React web app and the Stalwart mail server. The
+Guidance for Claude (and other AI assistants) working on Ailabox, a self-hosted mail
+system. Ailabox is a FastAPI backend, a React web app and the Stalwart mail server. The
 [README](README.md) has the repository map, and [docs/architecture.md](docs/architecture.md)
 explains the design and roadmap. Contributors follow [CONTRIBUTING.md](CONTRIBUTING.md)
 and [AI_POLICY.md](AI_POLICY.md). Both apply to you too.
 
 ## Safety first
 
-Neutron holds people's private mail and sends mail in their name.
+Ailabox holds people's private mail and sends mail in their name.
 
 - **Never send real mail on your own initiative.** Tests and development use invented
   messages to `example.com` addresses, or a local test server. Sending through a real
@@ -27,24 +27,24 @@ Neutron holds people's private mail and sends mail in their name.
   object in its database, managed with `x:*` methods at `/jmap`. The old REST
   management API and TOML config no longer exist. Check
   [Stalwart's docs](https://stalw.art/docs/) rather than memory, which is often 0.x-era.
-- Neutron's database is a rebuildable index plus settings. Every change to mail goes
+- Ailabox's database is a rebuildable index plus settings. Every change to mail goes
   through JMAP.
 - Every user-data table has `account_id`; every query filters on it.
 
 ## Working on the code
 
-- Backend: `backend/neutron`. Run `pytest`, `ruff check`, `ruff format --check` and
-  `mypy neutron`. Database tests need `NEUTRON_TEST_DATABASE_URL`, and they drop
+- Backend: `backend/ailabox`. Run `pytest`, `ruff check`, `ruff format --check` and
+  `mypy ailabox`. Database tests need `AILABOX_TEST_DATABASE_URL`, and they drop
   everything the test role owns.
 - Web: `web/src`. Run `npm run lint` and `npm run build`. After API changes, run
   `npm run gen:api`.
-- Settings: add fields with descriptions in `backend/neutron/config.py`, then
-  regenerate `docs/configuration.md` with `neutron config-docs`.
-- Schema changes need an Alembic migration in `backend/neutron/db/migrations/versions`.
+- Settings: add fields with descriptions in `backend/ailabox/config.py`, then
+  regenerate `docs/configuration.md` with `ailabox config-docs`.
+- Schema changes need an Alembic migration in `backend/ailabox/db/migrations/versions`.
 
 ## Security work
 
-Neutron was created by, and is maintained by, Russell Miller (GitHub `duskglow`), who is
+Ailabox was created by, and is maintained by, Russell Miller (GitHub `duskglow`), who is
 responsible for its security. Vulnerability reports arrive through GitHub's private
 vulnerability reporting (see [SECURITY.md](SECURITY.md)). When fixing one, don't describe
 the vulnerability in public commit messages or issues before a release fixes it.

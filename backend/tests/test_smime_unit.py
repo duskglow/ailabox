@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import pkcs7, pkcs12
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
-from neutron.smime import core
+from ailabox.smime import core
 
 RAW = (
     b"From: Ann <ann@example.com>\r\nTo: bo@example.org\r\nSubject: Hello\r\n"

@@ -6,7 +6,7 @@ import base64
 
 import pytest
 
-from neutron.pgp import core
+from ailabox.pgp import core
 
 RAW = (
     b"From: Ann <ann@example.com>\r\n"
@@ -185,7 +185,7 @@ def test_reads_gnupg_mail() -> None:
 
 
 def test_wkd_urls() -> None:
-    from neutron.mail.proxy import wkd_urls
+    from ailabox.mail.proxy import wkd_urls
 
     # The example from draft-koch-openpgp-webkey-service.
     advanced, direct = wkd_urls("Joe.Doe@Example.ORG")

@@ -7,7 +7,7 @@ import secrets
 import pytest
 from httpx import AsyncClient
 
-from neutron.jmap.client import JmapClient
+from ailabox.jmap.client import JmapClient
 from tests.test_stalwart_integration import DOMAIN, PASSWORD, _csrf, stalwart_account
 
 pytestmark = [pytest.mark.db, pytest.mark.stalwart]
@@ -26,9 +26,9 @@ async def _setup(c: AsyncClient, address: str) -> None:
 async def test_aliases(
     app_client: AsyncClient, stalwart_account: tuple[JmapClient, str, str]
 ) -> None:
-    from neutron.db import engine as db_engine
-    from neutron.db.models import Account
-    from neutron.sync.engine import AccountSync
+    from ailabox.db import engine as db_engine
+    from ailabox.db.models import Account
+    from ailabox.sync.engine import AccountSync
 
     jmap, jmap_account, address = stalwart_account
     c = app_client

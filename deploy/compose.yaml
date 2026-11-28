@@ -1,8 +1,8 @@
-# Neutron deployment. See docs/install.md.
+# Ailabox deployment. See docs/install.md.
 #
-# First time, generate .env, neutron.toml and stalwart/config.json in this directory:
+# First time, generate .env, ailabox.toml and stalwart/config.json in this directory:
 #   docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:/deploy" -w /deploy \
-#     ghcr.io/duskglow/neutron-api setup
+#     ghcr.io/duskglow/ailabox-api setup
 # then:
 #   docker compose up -d
 #
@@ -10,19 +10,19 @@
 #   bundled-db  run PostgreSQL with pgvector in this stack
 #   ollama      run Ollama for local embeddings
 #
-# Without bundled-db, neutron.toml and stalwart/config.json point at your own PostgreSQL.
+# Without bundled-db, ailabox.toml and stalwart/config.json point at your own PostgreSQL.
 
-name: neutron
+name: ailabox
 
 services:
   api:
-    image: ${NEUTRON_IMAGE_PREFIX:-ghcr.io/duskglow}/neutron-api:${NEUTRON_VERSION:-latest}
+    image: ${AILABOX_IMAGE_PREFIX:-ghcr.io/duskglow}/ailabox-api:${AILABOX_VERSION:-latest}
     build: ../backend
     restart: unless-stopped
     environment:
-      NEUTRON_CONFIG: /etc/neutron/neutron.toml
+      AILABOX_CONFIG: /etc/ailabox/ailabox.toml
     volumes:
-      - ./neutron.toml:/etc/neutron/neutron.toml:ro
+      - ./ailabox.toml:/etc/ailabox/ailabox.toml:ro
     depends_on:
       db:
         condition: service_healthy
@@ -33,13 +33,13 @@ services:
 
   # Keeps the mail index in step with Stalwart. Same image as the API.
   worker:
-    image: ${NEUTRON_IMAGE_PREFIX:-ghcr.io/duskglow}/neutron-api:${NEUTRON_VERSION:-latest}
+    image: ${AILABOX_IMAGE_PREFIX:-ghcr.io/duskglow}/ailabox-api:${AILABOX_VERSION:-latest}
     restart: unless-stopped
     command: ["worker"]
     environment:
-      NEUTRON_CONFIG: /etc/neutron/neutron.toml
+      AILABOX_CONFIG: /etc/ailabox/ailabox.toml
     volumes:
-      - ./neutron.toml:/etc/neutron/neutron.toml:ro
+      - ./ailabox.toml:/etc/ailabox/ailabox.toml:ro
     depends_on:
       api:
         condition: service_healthy  # the API applies database migrations first
@@ -48,7 +48,7 @@ services:
     networks: [internal]
 
   web:
-    image: ${NEUTRON_IMAGE_PREFIX:-ghcr.io/duskglow}/neutron-web:${NEUTRON_VERSION:-latest}
+    image: ${AILABOX_IMAGE_PREFIX:-ghcr.io/duskglow}/ailabox-web:${AILABOX_VERSION:-latest}
     build: ../web
     restart: unless-stopped
     ports:
@@ -56,8 +56,8 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
-      NEUTRON_WEB_HOST: ${NEUTRON_WEB_HOST:-:80}
-      NEUTRON_MAIL_HOST: ${NEUTRON_MAIL_HOST:-mail.invalid}
+      AILABOX_WEB_HOST: ${AILABOX_WEB_HOST:-:80}
+      AILABOX_MAIL_HOST: ${AILABOX_MAIL_HOST:-mail.invalid}
     volumes:
       - caddy_data:/data
       - caddy_config:/config
@@ -89,8 +89,8 @@ services:
     image: pgvector/pgvector:0.8.7-pg17-trixie
     restart: unless-stopped
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run neutron setup first}
-      NEUTRON_DB_PASSWORD: ${NEUTRON_DB_PASSWORD:-}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ailabox setup first}
+      AILABOX_DB_PASSWORD: ${AILABOX_DB_PASSWORD:-}
       STALWART_DB_PASSWORD: ${STALWART_DB_PASSWORD:-}
     volumes:
       - db_data:/var/lib/postgresql/data

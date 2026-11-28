@@ -6,7 +6,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import text
 
-from neutron.jmap.client import CONTACTS, CORE, JmapClient
+from ailabox.jmap.client import CONTACTS, CORE, JmapClient
 from tests.test_addresses_integration import _setup
 from tests.test_stalwart_integration import _csrf, stalwart_account
 
@@ -24,9 +24,9 @@ VCARDS = (
 async def test_contacts(
     app_client: AsyncClient, stalwart_account: tuple[JmapClient, str, str]
 ) -> None:
-    from neutron.contacts.sync import ContactSync
-    from neutron.db import engine as db_engine
-    from neutron.db.models import Account
+    from ailabox.contacts.sync import ContactSync
+    from ailabox.db import engine as db_engine
+    from ailabox.db.models import Account
 
     jmap, jmap_account, address = stalwart_account
     c = app_client
@@ -56,7 +56,7 @@ async def test_contacts(
     bad = await c.post("/api/v1/contacts", json={"notes": "nobody"}, headers=_csrf(c))
     assert bad.status_code == 422
 
-    # Another app adds a postal address; Neutron's edit keeps it.
+    # Another app adds a postal address; Ailabox's edit keeps it.
     await jmap.call(
         "ContactCard/set",
         {

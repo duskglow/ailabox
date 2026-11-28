@@ -52,7 +52,7 @@ export function NotificationSettings() {
       <h3>Notifications and the app</h3>
       {install && !isStandalone() && (
         <p className="small">
-          <button onClick={() => void install()}>Install Neutron as an app</button>{' '}
+          <button onClick={() => void install()}>Install Ailabox as an app</button>{' '}
           <span className="muted">It opens in its own window, and on phones from the home screen.</span>
         </p>
       )}
@@ -69,8 +69,8 @@ export function NotificationSettings() {
       ) : (
         <p className="muted small">
           {ios && !isStandalone()
-            ? 'On iPhone and iPad, notifications work once Neutron is on your Home Screen: tap Share, then "Add to Home Screen", and open it from there.'
-            : "This browser can't show notifications for Neutron. They need a secure (https) connection."}
+            ? 'On iPhone and iPad, notifications work once Ailabox is on your Home Screen: tap Share, then "Add to Home Screen", and open it from there.'
+            : "This browser can't show notifications for Ailabox. They need a secure (https) connection."}
         </p>
       )}
       {settings.data && (

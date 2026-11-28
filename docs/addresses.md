@@ -1,6 +1,6 @@
 # Addresses and domains
 
-Neutron has no limit on domains or addresses. Use as many as you like: a different
+Ailabox has no limit on domains or addresses. Use as many as you like: a different
 address for each site you sign up to makes it obvious who shared or leaked it, and
 lets you shut that one address off without changing any others.
 
@@ -22,7 +22,7 @@ each has received and when it last did.
   on** reverses it.
 - **Remove** deletes the alias. Mail you already have stays.
 
-You can send from any address. When you reply, Neutron sends from the address the
+You can send from any address. When you reply, Ailabox sends from the address the
 message was sent to. Each address has its own display name and signature under
 **Settings → Mail**.
 
@@ -33,7 +33,7 @@ on the whole mail server.
 
 **Settings → Domains** (administrators only):
 
-- **Add a domain** to receive and send mail for it. Neutron creates its DKIM signing
+- **Add a domain** to receive and send mail for it. Ailabox creates its DKIM signing
   keys and lists the DNS records to publish. See [DNS and deliverability](dns.md) for
   what each record does.
 - **Check DNS** looks up every record in public DNS and marks each one **Published**,
@@ -49,5 +49,5 @@ on the whole mail server.
 
 The DNS records name your mail server (in MX, autoconfig and other records). Set it
 under **Mail server name** to the host name your server is reachable by, for example
-`mx.example.com`. Until it's set, the records show an internal name and Neutron warns
-you. The box starts with `stalwart.mail_hostname` from Neutron's configuration.
+`mx.example.com`. Until it's set, the records show an internal name and Ailabox warns
+you. The box starts with `stalwart.mail_hostname` from Ailabox's configuration.

@@ -1,6 +1,6 @@
-# Neutron
+# Ailabox
 
-Neutron is self-hosted mail built for finding and organising things. It runs your own
+Ailabox is self-hosted mail built for finding and organising things. It runs your own
 mail server and adds a fast, keyboard-first web app on top of it:
 
 - **Search that understands you.** Field filters (`from:`, `has:attachment`,
@@ -8,7 +8,7 @@ mail server and adds a fast, keyboard-first web app on top of it:
   ("invoices from the plumber last spring").
 - **Views, not folders.** Saved searches in a sidebar, labels instead of a folder
   tree, bulk actions on everything that matches.
-- **Routing that learns.** Your rules run first. After that, Neutron suggests labels
+- **Routing that learns.** Your rules run first. After that, Ailabox suggests labels
   and learns from what you accept. Suggestions are applied automatically only when it's
   confident enough for you.
 - **Unlimited domains and aliases.** Per-site aliases, catch-alls, and burning an alias
@@ -20,12 +20,12 @@ mail server and adds a fast, keyboard-first web app on top of it:
   against.
 
 !!! warning "Early development"
-    Neutron is not ready for daily use yet. The roadmap is in the
+    Ailabox is not ready for daily use yet. The roadmap is in the
     [architecture](architecture.md) page.
 
 ## How it fits together
 
-Stalwart stores and delivers the mail. Neutron keeps an index of it in PostgreSQL
+Stalwart stores and delivers the mail. Ailabox keeps an index of it in PostgreSQL
 for search, views, rules and AI features, and makes every change back through JMAP, so
 phone and desktop mail apps see the same labels and flags.
 

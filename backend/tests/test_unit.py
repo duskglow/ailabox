@@ -5,10 +5,10 @@ from __future__ import annotations
 import pyotp
 import pytest
 
-from neutron.auth import crypto
-from neutron.auth.ratelimit import LoginThrottle
-from neutron.config import Settings
-from neutron.configdocs import render
+from ailabox.auth import crypto
+from ailabox.auth.ratelimit import LoginThrottle
+from ailabox.config import Settings
+from ailabox.configdocs import render
 
 
 def test_password_roundtrip() -> None:
@@ -61,18 +61,18 @@ def test_login_throttle_locks_user() -> None:
 
 
 def test_settings_env_override(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("NEUTRON_DATABASE__URL", "postgresql://u:p@h:5432/d")
-    monkeypatch.setenv("NEUTRON_SERVER__PUBLIC_URL", "https://mail.example.com")
+    monkeypatch.setenv("AILABOX_DATABASE__URL", "postgresql://u:p@h:5432/d")
+    monkeypatch.setenv("AILABOX_SERVER__PUBLIC_URL", "https://mail.example.com")
     s = Settings()
     assert s.database.url.get_secret_value() == "postgresql+asyncpg://u:p@h:5432/d"
     assert s.server.secure_cookies
 
 
 def test_settings_toml(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
-    cfg = tmp_path / "neutron.toml"
+    cfg = tmp_path / "ailabox.toml"
     cfg.write_text('[ai]\nembedding_provider = "ollama"\n', encoding="utf-8")
-    monkeypatch.setenv("NEUTRON_CONFIG", str(cfg))
-    monkeypatch.delenv("NEUTRON_AI__EMBEDDING_PROVIDER", raising=False)
+    monkeypatch.setenv("AILABOX_CONFIG", str(cfg))
+    monkeypatch.delenv("AILABOX_AI__EMBEDDING_PROVIDER", raising=False)
     assert Settings().ai.embedding_provider == "ollama"
 
 
@@ -84,7 +84,7 @@ def test_config_docs_cover_every_field() -> None:
 
 
 def test_openapi_builds() -> None:
-    from neutron.app import create_app
+    from ailabox.app import create_app
 
     schema = create_app(Settings()).openapi()
     assert "/api/v1/auth/login" in schema["paths"]

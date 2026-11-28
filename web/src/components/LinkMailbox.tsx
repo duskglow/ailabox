@@ -26,7 +26,7 @@ export function LinkMailbox({ user }: { user: User }) {
         {user.is_admin ? (
           <>
             <p className="muted">
-              Enter the address of an account on your mail server. Neutron will index its
+              Enter the address of an account on your mail server. Ailabox will index its
               mail. Nothing is changed or deleted.
             </p>
             <label className="field">

@@ -1,9 +1,9 @@
-// Neutron's service worker: lets the app open offline and shows new-mail notifications.
+// Ailabox's service worker: lets the app open offline and shows new-mail notifications.
 //
 // Only the app's shell is cached: the page and its hashed scripts, styles and icons.
 // Mail and anything else from /api/ always goes to the network and is never stored here.
 
-const CACHE = 'neutron-shell-v1'
+const CACHE = 'ailabox-shell-v1'
 
 self.addEventListener('install', () => self.skipWaiting())
 
@@ -62,7 +62,7 @@ self.addEventListener('push', (event) => {
   try {
     data = event.data ? event.data.json() : {}
   } catch {
-    data = { title: 'Neutron', body: 'New mail' }
+    data = { title: 'Ailabox', body: 'New mail' }
   }
   event.waitUntil(
     (async () => {
@@ -73,11 +73,11 @@ self.addEventListener('push', (event) => {
           // badges aren't available everywhere
         }
       }
-      await self.registration.showNotification(data.title || 'Neutron', {
+      await self.registration.showNotification(data.title || 'Ailabox', {
         body: data.body || '',
         icon: '/icon-192.png',
         badge: '/icon-192.png',
-        tag: data.test ? 'neutron-test' : 'neutron-mail',
+        tag: data.test ? 'ailabox-test' : 'ailabox-mail',
         renotify: true,
         data: { thread: data.thread || null },
       })

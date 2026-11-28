@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from neutron.contacts.cards import Fields, card_patch, fields, index_row, new_card, to_vcard
+from ailabox.contacts.cards import Fields, card_patch, fields, index_row, new_card, to_vcard
 
 PHONE_CARD = {
     "@type": "Card",

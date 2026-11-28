@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from httpx import AsyncClient
 
-from neutron.jmap.client import JmapClient
+from ailabox.jmap.client import JmapClient
 from tests.test_pgp_integration import _import
 from tests.test_stalwart_integration import DOMAIN, PASSWORD, _csrf, stalwart_account
 
@@ -38,11 +38,11 @@ async def test_push(
 ) -> None:
     from sqlalchemy import update
 
-    from neutron.config import get_settings
-    from neutron.db import engine as db_engine
-    from neutron.db.models import Account, Message
-    from neutron.push import notify, webpush
-    from neutron.sync.engine import AccountSync
+    from ailabox.config import get_settings
+    from ailabox.db import engine as db_engine
+    from ailabox.db.models import Account, Message
+    from ailabox.push import notify, webpush
+    from ailabox.sync.engine import AccountSync
 
     jmap, jmap_account, address = stalwart_account
     c = app_client

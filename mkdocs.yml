@@ -1,6 +1,6 @@
-site_name: Neutron
+site_name: Ailabox
 site_description: Self-hosted mail with smart search, views and routing.
-repo_url: https://github.com/duskglow/neutron
+repo_url: https://github.com/duskglow/ailabox
 edit_uri: edit/main/docs/
 docs_dir: docs
 
@@ -47,7 +47,7 @@ nav:
   - Operate:
       - Configuration reference: configuration.md
       - AI providers: ai.md
-      - Backup and restore: backup.md
+      - Backup, restore and moving: backup.md
       - Upgrading: upgrading.md
   - Develop:
       - Architecture: architecture.md

@@ -30,7 +30,7 @@ export default function App() {
     return (
       <main className="center-screen">
         <div className="card">
-          <h1>Can't reach Neutron</h1>
+          <h1>Can't reach Ailabox</h1>
           <p className="muted">The API isn't responding. Check that the server is running.</p>
           <button onClick={() => window.location.reload()}>Try again</button>
         </div>

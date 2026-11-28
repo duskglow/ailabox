@@ -1,7 +1,7 @@
-# Neutron web app
+# Ailabox web app
 
-The browser client for Neutron: a React + TypeScript single-page app that talks only
-to the Neutron REST API (`/api/v1`).
+The browser client for Ailabox: a React + TypeScript single-page app that talks only
+to the Ailabox REST API (`/api/v1`).
 
 ## Development
 
@@ -12,8 +12,8 @@ npm run build        # type-check and build to dist/
 npm run lint
 ```
 
-Start the API first (`neutron serve` in `../backend`). Point the dev proxy elsewhere
-with `NEUTRON_API_URL=http://host:8000 npm run dev`.
+Start the API first (`ailabox serve` in `../backend`). Point the dev proxy elsewhere
+with `AILABOX_API_URL=http://host:8000 npm run dev`.
 
 ## API types
 

@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 
-from neutron.jmap.client import JmapClient
+from ailabox.jmap.client import JmapClient
 from tests.test_stalwart_integration import PASSWORD, _csrf, stalwart_account
 
 pytestmark = [pytest.mark.db, pytest.mark.stalwart]
@@ -61,12 +61,12 @@ async def _state(jmap: JmapClient, account: str, email_id: str) -> dict[str, Any
 async def test_views_rules_and_bulk(
     app_client: AsyncClient, stalwart_account: tuple[JmapClient, str, str]
 ) -> None:
-    from neutron.config import Settings
-    from neutron.db import engine as db_engine
-    from neutron.db.models import Account
-    from neutron.rules.engine import run_pending
-    from neutron.search.indexer import Indexer
-    from neutron.sync.engine import AccountSync
+    from ailabox.config import Settings
+    from ailabox.db import engine as db_engine
+    from ailabox.db.models import Account
+    from ailabox.rules.engine import run_pending
+    from ailabox.search.indexer import Indexer
+    from ailabox.sync.engine import AccountSync
 
     jmap, jmap_account, address = stalwart_account
     c = app_client

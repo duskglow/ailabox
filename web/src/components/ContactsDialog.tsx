@@ -217,7 +217,7 @@ function ContactPane({ id, onDeleted, onWrite }: {
       </dl>
       {c.other.length > 0 && (
         <p className="muted small">
-          Also on this card: {c.other.join(', ')}. Neutron keeps them; edit them in your phone or desktop app.
+          Also on this card: {c.other.join(', ')}. Ailabox keeps them; edit them in your phone or desktop app.
         </p>
       )}
       <div className="inline-fields">

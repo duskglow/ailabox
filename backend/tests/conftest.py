@@ -1,12 +1,12 @@
 """Test fixtures.
 
 Unit tests need nothing. Tests marked ``db`` need PostgreSQL: set
-``NEUTRON_TEST_DATABASE_URL`` to a database the tests may wipe, e.g.
-``postgresql+asyncpg://neutron:neutron@localhost:5432/neutron_test``.
+``AILABOX_TEST_DATABASE_URL`` to a database the tests may wipe, e.g.
+``postgresql+asyncpg://ailabox:ailabox@localhost:5432/ailabox_test``.
 
 Tests marked ``stalwart`` also need a Stalwart server they may create accounts on:
-``NEUTRON_TEST_STALWART_URL``, ``NEUTRON_TEST_STALWART_USER`` and
-``NEUTRON_TEST_STALWART_PASSWORD``.
+``AILABOX_TEST_STALWART_URL``, ``AILABOX_TEST_STALWART_USER`` and
+``AILABOX_TEST_STALWART_PASSWORD``.
 """
 
 from __future__ import annotations
@@ -17,20 +17,20 @@ from collections.abc import AsyncIterator
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-TEST_DB_URL = os.environ.get("NEUTRON_TEST_DATABASE_URL", "")
+TEST_DB_URL = os.environ.get("AILABOX_TEST_DATABASE_URL", "")
 if TEST_DB_URL.startswith(("postgres://", "postgresql://")):
     TEST_DB_URL = "postgresql+asyncpg://" + TEST_DB_URL.split("://", 1)[1]
 
 STALWART = {
-    "url": os.environ.get("NEUTRON_TEST_STALWART_URL", ""),
-    "user": os.environ.get("NEUTRON_TEST_STALWART_USER", ""),
-    "password": os.environ.get("NEUTRON_TEST_STALWART_PASSWORD", ""),
+    "url": os.environ.get("AILABOX_TEST_STALWART_URL", ""),
+    "user": os.environ.get("AILABOX_TEST_STALWART_USER", ""),
+    "password": os.environ.get("AILABOX_TEST_STALWART_PASSWORD", ""),
 }
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    skip_db = pytest.mark.skip(reason="NEUTRON_TEST_DATABASE_URL not set")
-    skip_stalwart = pytest.mark.skip(reason="NEUTRON_TEST_STALWART_* not set")
+    skip_db = pytest.mark.skip(reason="AILABOX_TEST_DATABASE_URL not set")
+    skip_stalwart = pytest.mark.skip(reason="AILABOX_TEST_STALWART_* not set")
     for item in items:
         if "db" in item.keywords and not TEST_DB_URL:
             item.add_marker(skip_db)
@@ -49,8 +49,8 @@ async def app_client() -> AsyncIterator[AsyncClient]:
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import create_async_engine
 
-    from neutron.app import create_app
-    from neutron.config import Settings
+    from ailabox.app import create_app
+    from ailabox.config import Settings
 
     # Drop only what the test role owns. Extensions such as `vector` were created by a
     # superuser and must survive, because the test role can't create them again.

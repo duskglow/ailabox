@@ -113,7 +113,7 @@ function NewImport() {
         </div>
         {preset === 'bridge' && (
           <p className="muted small">
-            Run Bridge on a computer Neutron can reach and let it finish syncing. Use the IMAP
+            Run Bridge on a computer Ailabox can reach and let it finish syncing. Use the IMAP
             user name and password Bridge shows for your account (not your Proton password).
           </p>
         )}
@@ -199,7 +199,7 @@ function NewImport() {
           <p className="muted small">
             A message with several labels is stored once and gets all its labels. About{' '}
             {total?.toLocaleString()} messages to read; large mailboxes take a while, and you can keep
-            using Neutron meanwhile.
+            using Ailabox meanwhile.
           </p>
           <div className="inline-fields">
             <button className="primary" disabled={start.isPending} onClick={() => start.mutate()}>

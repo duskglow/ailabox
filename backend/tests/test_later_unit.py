@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from neutron.api.v1.addresses import LOCAL_RE, random_local_part
-from neutron.mail.dns import Record, _compare, parse_zone, placeholder_host
+from ailabox.api.v1.addresses import LOCAL_RE, random_local_part
+from ailabox.mail.dns import Record, _compare, parse_zone, placeholder_host
 
 ZONE = """v1-ed25519-20261126._domainkey.example.test. IN TXT "v=DKIM1; k=ed25519; h=sha256; p=AbC="
 v1-rsa-20261126._domainkey.example.test. IN TXT (

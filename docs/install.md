@@ -1,31 +1,31 @@
 # Install
 
-These steps install Neutron with Docker Compose on one Linux server.
+These steps install Ailabox with Docker Compose on one Linux server.
 
 ## 1. Get the deployment files
 
 ```bash
-git clone https://github.com/duskglow/neutron.git
-cd neutron/deploy
+git clone https://github.com/duskglow/ailabox.git
+cd ailabox/deploy
 ```
 
 ## 2. Generate the configuration
 
-`neutron setup` asks a few questions (domain, host names, which database) and writes
-`.env`, `neutron.toml` and `stalwart/config.json` with fresh secrets:
+`ailabox setup` asks a few questions (domain, host names, which database) and writes
+`.env`, `ailabox.toml` and `stalwart/config.json` with fresh secrets:
 
 ```bash
 docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:/deploy" -w /deploy \
-  ghcr.io/duskglow/neutron-api setup
+  ghcr.io/duskglow/ailabox-api setup
 ```
 
 To use an existing PostgreSQL server, answer **No** to the bundled database question.
 Create the databases first:
 
 ```sql
-CREATE ROLE neutron LOGIN PASSWORD '...';
-CREATE DATABASE neutron OWNER neutron;
-\c neutron
+CREATE ROLE ailabox LOGIN PASSWORD '...';
+CREATE DATABASE ailabox OWNER ailabox;
+\c ailabox
 CREATE EXTENSION IF NOT EXISTS vector;   -- needs a superuser
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
@@ -55,13 +55,13 @@ administrator account. Then turn on two-factor authentication under
 ## 5. Configure the mail server
 
 !!! note "Being automated"
-    Neutron will configure Stalwart's domain, listeners and certificates for you.
+    Ailabox will configure Stalwart's domain, listeners and certificates for you.
     Until then, use Stalwart's own admin at `http://<server>:8080/admin`, only from
     the server or over an SSH tunnel. Sign in with the `STALWART_RECOVERY_ADMIN`
     credentials from `.env`.
 
 ## Without Docker
 
-The backend is a normal Python package (`pip install neutron-mail`, Python 3.12+),
+The backend is a normal Python package (`pip install ailabox`, Python 3.12+),
 and the web app is a static build served by any web server that proxies `/api/` to
 the API. See `web/Caddyfile` for the routes and security headers to copy.

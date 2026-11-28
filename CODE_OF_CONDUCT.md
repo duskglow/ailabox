@@ -16,7 +16,7 @@ let a maintainer settle it.
 
 ## Stay on topic: no politics
 
-Neutron exists to receive, store, find and send mail well. Every project space stays on
+Ailabox exists to receive, store, find and send mail well. Every project space stays on
 that purpose.
 
 **Political, ideological, religious and social-cause content is not allowed in any project
@@ -41,7 +41,7 @@ Contributors are free to hold and express any views they like outside project sp
 However, directing public attacks, harassment or bad-faith criticism at the project, its
 maintainers or its community from outside project spaces is incompatible with contributing
 to it. Honest, good-faith criticism is always welcome, wherever it's made: a public bug
-report, a critical review, or a write-up of where Neutron failed you. (We'd prefer that
+report, a critical review, or a write-up of where Ailabox failed you. (We'd prefer that
 you raise it with us first, though, so we can make sure no one else has to deal with the
 same problem.)
 

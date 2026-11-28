@@ -1,6 +1,6 @@
 """GnuPG 2.4 test vectors. Invented, test-only keys without passphrases.
 
-SIGNED_AND_ENCRYPTED: GnuPG signed (as the writer) and encrypted to a Neutron-made key,
+SIGNED_AND_ENCRYPTED: GnuPG signed (as the writer) and encrypted to an Ailabox-made key,
 with GnuPG's defaults (ZLIB compression).
 OCB_MESSAGE: GnuPG encrypted to a GnuPG-made key, which advertises OCB, so GnuPG used
 its LibrePGP OCB format."""

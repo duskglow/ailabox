@@ -1,5 +1,5 @@
 [project]
-name = "neutron-mail"
+name = "ailabox"
 version = "0.1.0.dev0"
 description = "Self-hosted mail with smart search, views and routing. Backend API."
 readme = "README.md"
@@ -42,14 +42,14 @@ dev = [
 ]
 
 [project.scripts]
-neutron = "neutron.cli:app"
+ailabox = "ailabox.cli:app"
 
 [build-system]
 requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["neutron"]
+packages = ["ailabox"]
 
 [tool.ruff]
 line-length = 100

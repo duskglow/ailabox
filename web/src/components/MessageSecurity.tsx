@@ -27,7 +27,7 @@ export function MessageSecurity({ security: s }: { security: Security }) {
         : "Signed with a key you don't have, so it can't be checked"
     tone = 'warn'
   } else if (sig?.status === 'unchecked') {
-    signText = `Signed by ${signer}; Neutron can't check this kind of signature yet`
+    signText = `Signed by ${signer}; Ailabox can't check this kind of signature yet`
     tone = 'warn'
   }
   if (s.error) tone = 'bad'

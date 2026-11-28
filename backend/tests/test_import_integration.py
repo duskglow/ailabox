@@ -20,16 +20,16 @@ from urllib.parse import urlparse
 import pytest
 from httpx import AsyncClient
 
-from neutron.jmap.client import JmapClient
-from neutron.stalwart import ADMIN_USING, admin_account_id
+from ailabox.jmap.client import JmapClient
+from ailabox.stalwart import ADMIN_USING, admin_account_id
 from tests.conftest import STALWART
 from tests.test_stalwart_integration import DOMAIN, PASSWORD, _csrf, stalwart_account
 
 pytestmark = [pytest.mark.db, pytest.mark.stalwart]
 __all__ = ["stalwart_account"]
 
-IMAP_HOST = os.environ.get("NEUTRON_TEST_IMAP_HOST") or urlparse(STALWART["url"]).hostname or ""
-IMAP_PORT = int(os.environ.get("NEUTRON_TEST_IMAP_PORT", "993"))
+IMAP_HOST = os.environ.get("AILABOX_TEST_IMAP_HOST") or urlparse(STALWART["url"]).hostname or ""
+IMAP_PORT = int(os.environ.get("AILABOX_TEST_IMAP_PORT", "993"))
 
 
 def _raw(subject: str, msgid: str | None, when: datetime, to: str = "me@example.com") -> bytes:
@@ -153,11 +153,11 @@ async def test_import_from_imap_and_mbox(
     imap_source: Source,
     tmp_path: Path,
 ) -> None:
-    from neutron.config import Settings
-    from neutron.db import engine as db_engine
-    from neutron.db.models import Account, ImportJob
-    from neutron.importer.engine import claim_job, run_job
-    from neutron.sync.engine import AccountSync
+    from ailabox.config import Settings
+    from ailabox.db import engine as db_engine
+    from ailabox.db.models import Account, ImportJob
+    from ailabox.importer.engine import claim_job, run_job
+    from ailabox.sync.engine import AccountSync
 
     jmap, target, address = stalwart_account
     src = imap_source

@@ -1,6 +1,6 @@
 # Migrate from Proton or another provider
 
-Neutron copies your mail from any IMAP server, Proton Mail Bridge included, and from
+Ailabox copies your mail from any IMAP server, Proton Mail Bridge included, and from
 mbox or Maildir files. It keeps folders, labels, read and starred state, and the
 original dates. The other provider is only read, never changed.
 
@@ -14,7 +14,7 @@ serves IMAP, by default on port 1143 with STARTTLS, using a password of its own:
 from Bridge's account settings. It's not your Proton password.
 
 Bridge only listens on its own computer (`127.0.0.1`). If it runs on a different
-machine from Neutron, make it reachable from Neutron, for example with an SSH tunnel
+machine from Ailabox, make it reachable from Ailabox, for example with an SSH tunnel
 or a TCP forwarder on that machine, and only on a network you trust.
 
 Then in **Settings → Import**:
@@ -23,14 +23,14 @@ Then in **Settings → Import**:
    are filled in, because Bridge uses a certificate of its own.
 2. Enter the server (the machine running Bridge, or your tunnel), and the user name
    and password Bridge shows.
-3. Choose **Check**. Neutron signs in and lists each folder, its message count, and
+3. Choose **Check**. Ailabox signs in and lists each folder, its message count, and
    where its mail will go. Nothing is copied yet.
 4. Choose **Start import**.
 
 Proton shows your folders under `Folders/` and your labels under `Labels/`. Both become
-Neutron labels without the prefix, and nested ones stay nested (`Folders/Work/Projects`
+Ailabox labels without the prefix, and nested ones stay nested (`Folders/Work/Projects`
 becomes **Work/Projects**). A message with several labels appears in several folders
-over IMAP; Neutron stores it once and gives it all its labels, matching copies by
+over IMAP; Ailabox stores it once and gives it all its labels, matching copies by
 `Message-ID`. **All Mail** and **Starred** aren't imported separately: stars come from
 each message's flags.
 
@@ -40,7 +40,7 @@ Choose **Another IMAP server** and enter the server, port (usually 993 with TLS)
 your sign-in. Many providers (Gmail, Fastmail, iCloud, Outlook.com) need an app password
 instead of your normal one.
 
-- Sent, Drafts, Spam/Junk, Trash and Archive go to Neutron's folders of the same kind,
+- Sent, Drafts, Spam/Junk, Trash and Archive go to Ailabox's folders of the same kind,
   whether the server marks them or they're named that way (English names, plus any the
   server marks).
 - Every other folder becomes a label.
@@ -49,7 +49,7 @@ instead of your normal one.
 
 ## Following an import
 
-The import runs in the background, so you can keep using Neutron or close the browser.
+The import runs in the background, so you can keep using Ailabox or close the browser.
 **Settings → Import** shows each import's progress. **Details** lists every folder with
 its count at the source, how many messages were read, stored, labelled (already
 there, so only the label was added) and failed. Compare the "There" and "Read" columns
@@ -70,11 +70,11 @@ apply to newly arrived mail.
 ## mbox and Maildir files
 
 Exports from Thunderbird, Apple Mail, Google Takeout and many other tools are mbox
-files. Copy the file where Neutron's api container can read it (for Docker Compose,
+files. Copy the file where Ailabox's api container can read it (for Docker Compose,
 mount a directory into the `api` service), then run:
 
 ```sh
-docker compose exec api neutron import-file /import/Takeout.mbox --into "Old Gmail"
+docker compose exec api ailabox import-file /import/Takeout.mbox --into "Old Gmail"
 ```
 
 - An mbox goes into one folder or label: `--into`, or the file's name (`Sent.mbox` goes
@@ -90,6 +90,6 @@ The import also appears in **Settings → Import**.
 
 1. Import everything, and compare the per-folder counts.
 2. Lower the TTL on your MX records to 300 seconds a day ahead.
-3. Point MX at Neutron's mail server (see [DNS and deliverability](dns.md)).
+3. Point MX at Ailabox's mail server (see [DNS and deliverability](dns.md)).
 4. Keep the old provider and Bridge running for a week. Use **Run again** to pick up
    anything that still arrives there, then **Forget** the import.

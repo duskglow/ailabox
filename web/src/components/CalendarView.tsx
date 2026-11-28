@@ -23,7 +23,7 @@ import { EventDialog, type EventTarget } from './EventDialog'
 
 type ViewKind = 'month' | 'week' | 'agenda'
 
-const VIEW_KEY = 'neutron.calendar.view'
+const VIEW_KEY = 'ailabox.calendar.view'
 const HOUR_PX = 48
 const AGENDA_DAYS = 30
 

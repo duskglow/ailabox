@@ -1,6 +1,6 @@
 # AI routing
 
-Neutron can suggest labels for new mail, learn from what you accept, and point out
+Ailabox can suggest labels for new mail, learn from what you accept, and point out
 mail that needs a reply. It works on *suggest, then learn*: nothing is filed for you
 until you say so, label by label.
 
@@ -9,13 +9,13 @@ still in the inbox after rules have run.
 
 ## Label suggestions
 
-When new mail arrives, Neutron compares it with mail you've already labelled. If its
+When new mail arrives, Ailabox compares it with mail you've already labelled. If its
 closest labelled neighbours mostly share a label, and are close enough, that label is
 suggested in a bar above the message:
 
 > Label as **Receipts**? 86% · Add · No
 
-- **Add** applies the label. **No** dismisses the suggestion. Both teach Neutron
+- **Add** applies the label. **No** dismisses the suggestion. Both teach Ailabox
   which suggestions are useful, and the track record shows in settings.
 - Hover over the suggestion to see why it was made.
 - `has:suggestion` finds every message with a suggestion waiting.
@@ -59,7 +59,7 @@ the 80% setting lets the model file mail on its own.
 
 When you accept a suggestion, and at least three messages from that sender's domain
 have now been given that label from suggestions (accepted or applied automatically),
-Neutron offers **Make a rule**. It opens the rule editor with the search (`from:example.com`) and the label
+Ailabox offers **Make a rule**. It opens the rule editor with the search (`from:example.com`) and the label
 filled in, so you can make it permanent. It isn't offered if a rule already searches
 for that domain.
 

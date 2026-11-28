@@ -8,8 +8,8 @@ COPY . .
 RUN npm run build
 
 FROM caddy:2.11-alpine
-LABEL org.opencontainers.image.source="https://github.com/duskglow/neutron" \
-      org.opencontainers.image.description="Neutron web app and edge proxy" \
+LABEL org.opencontainers.image.source="https://github.com/duskglow/ailabox" \
+      org.opencontainers.image.description="Ailabox web app and edge proxy" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later"
-COPY --from=build /src/dist /srv/neutron
+COPY --from=build /src/dist /srv/ailabox
 COPY Caddyfile /etc/caddy/Caddyfile

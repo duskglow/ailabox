@@ -1,6 +1,6 @@
 # Security policy
 
-Neutron handles private mail, so we take security reports seriously.
+Ailabox handles private mail, so we take security reports seriously.
 
 ## Reporting a vulnerability
 

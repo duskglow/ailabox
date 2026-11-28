@@ -1,4 +1,4 @@
-# Neutron
+# Ailabox
 
 Self-hosted mail built for finding and organising things: hybrid full-text and
 semantic search, saved views instead of folders, rules plus AI routing that learns
@@ -11,10 +11,10 @@ from you, unlimited domains and aliases, and a documented REST API. It runs on t
 ## Quick start
 
 ```bash
-git clone https://github.com/duskglow/neutron.git
-cd neutron/deploy
+git clone https://github.com/duskglow/ailabox.git
+cd ailabox/deploy
 docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:/deploy" -w /deploy \
-  ghcr.io/duskglow/neutron-api setup
+  ghcr.io/duskglow/ailabox-api setup
 docker compose up -d
 ```
 
@@ -25,7 +25,7 @@ Then open the web host you chose and follow the setup screen. The full guide is 
 
 | Path | What |
 |---|---|
-| [`backend/`](backend/) | Python API server and `neutron` CLI (FastAPI, SQLAlchemy, Alembic) |
+| [`backend/`](backend/) | Python API server and `ailabox` CLI (FastAPI, SQLAlchemy, Alembic) |
 | [`web/`](web/) | Web app (React, TypeScript, Vite) |
 | [`deploy/`](deploy/) | Docker Compose stack, Caddy and Stalwart configuration |
 | [`docs/`](docs/) | Documentation site (MkDocs) |
@@ -49,11 +49,11 @@ report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Licensing
 
-Neutron is created and maintained by Russell Miller
+Ailabox is created and maintained by Russell Miller
 ([@duskglow](https://github.com/duskglow)) and is dual-licensed:
 
 - **Open source:** the [GNU Affero General Public License v3.0 or later](LICENSE). You
-  may use, modify and self-host Neutron freely. If you offer a modified version to
+  may use, modify and self-host Ailabox freely. If you offer a modified version to
   users over a network, you must make your modified source available to them under the
   same license.
 - **Commercial:** for uses where the AGPL's terms don't work for you, such as
