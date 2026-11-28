@@ -26,9 +26,28 @@ Start DMARC at `p=none` while you check reports, then move to `quarantine` or
 ## Sending through a relay
 
 If outbound port 25 is blocked, or your address has a poor reputation (residential
-ranges usually do), send through a relay such as your VPS, your ISP's smarthost, or an
-SMTP relay service. Configure it in Stalwart as an outbound route. Add the relay to
-your SPF record, e.g. `v=spf1 mx include:relay.example.net -all`.
+and cloud ranges usually do), send through a relay: an SMTP relay service, your ISP's
+smarthost, or a server of your own. Your mail is still signed with your domain's DKIM
+key, so it stays recognisably yours.
+
+Set it up in **Settings → Domains → Sending through a relay**:
+
+1. Choose the provider, or **Another provider** and fill in its server and port. Amazon
+   SES, SMTP2GO and Forward Email are filled in for you.
+2. Enter the SMTP user name and password from the provider. Many providers issue these
+   separately from your account login.
+3. **Check and save** signs in to the relay without sending anything, then saves. If
+   the check fails, the reason is shown, and **Save anyway** is there if you're sure.
+
+Mail between your own addresses stays on your server; everything else goes through the
+relay. The password is stored by Stalwart, not by Ailabox.
+
+The relay's SPF entry (for example `include:spf.smtp2go.com`) is added to each domain's
+SPF record on the same page, so `v=spf1 mx -all` becomes
+`v=spf1 mx include:spf.smtp2go.com -all`. Publish the updated record and **Check** it.
+
+Most relay services also ask you to verify your domain with them first, usually by
+publishing a DNS record or two of their own.
 
 ## Checking
 

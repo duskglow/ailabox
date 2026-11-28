@@ -1595,6 +1595,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/relay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Relay Settings
+         * @description The relay outgoing mail is sent through, if any. Its password is never shown.
+         */
+        get: operations["relay_settings_api_v1_admin_relay_get"];
+        /**
+         * Save Relay
+         * @description Send outgoing mail through this relay. Mail between your own addresses stays local.
+         */
+        put: operations["save_relay_api_v1_admin_relay_put"];
+        post?: never;
+        /**
+         * Delete Relay
+         * @description Stop using the relay: the mail server delivers outgoing mail itself again.
+         */
+        delete: operations["delete_relay_api_v1_admin_relay_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/relay/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Relay Settings
+         * @description Connect to the relay, encrypt, and sign in, without sending anything.
+         */
+        post: operations["check_relay_settings_api_v1_admin_relay_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/check": {
         parameters: {
             query?: never;
@@ -3641,6 +3689,100 @@ export interface components {
              * @default false
              */
             custom: boolean;
+        };
+        /** RelayCheckIn */
+        RelayCheckIn: {
+            /** Host */
+            host: string;
+            /**
+             * Port
+             * @default 587
+             */
+            port: number;
+            /**
+             * Implicit Tls
+             * @default false
+             */
+            implicit_tls: boolean;
+            /**
+             * Username
+             * @default
+             */
+            username: string;
+            /**
+             * Password
+             * @default
+             */
+            password: string;
+        };
+        /** RelayCheckOut */
+        RelayCheckOut: {
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+        };
+        /** RelayIn */
+        RelayIn: {
+            /** Host */
+            host: string;
+            /**
+             * Port
+             * @default 587
+             */
+            port: number;
+            /**
+             * Implicit Tls
+             * @default false
+             */
+            implicit_tls: boolean;
+            /**
+             * Username
+             * @default
+             */
+            username: string;
+            /**
+             * Password
+             * @description Null keeps the stored password; empty removes it.
+             */
+            password?: string | null;
+            /**
+             * Spf
+             * @description The relay's SPF mechanism, e.g. include:spf.relay.example (from its docs).
+             * @default
+             */
+            spf: string;
+        };
+        /** RelayOut */
+        RelayOut: {
+            /** Configured */
+            configured: boolean;
+            /**
+             * Active
+             * @description Outgoing mail goes through the relay.
+             */
+            active: boolean;
+            /** Host */
+            host: string;
+            /** Port */
+            port: number;
+            /**
+             * Implicit Tls
+             * @description TLS from the start (usually port 465); else STARTTLS.
+             */
+            implicit_tls: boolean;
+            /** Username */
+            username: string;
+            /**
+             * Has Password
+             * @description The mail server has a password stored for it.
+             */
+            has_password: boolean;
+            /**
+             * Spf
+             * @description What the domains' SPF records allow for the relay.
+             */
+            spf: string;
         };
         /** ReorderIn */
         ReorderIn: {
@@ -7435,6 +7577,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    relay_settings_api_v1_admin_relay_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayOut"];
+                };
+            };
+        };
+    };
+    save_relay_api_v1_admin_relay_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_relay_api_v1_admin_relay_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayOut"];
+                };
+            };
+        };
+    };
+    check_relay_settings_api_v1_admin_relay_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelayCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayCheckOut"];
                 };
             };
             /** @description Validation Error */

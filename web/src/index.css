@@ -3007,3 +3007,28 @@ a.link:hover {
     align-items: center;
   }
 }
+
+/* Sending through a relay */
+
+.relay-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.relay-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 8rem);
+  gap: 0.7rem;
+}
+
+.relay-grid:has(input[type='password']) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@media (max-width: 640px) {
+  .relay-grid,
+  .relay-grid:has(input[type='password']) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

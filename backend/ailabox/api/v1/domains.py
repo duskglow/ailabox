@@ -18,13 +18,18 @@ from ailabox.auth.sessions import DB, AdminPrincipal, AppSettings
 from ailabox.db.models import Account
 from ailabox.jmap.client import JmapClient, JmapError
 from ailabox.mail import dns
+from ailabox.mail.relay import RelayCheckError, check_relay
 from ailabox.stalwart import (
+    Relay,
     StalwartDomain,
     create_domain,
     delete_domain,
     domain_usage,
+    get_relay,
     list_domains,
+    remove_relay,
     server_hostname,
+    set_relay,
     set_server_hostname,
     update_domain,
 )
@@ -33,6 +38,7 @@ router = APIRouter(prefix="/admin", tags=["domains"])
 DKIM_WAIT_TRIES = 10
 
 HOST_RE = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$")
+SPF_RE = re.compile(r"^(?:include:[a-z0-9._-]+\.[a-z0-9-]{2,63}|ip4:[0-9./]+|ip6:[0-9a-f:./]+)$")
 
 
 class DnsRecordOut(BaseModel):
@@ -78,6 +84,45 @@ class DomainPatch(BaseModel):
 
 class ServerIn(BaseModel):
     hostname: str = Field(max_length=253)
+
+
+class RelayOut(BaseModel):
+    configured: bool
+    active: bool = Field(description="Outgoing mail goes through the relay.")
+    host: str
+    port: int
+    implicit_tls: bool = Field(description="TLS from the start (usually port 465); else STARTTLS.")
+    username: str
+    has_password: bool = Field(description="The mail server has a password stored for it.")
+    spf: str = Field(description="What the domains' SPF records allow for the relay.")
+
+
+class RelayIn(BaseModel):
+    host: str = Field(max_length=253)
+    port: int = Field(587, ge=1, le=65535)
+    implicit_tls: bool = False
+    username: str = Field("", max_length=320)
+    password: str | None = Field(
+        None, max_length=512, description="Null keeps the stored password; empty removes it."
+    )
+    spf: str = Field(
+        "",
+        max_length=253,
+        description="The relay's SPF mechanism, e.g. include:spf.relay.example (from its docs).",
+    )
+
+
+class RelayCheckIn(BaseModel):
+    host: str = Field(max_length=253)
+    port: int = Field(587, ge=1, le=65535)
+    implicit_tls: bool = False
+    username: str = Field("", max_length=320)
+    password: str = Field("", max_length=512)
+
+
+class RelayCheckOut(BaseModel):
+    ok: bool
+    message: str
 
 
 def _stalwart_error(e: JmapError) -> HTTPException:
@@ -126,6 +171,15 @@ def _domain_out(d: StalwartDomain, usage: dict[str, int], records: list[dns.Reco
     )
 
 
+async def _relay_spf(jmap: JmapClient) -> str:
+    relay = await get_relay(jmap)
+    return relay.spf if relay and relay.active else ""
+
+
+def _records(d: StalwartDomain, spf: str) -> list[dns.Record]:
+    return dns.add_spf(dns.parse_zone(d.zone_file), spf)
+
+
 async def _domain(jmap: JmapClient, domain_id: str) -> StalwartDomain:
     found = next((d for d in await list_domains(jmap) if d.id == domain_id), None)
     if found is None:
@@ -140,9 +194,10 @@ async def get_domains(principal: AdminPrincipal, jmap: Jmap, settings: AppSettin
         domains = await list_domains(jmap)
         usage = await domain_usage(jmap)
         hostname = await server_hostname(jmap)
+        spf = await _relay_spf(jmap)
     except JmapError as e:
         raise _stalwart_error(e) from e
-    parsed = {d.id: dns.parse_zone(d.zone_file) for d in domains}
+    parsed = {d.id: _records(d, spf) for d in domains}
     return DomainsOut(
         server=ServerOut(
             hostname=hostname,
@@ -161,9 +216,10 @@ async def add_domain(body: DomainIn, principal: AdminPrincipal, jmap: Jmap) -> D
         if any(d.name == name for d in await list_domains(jmap)):
             raise HTTPException(status.HTTP_409_CONFLICT, detail=f"{name} is already here.")
         domain = await add_domain_with_keys(jmap, name)
+        spf = await _relay_spf(jmap)
     except JmapError as e:
         raise _stalwart_error(e) from e
-    return _domain_out(domain, {}, dns.parse_zone(domain.zone_file))
+    return _domain_out(domain, {}, _records(domain, spf))
 
 
 async def add_domain_with_keys(jmap: JmapClient, name: str) -> StalwartDomain:
@@ -196,9 +252,10 @@ async def change_domain(
         )
         domain = await _domain(jmap, domain_id)
         usage = await domain_usage(jmap)
+        spf = await _relay_spf(jmap)
     except JmapError as e:
         raise _stalwart_error(e) from e
-    return _domain_out(domain, usage, dns.parse_zone(domain.zone_file))
+    return _domain_out(domain, usage, _records(domain, spf))
 
 
 @router.post("/domains/{domain_id}/check", response_model=DomainOut)
@@ -207,9 +264,10 @@ async def check_domain(domain_id: str, principal: AdminPrincipal, jmap: Jmap) ->
     try:
         domain = await _domain(jmap, domain_id)
         usage = await domain_usage(jmap)
+        spf = await _relay_spf(jmap)
     except JmapError as e:
         raise _stalwart_error(e) from e
-    records = await dns.check(dns.parse_zone(domain.zone_file))
+    records = await dns.check(_records(domain, spf))
     return _domain_out(domain, usage, records)
 
 
@@ -247,4 +305,80 @@ async def set_server(
         placeholder_in_records=any(
             dns.placeholder_host(dns.parse_zone(d.zone_file)) for d in domains
         ),
+    )
+
+
+# --- sending through a relay -------------------------------------------------------------
+
+
+def _relay_out(relay: Relay | None) -> RelayOut:
+    if relay is None:
+        return RelayOut(
+            configured=False, active=False, host="", port=587, implicit_tls=False, username="",
+            has_password=False, spf="",
+        )  # fmt: skip
+    return RelayOut(
+        configured=True,
+        active=relay.active,
+        host=relay.host,
+        port=relay.port,
+        implicit_tls=relay.implicit_tls,
+        username=relay.username,
+        has_password=relay.has_password,
+        spf=relay.spf,
+    )
+
+
+@router.get("/relay", response_model=RelayOut)
+async def relay_settings(principal: AdminPrincipal, jmap: Jmap) -> RelayOut:
+    """The relay outgoing mail is sent through, if any. Its password is never shown."""
+    try:
+        return _relay_out(await get_relay(jmap))
+    except JmapError as e:
+        raise _stalwart_error(e) from e
+
+
+@router.put("/relay", response_model=RelayOut)
+async def save_relay(body: RelayIn, principal: AdminPrincipal, jmap: Jmap) -> RelayOut:
+    """Send outgoing mail through this relay. Mail between your own addresses stays local."""
+    host = normalise_host(body.host)
+    spf = body.spf.strip().lower()
+    if spf and not SPF_RE.match(spf):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="The SPF entry should look like include:spf.relay.example.",
+        )
+    try:
+        current = await get_relay(jmap)
+        if body.username and body.password is None and not (current and current.has_password):
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Enter the relay's password."
+            )
+        await set_relay(jmap, host, body.port, body.implicit_tls, body.username, body.password, spf)
+        return _relay_out(await get_relay(jmap))
+    except JmapError as e:
+        raise _stalwart_error(e) from e
+
+
+@router.delete("/relay", response_model=RelayOut)
+async def delete_relay(principal: AdminPrincipal, jmap: Jmap) -> RelayOut:
+    """Stop using the relay: the mail server delivers outgoing mail itself again."""
+    try:
+        await remove_relay(jmap)
+    except JmapError as e:
+        raise _stalwart_error(e) from e
+    return _relay_out(None)
+
+
+@router.post("/relay/check", response_model=RelayCheckOut)
+async def check_relay_settings(body: RelayCheckIn, principal: AdminPrincipal) -> RelayCheckOut:
+    """Connect to the relay, encrypt, and sign in, without sending anything."""
+    host = normalise_host(body.host)
+    try:
+        await check_relay(host, body.port, body.implicit_tls, body.username, body.password)
+    except RelayCheckError as e:
+        return RelayCheckOut(ok=False, message=str(e))
+    return RelayCheckOut(
+        ok=True,
+        message=f"Signed in to {host}." if body.username else f"Connected to {host}.",
     )

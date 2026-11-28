@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, unwrap, type DnsRecord, type DomainInfo, type DomainsInfo } from '../api/client'
+import { RelaySettings } from './RelaySettings'
 
 const STATUS_TEXT: Record<DnsRecord['status'], string> = {
   unchecked: '',
@@ -32,6 +33,7 @@ export function DomainSettings() {
   return (
     <>
       <ServerName info={domains.data} />
+      <RelaySettings />
       <section className="settings-section">
         <h3>Add a domain</h3>
         <form
@@ -59,7 +61,8 @@ export function DomainSettings() {
         </p>
       </section>
       {domains.data.domains.map((d) => (
-        <DomainCard key={d.id} domain={d} />
+        // Keyed by its SPF record too, so the card refreshes when a relay changes it.
+        <DomainCard key={d.id + (d.records.find((r) => r.value.startsWith('v=spf1'))?.value ?? '')} domain={d} />
       ))}
     </>
   )

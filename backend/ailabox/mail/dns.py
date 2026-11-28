@@ -85,6 +85,25 @@ def parse_zone(text: str) -> list[Record]:
     return sorted(records, key=lambda r: order[r.need])
 
 
+def add_spf(records: list[Record], mechanism: str) -> list[Record]:
+    """Allow a relay in the SPF records, e.g. ``include:spf.relay.example``, before ``-all``.
+
+    Stalwart's records only name your own server; mail sent through a relay comes from the
+    relay's servers, which SPF has to allow too.
+    """
+    if not mechanism:
+        return records
+    for r in records:
+        if r.type != "TXT" or not r.value.lower().startswith("v=spf1"):
+            continue
+        parts = r.value.split()
+        if mechanism.lower() in (p.lower() for p in parts):
+            continue
+        at = len(parts) - 1 if parts[-1].lower().lstrip("+-~?") == "all" else len(parts)
+        r.value = " ".join([*parts[:at], mechanism, *parts[at:]])
+    return records
+
+
 def placeholder_host(records: list[Record]) -> bool:
     """True if Stalwart used a container id as the mail host (its hostname isn't set)."""
     for r in records:

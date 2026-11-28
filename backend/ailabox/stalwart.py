@@ -7,6 +7,7 @@ own account id.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -197,15 +198,15 @@ async def domain_usage(jmap: JmapClient) -> dict[str, int]:
     return counts
 
 
+async def reload_settings(jmap: JmapClient) -> None:
+    """Make the running server use saved settings. Most of Stalwart's settings (outgoing
+    routes, the host name in DNS records) are only read on a reload or restart. A reload
+    with a configuration error changes nothing."""
+    await _set(jmap, "Action", {"create": {"a": {"@type": "ReloadSettings"}}})
+
+
 async def _system_setting(jmap: JmapClient, name: str) -> Any:
-    admin = await admin_account_id(jmap)
-    result = await jmap.call(
-        "x:SystemSettings/get",
-        {"accountId": admin, "ids": ["singleton"], "properties": [name]},
-        ADMIN_USING,
-    )
-    items = result.get("list") or [{}]
-    return items[0].get(name)
+    return await _system_setting_of(jmap, "SystemSettings", name)
 
 
 async def server_hostname(jmap: JmapClient) -> str:
@@ -235,6 +236,7 @@ async def set_server_hostname(
             )
         patch["defaultDomainId"] = fallback
     await _set(jmap, "SystemSettings", {"update": {"singleton": patch}})
+    await reload_settings(jmap)
 
 
 # --- aliases ---------------------------------------------------------------------------
@@ -292,6 +294,120 @@ async def can_access_mail(jmap: JmapClient, account_id: str) -> bool:
     except JmapError:
         return False
     return True
+
+
+# --- sending through a relay (smarthost) ------------------------------------------------
+
+RELAY_ROUTE = "ailabox-relay"
+DIRECT_ROUTE = "mx"
+_SPF_NOTE = re.compile(r"\(SPF: ([^)]+)\)")
+
+
+@dataclass
+class Relay:
+    host: str
+    port: int
+    implicit_tls: bool
+    username: str
+    has_password: bool
+    spf: str  # the SPF mechanism for the relay, e.g. "include:spf.relay.example"; may be ""
+    active: bool  # outgoing mail actually goes through it
+
+
+async def _relay_route(jmap: JmapClient) -> dict[str, Any] | None:
+    routes = await _get_all(jmap, "MtaRoute")
+    return next((r for r in routes if r.get("name") == RELAY_ROUTE), None)
+
+
+async def _route_expression(jmap: JmapClient) -> dict[str, Any]:
+    expr = await _system_setting_of(jmap, "MtaOutboundStrategy", "route")
+    return dict(expr or {"match": {}, "else": f"'{DIRECT_ROUTE}'"})
+
+
+async def _system_setting_of(jmap: JmapClient, obj: str, name: str) -> Any:
+    admin = await admin_account_id(jmap)
+    result = await jmap.call(
+        f"x:{obj}/get",
+        {"accountId": admin, "ids": ["singleton"], "properties": [name]},
+        ADMIN_USING,
+    )
+    items = result.get("list") or [{}]
+    return items[0].get(name)
+
+
+async def _route_remote_mail(jmap: JmapClient, route: str) -> None:
+    """Send mail for other domains through ``route``. Local delivery is left as it is:
+    only the expression's fallback (``else``) changes."""
+    expr = await _route_expression(jmap)
+    expr["else"] = f"'{route}'"
+    await _set(jmap, "MtaOutboundStrategy", {"update": {"singleton": {"route": expr}}})
+
+
+async def get_relay(jmap: JmapClient) -> Relay | None:
+    route = await _relay_route(jmap)
+    if route is None:
+        return None
+    note = _SPF_NOTE.search(route.get("description") or "")
+    secret = route.get("authSecret") or {}
+    expr = await _route_expression(jmap)
+    return Relay(
+        host=route.get("host") or "",
+        port=int(route.get("port") or 25),
+        implicit_tls=bool(route.get("implicitTls")),
+        username=route.get("authUsername") or "",
+        has_password=secret.get("@type", "None") != "None",
+        spf=note.group(1) if note else "",
+        active=expr.get("else") == f"'{RELAY_ROUTE}'",
+    )
+
+
+async def set_relay(
+    jmap: JmapClient,
+    host: str,
+    port: int,
+    implicit_tls: bool,
+    username: str,
+    password: str | None,
+    spf: str,
+) -> None:
+    """Create or change the relay route, and send outgoing mail through it.
+
+    ``password`` None keeps the stored one; "" removes it. Stalwart keeps the password;
+    Ailabox doesn't.
+    """
+    props: dict[str, Any] = {
+        "host": host,
+        "port": port,
+        "protocol": "smtp",
+        "implicitTls": implicit_tls,
+        "allowInvalidCerts": False,
+        "authUsername": username or None,
+        "description": "Outgoing relay, set up in Ailabox" + (f" (SPF: {spf})" if spf else ""),
+    }
+    if password is not None:
+        props["authSecret"] = (
+            {"@type": "Value", "secret": password} if password else {"@type": "None"}
+        )
+    existing = await _relay_route(jmap)
+    if existing is None:
+        await _set(
+            jmap,
+            "MtaRoute",
+            {"create": {"r": {"@type": "Relay", "name": RELAY_ROUTE, **props}}},
+        )
+    else:
+        await _set(jmap, "MtaRoute", {"update": {existing["id"]: props}})
+    await _route_remote_mail(jmap, RELAY_ROUTE)
+    await reload_settings(jmap)
+
+
+async def remove_relay(jmap: JmapClient) -> None:
+    """Deliver outgoing mail directly again, and delete the relay route."""
+    await _route_remote_mail(jmap, DIRECT_ROUTE)
+    existing = await _relay_route(jmap)
+    if existing is not None:
+        await _set(jmap, "MtaRoute", {"destroy": [existing["id"]]})
+    await reload_settings(jmap)
 
 
 # --- CardDAV and CalDAV through the web proxy -------------------------------------------

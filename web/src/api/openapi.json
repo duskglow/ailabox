@@ -4159,6 +4159,130 @@
         }
       }
     },
+    "/api/v1/admin/relay": {
+      "get": {
+        "tags": [
+          "domains"
+        ],
+        "summary": "Relay Settings",
+        "description": "The relay outgoing mail is sent through, if any. Its password is never shown.",
+        "operationId": "relay_settings_api_v1_admin_relay_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelayOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "domains"
+        ],
+        "summary": "Save Relay",
+        "description": "Send outgoing mail through this relay. Mail between your own addresses stays local.",
+        "operationId": "save_relay_api_v1_admin_relay_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelayIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelayOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "domains"
+        ],
+        "summary": "Delete Relay",
+        "description": "Stop using the relay: the mail server delivers outgoing mail itself again.",
+        "operationId": "delete_relay_api_v1_admin_relay_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelayOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/relay/check": {
+      "post": {
+        "tags": [
+          "domains"
+        ],
+        "summary": "Check Relay Settings",
+        "description": "Connect to the relay, encrypt, and sign in, without sending anything.",
+        "operationId": "check_relay_settings_api_v1_admin_relay_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelayCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelayCheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/imports/check": {
       "post": {
         "tags": [
@@ -9087,6 +9211,166 @@
           "frequency"
         ],
         "title": "RecurrenceIO"
+      },
+      "RelayCheckIn": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "maxLength": 253,
+            "title": "Host"
+          },
+          "port": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "default": 587
+          },
+          "implicit_tls": {
+            "type": "boolean",
+            "title": "Implicit Tls",
+            "default": false
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Username",
+            "default": ""
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 512,
+            "title": "Password",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "host"
+        ],
+        "title": "RelayCheckIn"
+      },
+      "RelayCheckOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "message"
+        ],
+        "title": "RelayCheckOut"
+      },
+      "RelayIn": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "maxLength": 253,
+            "title": "Host"
+          },
+          "port": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "default": 587
+          },
+          "implicit_tls": {
+            "type": "boolean",
+            "title": "Implicit Tls",
+            "default": false
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Username",
+            "default": ""
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password",
+            "description": "Null keeps the stored password; empty removes it."
+          },
+          "spf": {
+            "type": "string",
+            "maxLength": 253,
+            "title": "Spf",
+            "description": "The relay's SPF mechanism, e.g. include:spf.relay.example (from its docs).",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "host"
+        ],
+        "title": "RelayIn"
+      },
+      "RelayOut": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "description": "Outgoing mail goes through the relay."
+          },
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "port": {
+            "type": "integer",
+            "title": "Port"
+          },
+          "implicit_tls": {
+            "type": "boolean",
+            "title": "Implicit Tls",
+            "description": "TLS from the start (usually port 465); else STARTTLS."
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password",
+            "description": "The mail server has a password stored for it."
+          },
+          "spf": {
+            "type": "string",
+            "title": "Spf",
+            "description": "What the domains' SPF records allow for the relay."
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured",
+          "active",
+          "host",
+          "port",
+          "implicit_tls",
+          "username",
+          "has_password",
+          "spf"
+        ],
+        "title": "RelayOut"
       },
       "ReorderIn": {
         "properties": {

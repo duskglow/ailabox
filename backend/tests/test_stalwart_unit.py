@@ -17,6 +17,7 @@ class FakeServer:
         self.settings: dict[str, Any] = {"defaultHostname": "", "defaultDomainId": default}
         self.domains = domains  # id -> name
         self.updates: list[dict[str, Any]] = []
+        self.reloads = 0
 
     async def setting(self, jmap: object, name: str) -> Any:
         return self.settings.get(name)
@@ -34,6 +35,8 @@ class FakeServer:
                 raise JmapError("validationFailed", "", "x:SystemSettings/set")
             self.settings = merged
             self.updates.append(patch)
+        elif obj == "Action":
+            self.reloads += 1
         elif obj == "Domain":
             for i in args.get("destroy", []):
                 del self.domains[i]
@@ -52,6 +55,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> FakeServer:
 async def test_hostname_repairs_a_missing_default_domain(server: FakeServer) -> None:
     await stalwart.set_server_hostname(None, "mx.a.example", default_domain_id="b")  # type: ignore[arg-type]
     assert server.settings == {"defaultHostname": "mx.a.example", "defaultDomainId": "b"}
+    assert server.reloads == 1  # so the running server uses the name
     # A valid default is left alone.
     await stalwart.set_server_hostname(None, "mx.b.example")  # type: ignore[arg-type]
     assert server.updates[-1] == {"defaultHostname": "mx.b.example"}
