@@ -20,6 +20,9 @@ use the new name.
   `setup-token`, `openapi`, `config-docs`.
 - Dual licensing (AGPL-3.0-or-later or commercial), Contributor License Agreement and
   CLA bot, code of conduct, AI use policy.
+- First run: after signing in, create your mailbox (and add its domain, with DKIM keys,
+  if it's new) without touching the mail server's own admin, or use one that's already
+  on the server. Next steps point to the DNS records and to importing mail.
 - Mail reading: link an account to a Stalwart mailbox; a sync worker
   (`ailabox worker`) indexes mailboxes and message metadata over JMAP and keeps them
   current; conversation list, threads, and a reader that renders sanitised HTML in a
@@ -59,6 +62,11 @@ use the new name.
   `needs-reply` tag with a reason from the language model; first-time sender notes;
   one-click unsubscribe (RFC 8058) sent from the server with the proxy's address checks;
   `tag:`, `is:awaiting` and `has:suggestion` in search; suggested views.
+- Sorting the mail you already have: a background pass over existing mail (the inbox
+  or everything without a label, as far back as you choose) that suggests labels,
+  following the indexer and resuming after restarts; suggestions reviewed in groups
+  of one label and one sender, labelled or dismissed a group at a time, with an offer
+  to make a rule. The language model can be used too, for a slower, fuller pass.
 - Snooze: hide conversations until a time (presets or your own), in a Snoozed folder
   that other mail apps see too; they return to the inbox unread, or sooner when someone
   replies; <kbd>b</kbd>, bulk snooze, unsnooze.

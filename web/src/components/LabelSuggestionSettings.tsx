@@ -33,7 +33,7 @@ export function LabelSuggestionSettings() {
       <p className="muted">
         New inbox mail is compared with mail you've already labelled. A label needs at least 3
         labelled messages before it's suggested. Applying automatically is off until you turn it
-        on.
+        on. For mail you already have, use <strong>Sort</strong> in the sidebar.
       </p>
       <table className="label-ai">
         <thead>

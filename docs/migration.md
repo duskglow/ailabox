@@ -4,7 +4,8 @@ Ailabox copies your mail from any IMAP server, Proton Mail Bridge included, and 
 mbox or Maildir files. It keeps folders, labels, read and starred state, and the
 original dates. The other provider is only read, never changed.
 
-Importing is for administrators: open **Settings → Import**.
+Importing is for administrators: open **Settings → Import**. Mail is imported into your
+Ailabox mailbox, so [create it](install.md#5-create-your-mailbox) first.
 
 ## Proton Mail
 
@@ -64,8 +65,9 @@ The import skips those messages and carries on.
 The source password is stored encrypted with the instance's secret key, so an import
 can be run again without asking. If the secret key changes, enter the password again.
 
-Mail more than a day old doesn't run through your rules or AI suggestions. Rules only
-apply to newly arrived mail.
+Mail more than a day old doesn't run through your rules or AI suggestions as it
+arrives. To sort imported mail, use [Sort](routing.md#sorting-the-mail-you-already-have)
+once the import is done; rules can be applied to existing mail with **Apply now**.
 
 ## mbox and Maildir files
 

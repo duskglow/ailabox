@@ -23,6 +23,7 @@ from sqlalchemy import delete, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from ailabox.ai import backlog
 from ailabox.ai.classify import classify_pending
 from ailabox.ai.providers import AIError, Embedder, llm_from_settings
 from ailabox.config import Settings
@@ -314,6 +315,10 @@ class Indexer:
                     self.llm,
                     account_id,
                     jmap_account,
+                )
+                # Then a batch of any pass over existing mail; new mail always comes first.
+                done += await backlog.run_step(
+                    self.sessionmaker, self.embedder, self.llm, account_id
                 )
             except asyncio.CancelledError:
                 raise

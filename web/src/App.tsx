@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ApiError, api, unwrap, type User } from './api/client'
 import { LoginScreen, SetupScreen } from './components/AuthScreens'
-import { LinkMailbox } from './components/LinkMailbox'
+import { MailboxSetup } from './components/MailboxSetup'
 import { Shell } from './components/Shell'
 
 export default function App() {
@@ -61,6 +61,6 @@ function SignedIn({ user }: { user: User }) {
       </main>
     )
   }
-  if (!link.data.linked) return <LinkMailbox user={user} />
+  if (!link.data.linked) return <MailboxSetup user={user} />
   return <Shell user={user} />
 }

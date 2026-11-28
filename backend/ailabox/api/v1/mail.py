@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ailabox import keys
 from ailabox.auth.sessions import DB, AppSettings, Principal, require_scope
@@ -36,7 +37,7 @@ from ailabox.pgp.store import load_keyring
 from ailabox.search.engine import matching_messages
 from ailabox.smime.core import SmimeError
 from ailabox.smime.store import load_store, remember_signer
-from ailabox.stalwart import find_account, shared_client
+from ailabox.stalwart import StalwartAccount, find_account, shared_client
 
 router = APIRouter(tags=["mail"])
 
@@ -327,12 +328,17 @@ async def link_mailbox(body: LinkIn, principal: WritePrincipal, db: DB, jmap: Jm
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=f"Stalwart error: {e}") from e
     if found is None:
         raise HTTPException(
-            status.HTTP_404_NOT_FOUND, detail="No Stalwart account has that address."
+            status.HTTP_404_NOT_FOUND, detail="No mailbox on this server has that address."
         )
+    return await link_found(db, jmap, principal.account_id, found)
+
+
+async def link_found(
+    db: AsyncSession, jmap: JmapClient, account_id: uuid.UUID, found: StalwartAccount
+) -> MailboxLink:
+    """Link an Ailabox account to a Stalwart account; indexing starts on its own."""
     taken = await db.scalar(
-        select(Account.id).where(
-            Account.jmap_account_id == found.id, Account.id != principal.account_id
-        )
+        select(Account.id).where(Account.jmap_account_id == found.id, Account.id != account_id)
     )
     if taken:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="That mailbox is already linked.")
@@ -340,7 +346,7 @@ async def link_mailbox(body: LinkIn, principal: WritePrincipal, db: DB, jmap: Jm
         await link_check(jmap, found.id)
     except MailError as e:
         raise _mail_error(e) from e
-    account = await db.get(Account, principal.account_id)
+    account = await db.get(Account, account_id)
     assert account is not None
     if account.jmap_account_id and account.jmap_account_id != found.id:
         # Linking a different mailbox: drop the old index.

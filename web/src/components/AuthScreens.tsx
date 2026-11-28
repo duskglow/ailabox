@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { ApiError, api, unwrap } from '../api/client'
 import { Logo } from './Logo'
 
-function Field(props: {
+export function Field(props: {
   label: string
   type?: string
   value: string

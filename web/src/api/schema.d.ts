@@ -432,6 +432,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mailbox/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mailbox Setup
+         * @description What the first-run screen needs: the server's domains and its unused mailboxes.
+         */
+        get: operations["mailbox_setup_api_v1_mailbox_setup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mailbox/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Mailbox
+         * @description Create a mailbox on the mail server and link it to this account.
+         *
+         *     A new domain is added to the server first, with its DKIM keys. If the server has no
+         *     host name yet, it gets the one chosen during setup (stalwart.mail_hostname), so the
+         *     domain's DNS records name it rather than an internal container name.
+         */
+        post: operations["create_mailbox_api_v1_mailbox_create_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/identities": {
         parameters: {
             query?: never;
@@ -1206,6 +1250,129 @@ export interface paths {
          * @description Unsubscribe from a mailing list with one request (RFC 8058), where supported.
          */
         post: operations["unsubscribe_api_v1_messages__message_id__unsubscribe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sorting/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estimate
+         * @description What a pass with these settings would look at.
+         */
+        get: operations["estimate_api_v1_sorting_estimate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sorting/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Run
+         * @description Start a pass over existing mail. A pass already running is stopped.
+         */
+        post: operations["start_run_api_v1_sorting_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sorting/runs/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Current
+         * @description The latest pass, running or finished.
+         */
+        get: operations["get_current_api_v1_sorting_runs_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sorting/runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Run
+         * @description Stop a pass. Its suggestions so far stay.
+         */
+        post: operations["cancel_run_api_v1_sorting_runs__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sorting/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Groups
+         * @description Pending suggestions grouped by label and sender, biggest groups first.
+         */
+        get: operations["groups_api_v1_sorting_groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sorting/groups/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Group
+         * @description Accept (label the messages) or reject every pending suggestion in a group.
+         *
+         *     Accepting labels at most a thousand messages per request; ``remaining`` says how
+         *     many are left, and the client asks again.
+         */
+        post: operations["decide_group_api_v1_sorting_groups_decide_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2389,6 +2556,37 @@ export interface components {
             /** Unread Conversations */
             unread_conversations: number;
         };
+        /** DecideIn */
+        DecideIn: {
+            /**
+             * Mailbox Id
+             * Format: uuid
+             */
+            mailbox_id: string;
+            /** Sender */
+            sender: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "accept" | "reject";
+            /**
+             * Min Confidence
+             * @default 0.5
+             */
+            min_confidence: number;
+        };
+        /** DecideOut */
+        DecideOut: {
+            /** Changed */
+            changed: number;
+            /**
+             * Remaining
+             * @description Still pending in this group: accept again for more.
+             */
+            remaining: number;
+            rule_hint: components["schemas"]["RuleHint"] | null;
+        };
         /** DecisionOut */
         DecisionOut: {
             /** Status */
@@ -2502,6 +2700,41 @@ export interface components {
              * @enum {string}
              */
             label: "home" | "work" | "other";
+        };
+        /** EstimateOut */
+        EstimateOut: {
+            /**
+             * Messages
+             * @description Messages a pass would look at.
+             */
+            messages: number;
+            /**
+             * Embedded
+             * @description Of those, how many the indexer has embedded so far.
+             */
+            embedded: number;
+            /**
+             * Labels Ready
+             * @description Labels with at least 3 messages.
+             */
+            labels_ready: number;
+            /** Labels */
+            labels: number;
+            /**
+             * Embeddings
+             * @description An embedding model is configured.
+             */
+            embeddings: boolean;
+            /**
+             * Llm
+             * @description The language model can be used: one is configured and ai.llm_classification allows sending it mail.
+             */
+            llm: boolean;
+            /**
+             * Llm Hours
+             * @description Rough extra time if the language model is used.
+             */
+            llm_hours: number;
         };
         /** EventIn */
         EventIn: {
@@ -2720,6 +2953,44 @@ export interface components {
              * @description One of your addresses.
              */
             email: string;
+        };
+        /** GroupOut */
+        GroupOut: {
+            /**
+             * Mailbox Id
+             * Format: uuid
+             */
+            mailbox_id: string;
+            /** Label */
+            label: string;
+            /**
+             * Sender
+             * @description A domain (example.com) or, for shared domains, an address.
+             */
+            sender: string;
+            /** Count */
+            count: number;
+            /** Min Confidence */
+            min_confidence: number;
+            /** Avg Confidence */
+            avg_confidence: number;
+            /**
+             * Newest
+             * Format: date-time
+             */
+            newest: string;
+            /** Samples */
+            samples: components["schemas"]["SampleOut"][];
+        };
+        /** GroupsOut */
+        GroupsOut: {
+            /**
+             * Pending
+             * @description Pending suggestions at this confidence or above.
+             */
+            pending: number;
+            /** Groups */
+            groups: components["schemas"]["GroupOut"][];
         };
         /** Guest */
         Guest: {
@@ -3046,6 +3317,27 @@ export interface components {
             /** Email */
             email: string;
         };
+        /** MailboxCreateIn */
+        MailboxCreateIn: {
+            /** Address */
+            address: string;
+            /**
+             * Password
+             * @description The password mail apps (phones, Thunderbird) sign in with, along with the address. Ailabox doesn't need it and doesn't keep it.
+             */
+            password: string;
+        };
+        /** MailboxCreated */
+        MailboxCreated: {
+            link: components["schemas"]["MailboxLink"];
+            /** Domain */
+            domain: string;
+            /**
+             * Domain Added
+             * @description The domain was new: its DNS records need adding.
+             */
+            domain_added: boolean;
+        };
         /** MailboxLink */
         MailboxLink: {
             /** Linked */
@@ -3076,6 +3368,24 @@ export interface components {
             total: number;
             /** Unread */
             unread: number;
+        };
+        /** MailboxSetupOut */
+        MailboxSetupOut: {
+            /**
+             * Domains
+             * @description Domains the mail server already has.
+             */
+            domains: string[];
+            /**
+             * Suggested Domain
+             * @description The domain to offer for a new mailbox: the first one on the server, or one taken from the mail server's host name.
+             */
+            suggested_domain: string | null;
+            /**
+             * Existing
+             * @description Mailboxes already on the server that no Ailabox account uses.
+             */
+            existing: string[];
         };
         /** MessageDetail */
         MessageDetail: {
@@ -3446,13 +3756,66 @@ export interface components {
             /** Stop */
             stop?: boolean | null;
         };
-        /** RunIn */
-        RunIn: {
+        /** RunOut */
+        RunOut: {
             /**
-             * Password
-             * @description Replace the stored password.
+             * Id
+             * Format: uuid
              */
-            password?: string | null;
+            id: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "inbox" | "unlabelled";
+            /** Since */
+            since: string | null;
+            /** Use Llm */
+            use_llm: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "cancelled";
+            /**
+             * Waiting
+             * @description Waiting for the indexer to embed the next mail.
+             */
+            waiting: boolean;
+            /** Total */
+            total: number;
+            /** Processed */
+            processed: number;
+            /** Suggested */
+            suggested: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /** SampleOut */
+        SampleOut: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Thread Id */
+            thread_id: string;
+            /** Subject */
+            subject: string;
+            /** From */
+            from: components["schemas"]["Address"][];
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Confidence */
+            confidence: number;
         };
         /** ScheduledBrief */
         ScheduledBrief: {
@@ -4098,6 +4461,14 @@ export interface components {
              */
             name: string;
         };
+        /** RunIn */
+        ailabox__api__v1__imports__RunIn: {
+            /**
+             * Password
+             * @description Replace the stored password.
+             */
+            password?: string | null;
+        };
         /** ImportIn */
         ailabox__api__v1__pgp__ImportIn: {
             /**
@@ -4107,6 +4478,25 @@ export interface components {
             key: string;
             /** Passphrase */
             passphrase?: string | null;
+        };
+        /** RunIn */
+        ailabox__api__v1__sorting__RunIn: {
+            /**
+             * Scope
+             * @default inbox
+             * @enum {string}
+             */
+            scope: "inbox" | "unlabelled";
+            /**
+             * Since Days
+             * @description Null: all mail.
+             */
+            since_days?: number | null;
+            /**
+             * Use Llm
+             * @default false
+             */
+            use_llm: boolean;
         };
     };
     responses: never;
@@ -4782,6 +5172,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    mailbox_setup_api_v1_mailbox_setup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxSetupOut"];
+                };
+            };
+        };
+    };
+    create_mailbox_api_v1_mailbox_create_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailboxCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -6387,6 +6830,187 @@ export interface operations {
             };
         };
     };
+    estimate_api_v1_sorting_estimate_get: {
+        parameters: {
+            query?: {
+                scope?: "inbox" | "unlabelled";
+                since_days?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_run_api_v1_sorting_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ailabox__api__v1__sorting__RunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_current_api_v1_sorting_runs_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"] | null;
+                };
+            };
+        };
+    };
+    cancel_run_api_v1_sorting_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    groups_api_v1_sorting_groups_get: {
+        parameters: {
+            query?: {
+                min_confidence?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_group_api_v1_sorting_groups_decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecideOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     snooze_api_v1_snooze_post: {
         parameters: {
             query?: never;
@@ -6981,7 +7605,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RunIn"];
+                "application/json": components["schemas"]["ailabox__api__v1__imports__RunIn"];
             };
         };
         responses: {

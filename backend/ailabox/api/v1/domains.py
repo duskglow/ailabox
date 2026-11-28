@@ -83,10 +83,15 @@ class ServerIn(BaseModel):
 def _stalwart_error(e: JmapError) -> HTTPException:
     if e.type == "objectIsLinked":
         return HTTPException(status.HTTP_409_CONFLICT, detail="It is still in use.")
+    if e.type == "noDomain":
+        return HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail="Add a domain first: the mail server needs one before it can be named.",
+        )
     return HTTPException(status.HTTP_502_BAD_GATEWAY, detail=f"Stalwart error: {e}")
 
 
-def _normalise_host(name: str) -> str:
+def normalise_host(name: str) -> str:
     try:
         host = name.strip().rstrip(".").lower().encode("idna").decode("ascii")
     except UnicodeError as e:
@@ -151,21 +156,27 @@ async def get_domains(principal: AdminPrincipal, jmap: Jmap, settings: AppSettin
 @router.post("/domains", response_model=DomainOut, status_code=status.HTTP_201_CREATED)
 async def add_domain(body: DomainIn, principal: AdminPrincipal, jmap: Jmap) -> DomainOut:
     """Add a domain. Its DKIM keys are created; publish the records it lists."""
-    name = _normalise_host(body.name)
+    name = normalise_host(body.name)
     try:
         if any(d.name == name for d in await list_domains(jmap)):
             raise HTTPException(status.HTTP_409_CONFLICT, detail=f"{name} is already here.")
-        domain_id = await create_domain(jmap, name)
-        domain = await _domain(jmap, domain_id)
-        # Stalwart makes the DKIM keys just after the domain; wait for them briefly.
-        for _ in range(DKIM_WAIT_TRIES):
-            if "._domainkey." in domain.zone_file:
-                break
-            await asyncio.sleep(0.5)
-            domain = await _domain(jmap, domain_id)
+        domain = await add_domain_with_keys(jmap, name)
     except JmapError as e:
         raise _stalwart_error(e) from e
     return _domain_out(domain, {}, dns.parse_zone(domain.zone_file))
+
+
+async def add_domain_with_keys(jmap: JmapClient, name: str) -> StalwartDomain:
+    """Create a domain and wait briefly for Stalwart to make its DKIM keys, which it does
+    just after the domain, so the DNS records it lists are complete."""
+    domain_id = await create_domain(jmap, name)
+    domain = await _domain(jmap, domain_id)
+    for _ in range(DKIM_WAIT_TRIES):
+        if "._domainkey." in domain.zone_file:
+            break
+        await asyncio.sleep(0.5)
+        domain = await _domain(jmap, domain_id)
+    return domain
 
 
 @router.patch("/domains/{domain_id}", response_model=DomainOut)
@@ -224,7 +235,7 @@ async def set_server(
     body: ServerIn, principal: AdminPrincipal, jmap: Jmap, settings: AppSettings
 ) -> ServerOut:
     """Set the mail server's hostname, used in MX and other records."""
-    host = _normalise_host(body.hostname)
+    host = normalise_host(body.hostname)
     try:
         await set_server_hostname(jmap, host)
         domains = await list_domains(jmap)

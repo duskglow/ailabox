@@ -381,6 +381,34 @@ class Snooze(Base):
     )
 
 
+class SortRun(Base):
+    """A pass over mail you already have, suggesting labels for it (ailabox/ai/backlog.py)."""
+
+    __tablename__ = "sort_run"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    scope: Mapped[str] = mapped_column(String(20), nullable=False)  # inbox | unlabelled
+    since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    use_llm: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # running | done | cancelled
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="running")
+    total: Mapped[int] = mapped_column(nullable=False, default=0)
+    processed: Mapped[int] = mapped_column(nullable=False, default=0)
+    suggested: Mapped[int] = mapped_column(nullable=False, default=0)
+    # Where the pass has got to: it walks mail newest first, by (received_at, id).
+    cursor_received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cursor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    # Set while the pass waits for the indexer to embed the mail it reaches next.
+    waiting: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class ImportJob(TimestampMixin, Base):
     """An import from another provider (IMAP) or from files, re-runnable for new mail."""
 

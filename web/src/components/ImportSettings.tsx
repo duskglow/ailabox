@@ -89,6 +89,13 @@ function NewImport() {
         state, and dates. The other provider is only read, never changed. You can run an import
         again later to pick up mail that arrived since; nothing is copied twice.
       </p>
+      <p className="muted small">
+        Imported mail doesn't go through your rules or label suggestions. To sort it, use{' '}
+        <a className="link" href="/?sort=1">
+          Sort the mail you already have
+        </a>{' '}
+        (<strong>Sort</strong> in the sidebar).
+      </p>
       <form
         className="import-form"
         onSubmit={(e) => {

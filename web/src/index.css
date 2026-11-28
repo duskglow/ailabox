@@ -201,6 +201,27 @@ input:focus {
   font-size: 0.9rem;
 }
 
+.card select {
+  width: 100%;
+}
+
+/* Next steps after creating a mailbox. */
+.setup-steps {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.setup-steps li > * {
+  display: block;
+}
+
+.setup-steps li > * + * {
+  margin-top: 0.3rem;
+}
+
 .logo {
   display: flex;
   align-items: center;
@@ -2914,4 +2935,75 @@ a.link:hover {
   text-align: center;
   font-size: 0.85rem;
   padding: calc(0.3rem + env(safe-area-inset-top)) 0.75rem 0.3rem;
+}
+
+/* Sorting the mail you already have */
+
+.sort-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.sort-run progress {
+  flex: 1 1 12rem;
+  accent-color: var(--accent);
+}
+
+.sort-review-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.sort-groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.sort-group {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: flex-start;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.7rem 0.8rem;
+}
+
+.sort-group-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sort-samples {
+  margin: 0.35rem 0 0;
+  padding-left: 1rem;
+}
+
+.sort-group-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  flex: none;
+}
+
+@media (max-width: 640px) {
+  .sort-group {
+    flex-direction: column;
+  }
+
+  .sort-group-buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
 }

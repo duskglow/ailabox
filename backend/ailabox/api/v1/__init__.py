@@ -10,10 +10,12 @@ from ailabox.api.v1 import (
     imports,
     later,
     mail,
+    onboarding,
     pgp,
     push,
     search,
     smime,
+    sorting,
     suggestions,
     system,
     tokens,
@@ -25,12 +27,14 @@ router.include_router(system.router)
 router.include_router(auth.router)
 router.include_router(tokens.router)
 router.include_router(mail.router)
+router.include_router(onboarding.router)
 router.include_router(compose.router)
 router.include_router(contacts.router)
 router.include_router(calendar.router)
 router.include_router(search.router)
 router.include_router(views.router)
 router.include_router(suggestions.router)
+router.include_router(sorting.router)
 router.include_router(later.router)
 router.include_router(addresses.router)
 router.include_router(domains.router)

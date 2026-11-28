@@ -52,13 +52,33 @@ Open `https://<web host>`, enter the setup token from the log, and create your
 administrator account. Then turn on two-factor authentication under
 **Security** (press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type "security").
 
-## 5. Configure the mail server
+## 5. Create your mailbox
 
-!!! note "Being automated"
-    Ailabox will configure Stalwart's domain, listeners and certificates for you.
-    Until then, use Stalwart's own admin at `http://<server>:8080/admin`, only from
-    the server or over an SSH tunnel. Sign in with the `STALWART_RECOVERY_ADMIN`
-    credentials from `.env`.
+Ailabox comes with its own mail server, Stalwart, and your mail lives there. After you
+sign in for the first time, Ailabox asks for the address you want, such as
+`you@example.com`, and a password for mail apps. It then:
+
+- gives the mail server the host name you chose during setup, if it has none yet,
+- adds the domain to the mail server if it's new, with its DKIM signing keys, and
+- creates the mailbox and connects your Ailabox account to it.
+
+The mail-app password is what phones and programs such as Thunderbird use to sign in,
+along with your address. It's separate from your Ailabox password.
+
+If the mail server already has mailboxes, for example from an earlier installation,
+choose **Use a mailbox that's already on this server** instead.
+
+## 6. Finish the DNS records and bring your mail
+
+- **Settings → Domains** lists every DNS record your domain needs, including DKIM,
+  and checks them. The mail server's host name is at the top, if you need to change it.
+- **Settings → Import** copies mail in from Gmail, Proton (through Proton Mail Bridge),
+  any IMAP server, or mbox and Maildir files. See [Migrating](migration.md).
+
+You don't need Stalwart's own admin pages for any of this. They're at
+`http://<server>:8080/admin` for anything Ailabox doesn't cover; use them only from the
+server or over an SSH tunnel, and sign in with the `STALWART_RECOVERY_ADMIN`
+credentials from `.env`.
 
 ## Without Docker
 

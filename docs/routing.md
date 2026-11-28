@@ -42,6 +42,41 @@ If a [language model](ai.md) is configured, you can also turn on
 Models aren't good at judging their own confidence, so suggestions from the language
 model are capped at 80%.
 
+## Sorting the mail you already have
+
+Suggestions for new mail don't help with an archive you've imported, or years of mail
+you never filed. **Sort** in the sidebar (or "Sort the mail you already have" in the
+command bar) goes through mail that's already here:
+
+1. Choose which mail: your inbox, or all mail that has no label yet (inbox, archive and
+   anywhere else; sent mail, drafts, trash and spam are left out), and how far back.
+2. **Start**. A pass runs in the background, newest mail first, and suggests a label for
+   each message that's similar to mail you've labelled. It follows the indexer, so for
+   a freshly imported mailbox it carries on as embedding catches up. Close the window
+   whenever you like; it keeps going, and carries on after a restart.
+3. Review the suggestions as they come in. They're grouped by label and sender, for
+   example **Receipts** for mail from **shop.example**, 412 messages, biggest groups
+   first. Each group shows a few subjects; **Show messages** searches for mail from that
+   sender with suggestions waiting.
+   **Label all** labels the whole group, and **Not this label** dismisses it. Raise the
+   confidence filter to start with the surest groups.
+4. After you label a group from one sender, Ailabox offers a rule so future mail from
+   them is labelled too.
+
+Mail from shared providers such as Gmail is grouped by address rather than by domain.
+A pass never files anything without you, even for labels set to apply automatically,
+and a message that already had a suggestion isn't looked at again, so dismissed
+suggestions don't come back.
+
+The better your labels, the better the suggestions: a label needs at least 3 messages,
+and more is better. Mail imported from Proton or another provider brings its labels and
+folders with it, so it usually has plenty to learn from.
+
+**Using the language model.** If one is set up and `ai.llm_classification` is on, a pass
+can also ask it about mail that similar mail doesn't settle, and flag mail from the last
+two weeks that needs a reply. It's much slower, about a second or two per message, so
+for a large archive start without it.
+
 ## Applying labels automatically
 
 Open your account settings and scroll to **Label suggestions**. For each label you can:

@@ -42,8 +42,10 @@ import { ContactsDialog, type ContactSeed } from './ContactsDialog'
 import type { SentInfo } from './Composer'
 import { ConversationList } from './ConversationList'
 import { Logo } from './Logo'
-import { SecuritySettings, type SettingsTab } from './SecuritySettings'
+import { SecuritySettings } from './SecuritySettings'
+import { SETTINGS_TABS, type SettingsTab } from '../lib/settingsTabs'
 import { RulesDialog } from './RulesDialog'
+import { SortDialog } from './SortDialog'
 import { SearchBar } from './SearchBar'
 import { ThreadView } from './ThreadView'
 import { WhenDialog } from './WhenDialog'
@@ -87,7 +89,11 @@ export function Shell({ user }: { user: User }) {
     () => new URLSearchParams(window.location.search).get('thread'),
   )
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null)
+  const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(() => {
+    // ?settings=domains and the like, from the first-run screen.
+    const tab = new URLSearchParams(window.location.search).get('settings')
+    return SETTINGS_TABS.find((t) => t === tab) ?? null
+  })
   const settingsOpen = settingsTab !== null
   const [snoozeFor, setSnoozeFor] = useState<string[] | null>(null)
   const snooze = useSnooze()
@@ -143,7 +149,8 @@ export function Shell({ user }: { user: User }) {
   const [anchor, setAnchor] = useState<number | null>(null)
   const [allMatching, setAllMatching] = useState(false)
   const [contacts, setContacts] = useState<{ seed: ContactSeed | null } | null>(null)
-  // Links from notifications and app shortcuts: ?thread=, ?compose=1, ?view=calendar.
+  // Links from notifications and app shortcuts: ?thread=, ?compose=1, ?view=calendar, ?sort=1,
+  // ?settings=<tab>.
   const [launch] = useState(() => new URLSearchParams(window.location.search))
   const [mode, setMode] = useState<'mail' | 'calendar'>(() =>
     launch.get('view') === 'calendar' ? 'calendar' : 'mail',
@@ -178,6 +185,9 @@ export function Shell({ user }: { user: User }) {
     done?.catch(() => undefined)
   }, [inboxUnread])
   const [rulesOpen, setRulesOpen] = useState<{ query?: string; actions?: RuleAction[] } | null>(null)
+  const [sortOpen, setSortOpen] = useState(
+    () => new URLSearchParams(window.location.search).get('sort') === '1',
+  )
   const [savingView, setSavingView] = useState(false)
   const [viewName, setViewName] = useState('')
   const views = useViews()
@@ -477,6 +487,7 @@ export function Shell({ user }: { user: User }) {
       run: () => openView(v),
     })),
     { id: 'rules', label: 'Rules', group: 'Mail', run: () => setRulesOpen({}) },
+    { id: 'sort', label: 'Sort the mail you already have…', group: 'Mail', run: () => setSortOpen(true) },
     { id: 'contacts', label: 'Contacts', group: 'Mail', run: () => setContacts({ seed: null }) },
     {
       id: 'calendar',
@@ -606,6 +617,9 @@ export function Shell({ user }: { user: User }) {
           </button>
           <button className="link" onClick={() => setRulesOpen({})}>
             Rules
+          </button>
+          <button className="link" onClick={() => setSortOpen(true)}>
+            Sort
           </button>
           <button className="link" onClick={() => setSettingsTab('mail')}>
             {user.username}
@@ -927,6 +941,20 @@ export function Shell({ user }: { user: User }) {
             </button>
           )}
         </div>
+      )}
+      {sortOpen && (
+        <SortDialog
+          onShowMessages={(q) => {
+            setSortOpen(false)
+            startSearch(q)
+            setSearchKey((k) => k + 1)
+          }}
+          onMakeRule={(hint) => {
+            setSortOpen(false)
+            setRulesOpen({ query: hint.query, actions: [{ type: 'add_label', mailbox_id: hint.mailbox_id }] })
+          }}
+          onClose={() => setSortOpen(false)}
+        />
       )}
       {rulesOpen && (
         <RulesDialog

@@ -930,6 +930,70 @@
         }
       }
     },
+    "/api/v1/mailbox/setup": {
+      "get": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Mailbox Setup",
+        "description": "What the first-run screen needs: the server's domains and its unused mailboxes.",
+        "operationId": "mailbox_setup_api_v1_mailbox_setup_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxSetupOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mailbox/create": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Create Mailbox",
+        "description": "Create a mailbox on the mail server and link it to this account.\n\nA new domain is added to the server first, with its DKIM keys. If the server has no\nhost name yet, it gets the one chosen during setup (stalwart.mail_hostname), so the\ndomain's DNS records name it rather than an internal container name.",
+        "operationId": "create_mailbox_api_v1_mailbox_create_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailboxCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxCreated"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/identities": {
       "get": {
         "tags": [
@@ -3260,6 +3324,288 @@
         }
       }
     },
+    "/api/v1/sorting/estimate": {
+      "get": {
+        "tags": [
+          "suggestions"
+        ],
+        "summary": "Estimate",
+        "description": "What a pass with these settings would look at.",
+        "operationId": "estimate_api_v1_sorting_estimate_get",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "inbox",
+                "unlabelled"
+              ],
+              "type": "string",
+              "default": "inbox",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "since_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 36500,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sorting/runs": {
+      "post": {
+        "tags": [
+          "suggestions"
+        ],
+        "summary": "Start Run",
+        "description": "Start a pass over existing mail. A pass already running is stopped.",
+        "operationId": "start_run_api_v1_sorting_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ailabox__api__v1__sorting__RunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sorting/runs/current": {
+      "get": {
+        "tags": [
+          "suggestions"
+        ],
+        "summary": "Get Current",
+        "description": "The latest pass, running or finished.",
+        "operationId": "get_current_api_v1_sorting_runs_current_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RunOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Current Api V1 Sorting Runs Current Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sorting/runs/{run_id}/cancel": {
+      "post": {
+        "tags": [
+          "suggestions"
+        ],
+        "summary": "Cancel Run",
+        "description": "Stop a pass. Its suggestions so far stay.",
+        "operationId": "cancel_run_api_v1_sorting_runs__run_id__cancel_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sorting/groups": {
+      "get": {
+        "tags": [
+          "suggestions"
+        ],
+        "summary": "Groups",
+        "description": "Pending suggestions grouped by label and sender, biggest groups first.",
+        "operationId": "groups_api_v1_sorting_groups_get",
+        "parameters": [
+          {
+            "name": "min_confidence",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 1,
+              "minimum": 0,
+              "default": 0.5,
+              "title": "Min Confidence"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sorting/groups/decide": {
+      "post": {
+        "tags": [
+          "suggestions"
+        ],
+        "summary": "Decide Group",
+        "description": "Accept (label the messages) or reject every pending suggestion in a group.\n\nAccepting labels at most a thousand messages per request; ``remaining`` says how\nmany are left, and the client asks again.",
+        "operationId": "decide_group_api_v1_sorting_groups_decide_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecideOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/snooze": {
       "post": {
         "tags": [
@@ -4024,7 +4370,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RunIn"
+                "$ref": "#/components/schemas/ailabox__api__v1__imports__RunIn"
               }
             }
           }
@@ -6117,6 +6463,73 @@
         ],
         "title": "CountOut"
       },
+      "DecideIn": {
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mailbox Id"
+          },
+          "sender": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Sender"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "reject"
+            ],
+            "title": "Decision"
+          },
+          "min_confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Confidence",
+            "default": 0.5
+          }
+        },
+        "type": "object",
+        "required": [
+          "mailbox_id",
+          "sender",
+          "decision"
+        ],
+        "title": "DecideIn"
+      },
+      "DecideOut": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining",
+            "description": "Still pending in this group: accept again for more."
+          },
+          "rule_hint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleHint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed",
+          "remaining",
+          "rule_hint"
+        ],
+        "title": "DecideOut"
+      },
       "DecisionOut": {
         "properties": {
           "status": {
@@ -6413,6 +6826,55 @@
           "address"
         ],
         "title": "EmailItem"
+      },
+      "EstimateOut": {
+        "properties": {
+          "messages": {
+            "type": "integer",
+            "title": "Messages",
+            "description": "Messages a pass would look at."
+          },
+          "embedded": {
+            "type": "integer",
+            "title": "Embedded",
+            "description": "Of those, how many the indexer has embedded so far."
+          },
+          "labels_ready": {
+            "type": "integer",
+            "title": "Labels Ready",
+            "description": "Labels with at least 3 messages."
+          },
+          "labels": {
+            "type": "integer",
+            "title": "Labels"
+          },
+          "embeddings": {
+            "type": "boolean",
+            "title": "Embeddings",
+            "description": "An embedding model is configured."
+          },
+          "llm": {
+            "type": "boolean",
+            "title": "Llm",
+            "description": "The language model can be used: one is configured and ai.llm_classification allows sending it mail."
+          },
+          "llm_hours": {
+            "type": "number",
+            "title": "Llm Hours",
+            "description": "Rough extra time if the language model is used."
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages",
+          "embedded",
+          "labels_ready",
+          "labels",
+          "embeddings",
+          "llm",
+          "llm_hours"
+        ],
+        "title": "EstimateOut"
       },
       "EventIn": {
         "properties": {
@@ -6897,6 +7359,82 @@
           "email"
         ],
         "title": "GenerateIn"
+      },
+      "GroupOut": {
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mailbox Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "sender": {
+            "type": "string",
+            "title": "Sender",
+            "description": "A domain (example.com) or, for shared domains, an address."
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "min_confidence": {
+            "type": "number",
+            "title": "Min Confidence"
+          },
+          "avg_confidence": {
+            "type": "number",
+            "title": "Avg Confidence"
+          },
+          "newest": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Newest"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/SampleOut"
+            },
+            "type": "array",
+            "title": "Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mailbox_id",
+          "label",
+          "sender",
+          "count",
+          "min_confidence",
+          "avg_confidence",
+          "newest",
+          "samples"
+        ],
+        "title": "GroupOut"
+      },
+      "GroupsOut": {
+        "properties": {
+          "pending": {
+            "type": "integer",
+            "title": "Pending",
+            "description": "Pending suggestions at this confidence or above."
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupOut"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pending",
+          "groups"
+        ],
+        "title": "GroupsOut"
       },
       "Guest": {
         "properties": {
@@ -7700,6 +8238,52 @@
         ],
         "title": "LookupIn"
       },
+      "MailboxCreateIn": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Address"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 8,
+            "title": "Password",
+            "description": "The password mail apps (phones, Thunderbird) sign in with, along with the address. Ailabox doesn't need it and doesn't keep it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "password"
+        ],
+        "title": "MailboxCreateIn"
+      },
+      "MailboxCreated": {
+        "properties": {
+          "link": {
+            "$ref": "#/components/schemas/MailboxLink"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "domain_added": {
+            "type": "boolean",
+            "title": "Domain Added",
+            "description": "The domain was new: its DNS records need adding."
+          }
+        },
+        "type": "object",
+        "required": [
+          "link",
+          "domain",
+          "domain_added"
+        ],
+        "title": "MailboxCreated"
+      },
       "MailboxLink": {
         "properties": {
           "linked": {
@@ -7793,6 +8377,45 @@
           "unread"
         ],
         "title": "MailboxOut"
+      },
+      "MailboxSetupOut": {
+        "properties": {
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Domains",
+            "description": "Domains the mail server already has."
+          },
+          "suggested_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Domain",
+            "description": "The domain to offer for a new mailbox: the first one on the server, or one taken from the mail server's host name."
+          },
+          "existing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Existing",
+            "description": "Mailboxes already on the server that no Ailabox account uses."
+          }
+        },
+        "type": "object",
+        "required": [
+          "domains",
+          "suggested_domain",
+          "existing"
+        ],
+        "title": "MailboxSetupOut"
       },
       "MessageDetail": {
         "properties": {
@@ -8790,24 +9413,139 @@
         "type": "object",
         "title": "RulePatch"
       },
-      "RunIn": {
+      "RunOut": {
         "properties": {
-          "password": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "inbox",
+              "unlabelled"
+            ],
+            "title": "Scope"
+          },
+          "since": {
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 1000
+                "format": "date-time"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Password",
-            "description": "Replace the stored password."
+            "title": "Since"
+          },
+          "use_llm": {
+            "type": "boolean",
+            "title": "Use Llm"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "waiting": {
+            "type": "boolean",
+            "title": "Waiting",
+            "description": "Waiting for the indexer to embed the next mail."
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "processed": {
+            "type": "integer",
+            "title": "Processed"
+          },
+          "suggested": {
+            "type": "integer",
+            "title": "Suggested"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
           }
         },
         "type": "object",
-        "title": "RunIn"
+        "required": [
+          "id",
+          "scope",
+          "since",
+          "use_llm",
+          "status",
+          "waiting",
+          "total",
+          "processed",
+          "suggested",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "RunOut"
+      },
+      "SampleOut": {
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "from": {
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            },
+            "type": "array",
+            "title": "From"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message_id",
+          "thread_id",
+          "subject",
+          "from",
+          "received_at",
+          "confidence"
+        ],
+        "title": "SampleOut"
       },
       "ScheduledBrief": {
         "properties": {
@@ -10369,6 +11107,25 @@
         ],
         "title": "ImportIn"
       },
+      "ailabox__api__v1__imports__RunIn": {
+        "properties": {
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password",
+            "description": "Replace the stored password."
+          }
+        },
+        "type": "object",
+        "title": "RunIn"
+      },
       "ailabox__api__v1__pgp__ImportIn": {
         "properties": {
           "key": {
@@ -10396,6 +11153,40 @@
           "key"
         ],
         "title": "ImportIn"
+      },
+      "ailabox__api__v1__sorting__RunIn": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "inbox",
+              "unlabelled"
+            ],
+            "title": "Scope",
+            "default": "inbox"
+          },
+          "since_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since Days",
+            "description": "Null: all mail."
+          },
+          "use_llm": {
+            "type": "boolean",
+            "title": "Use Llm",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "RunIn"
       }
     }
   }

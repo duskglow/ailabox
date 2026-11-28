@@ -82,6 +82,28 @@ async def list_accounts(jmap: JmapClient) -> list[StalwartAccount]:
     return accounts
 
 
+async def create_account(jmap: JmapClient, local_part: str, domain_id: str, password: str) -> str:
+    """Create a user whose address is local_part@domain. Mail apps sign in with that
+    address and the password. Stalwart refuses an address that's in use
+    (primaryKeyViolation) and a password it finds too weak (invalidProperties)."""
+    result = await _set(
+        jmap,
+        "Account",
+        {
+            "create": {
+                "a": {
+                    "@type": "User",
+                    "name": local_part,
+                    "domainId": domain_id,
+                    "credentials": {"0": {"@type": "Password", "secret": password}},
+                }
+            }
+        },
+    )
+    created: str = result["created"]["a"]["id"]
+    return created
+
+
 async def find_account(jmap: JmapClient, address: str) -> StalwartAccount | None:
     wanted = address.strip().lower()
     for account in await list_accounts(jmap):
@@ -140,7 +162,18 @@ async def update_domain(jmap: JmapClient, domain_id: str, patch: dict[str, Any])
 
 
 async def delete_domain(jmap: JmapClient, domain_id: str) -> None:
-    """Remove a domain and its DKIM keys. Check that no address uses it first."""
+    """Remove a domain and its DKIM keys. Check that no address uses it first.
+
+    If it's the server's default domain, another domain becomes the default: Stalwart
+    lets the default point at a deleted domain, and then refuses every later change to
+    its system settings (validationFailed, defaultDomainId Required).
+    """
+    if await _system_setting(jmap, "defaultDomainId") == domain_id:
+        others = [d.id for d in await list_domains(jmap) if d.id != domain_id]
+        if others:
+            await _set(
+                jmap, "SystemSettings", {"update": {"singleton": {"defaultDomainId": others[0]}}}
+            )
     keys = [
         k["id"]
         for k in await _get_all(jmap, "DkimSignature", ["domainId"])
@@ -164,20 +197,44 @@ async def domain_usage(jmap: JmapClient) -> dict[str, int]:
     return counts
 
 
-async def server_hostname(jmap: JmapClient) -> str:
+async def _system_setting(jmap: JmapClient, name: str) -> Any:
     admin = await admin_account_id(jmap)
     result = await jmap.call(
         "x:SystemSettings/get",
-        {"accountId": admin, "ids": ["singleton"], "properties": ["defaultHostname"]},
+        {"accountId": admin, "ids": ["singleton"], "properties": [name]},
         ADMIN_USING,
     )
     items = result.get("list") or [{}]
-    hostname: str = items[0].get("defaultHostname") or ""
+    return items[0].get(name)
+
+
+async def server_hostname(jmap: JmapClient) -> str:
+    hostname: str = await _system_setting(jmap, "defaultHostname") or ""
     return hostname
 
 
-async def set_server_hostname(jmap: JmapClient, hostname: str) -> None:
-    await _set(jmap, "SystemSettings", {"update": {"singleton": {"defaultHostname": hostname}}})
+async def set_server_hostname(
+    jmap: JmapClient, hostname: str, default_domain_id: str | None = None
+) -> None:
+    """Set the server's host name.
+
+    Stalwart checks the whole settings object on every change, so a default domain that
+    no longer exists is repaired at the same time: it becomes default_domain_id, or the
+    first domain. With no domains at all, Stalwart refuses the change.
+    """
+    patch: dict[str, Any] = {"defaultHostname": hostname}
+    current = await _system_setting(jmap, "defaultDomainId")
+    domain_ids = [d.id for d in await list_domains(jmap)]
+    if current not in domain_ids:
+        fallback = default_domain_id or (domain_ids[0] if domain_ids else None)
+        if fallback is None:
+            raise JmapError(
+                "noDomain",
+                "add a domain first: the mail server needs a default domain",
+                "x:SystemSettings/set",
+            )
+        patch["defaultDomainId"] = fallback
+    await _set(jmap, "SystemSettings", {"update": {"singleton": patch}})
 
 
 # --- aliases ---------------------------------------------------------------------------
