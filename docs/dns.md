@@ -32,8 +32,8 @@ key, so it stays recognisably yours.
 
 Set it up in **Settings → Domains → Sending through a relay**:
 
-1. Choose the provider, or **Another provider** and fill in its server and port. Amazon
-   SES, SMTP2GO and Forward Email are filled in for you.
+1. Choose the provider, or **Another provider** and fill in its server and port.
+   Cloudflare Email Service, Amazon SES, SMTP2GO and Forward Email are filled in for you.
 2. Enter the SMTP user name and password from the provider. Many providers issue these
    separately from your account login.
 3. **Check and save** signs in to the relay without sending anything, then saves. If
@@ -48,6 +48,17 @@ SPF record on the same page, so `v=spf1 mx -all` becomes
 
 Most relay services also ask you to verify your domain with them first, usually by
 publishing a DNS record or two of their own.
+
+Some services send with a bounce address on a domain of their own, such as Amazon SES
+(`amazonses.com`), or on a subdomain of yours they manage, such as Cloudflare
+(`cf-bounce.example.com`). Receivers then check SPF against that domain, so your own
+SPF record needs nothing for the relay; leave its SPF entry empty if the provider's
+guide doesn't give one. DMARC passes on the DKIM signature.
+
+**Cloudflare Email Service:** onboard the domain under Email Sending, which adds its
+records for you. The user name is literally `api_token`, and the password is a
+Cloudflare API token with the *Email Sending: Edit* permission. It uses port 465 with
+TLS from the start.
 
 ## Checking
 

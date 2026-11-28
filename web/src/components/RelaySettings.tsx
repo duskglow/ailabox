@@ -8,6 +8,17 @@ type Relay = components['schemas']['RelayOut']
 /** Common relay services. Values from each provider's documentation; check them there. */
 const PROVIDERS = [
   {
+    id: 'cloudflare',
+    name: 'Cloudflare Email Service',
+    host: 'smtp.mx.cloudflare.net',
+    port: 465,
+    tls: true,
+    username: 'api_token',
+    // Cloudflare's sending records live on cf-bounce.<your domain>; your own SPF record needs nothing.
+    spf: '',
+    help: 'Onboard your domain under Email Sending first. The user name is the word api_token; the password is a Cloudflare API token with the "Email Sending: Edit" permission.',
+  },
+  {
     id: 'ses',
     name: 'Amazon SES',
     host: 'email-smtp.us-east-1.amazonaws.com',
@@ -35,12 +46,21 @@ const PROVIDERS = [
     help: 'Use an alias address and the password Forward Email generates for it.',
   },
   { id: 'other', name: 'Another provider', host: '', port: 587, tls: false, spf: '', help: '' },
-] as const
+] as const satisfies readonly {
+  id: string
+  name: string
+  host: string
+  port: number
+  tls: boolean
+  username?: string
+  spf: string
+  help: string
+}[]
 
 type Form = { host: string; port: number; tls: boolean; username: string; password: string; spf: string }
 
 function providerFor(host: string): string {
-  if (!host) return 'smtp2go'
+  if (!host) return 'cloudflare'
   if (host.endsWith('.amazonaws.com')) return 'ses'
   return PROVIDERS.find((p) => p.host && p.host === host)?.id ?? 'other'
 }
@@ -61,11 +81,18 @@ export function RelaySettings() {
 
 function RelayForm({ relay, onChange }: { relay: Relay; onChange: () => void }) {
   const [provider, setProvider] = useState(providerFor(relay.host))
-  const preset = PROVIDERS.find((p) => p.id === provider) ?? PROVIDERS[3]
+  const preset = PROVIDERS.find((p) => p.id === provider) ?? PROVIDERS[PROVIDERS.length - 1]
   const [form, setForm] = useState<Form>(() =>
     relay.configured
       ? { host: relay.host, port: relay.port, tls: relay.implicit_tls, username: relay.username, password: '', spf: relay.spf }
-      : { host: preset.host, port: preset.port, tls: preset.tls, username: '', password: '', spf: preset.spf },
+      : {
+          host: preset.host,
+          port: preset.port,
+          tls: preset.tls,
+          username: 'username' in preset ? preset.username : '',
+          password: '',
+          spf: preset.spf,
+        },
   )
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null)
   const [editing, setEditing] = useState(!relay.configured)
@@ -78,7 +105,15 @@ function RelayForm({ relay, onChange }: { relay: Relay; onChange: () => void }) 
     setProvider(id)
     setResult(null)
     const p = PROVIDERS.find((x) => x.id === id)
-    if (p && p.id !== 'other') setForm((f) => ({ ...f, host: p.host, port: p.port, tls: p.tls, spf: p.spf }))
+    if (p && p.id !== 'other')
+      setForm((f) => ({
+        ...f,
+        host: p.host,
+        port: p.port,
+        tls: p.tls,
+        spf: p.spf,
+        username: 'username' in p ? p.username : f.username === 'api_token' ? '' : f.username,
+      }))
   }
   const keepPassword = relay.has_password && form.password === ''
 

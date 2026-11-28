@@ -63,9 +63,9 @@ use the new name.
   one-click unsubscribe (RFC 8058) sent from the server with the proxy's address checks;
   `tag:`, `is:awaiting` and `has:suggestion` in search; suggested views.
 - Sending through a relay: set up an authenticated SMTP relay (smarthost) in
-  Settings → Domains, with Amazon SES, SMTP2GO and Forward Email filled in; a check
-  that signs in without sending; local mail stays local; the relay's SPF entry is
-  added to each domain's SPF record. The password is kept by Stalwart. Relay and
+  Settings → Domains, with Cloudflare Email Service, Amazon SES, SMTP2GO and Forward
+  Email filled in; a check that signs in without sending; local mail stays local;
+  the relay's SPF entry, if it has one, is added to each domain's SPF record. The password is kept by Stalwart. Relay and
   server-name changes reload Stalwart's settings, so they apply at once (before,
   a new server name only reached the DNS records after a restart).
 - Sorting the mail you already have: a background pass over existing mail (the inbox
