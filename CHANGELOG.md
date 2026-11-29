@@ -27,6 +27,20 @@ use the new name.
   large import while embeddings follow at the model's pace.
 
 ### Added
+- **Today**: a briefing on the day's mail at the top of the sidebar: a short written
+  summary whose every sentence links to its messages, what needs you (needs-reply, the
+  new needs-action tag and starred mail, carried for up to 14 days), the day's
+  subscriptions with unsubscribe and sender decisions, and junk and likely scams
+  counted rather than shown. A disclaimer says plainly that no check is perfect. See
+  docs/today.md.
+- **Scam checks** on every message, including imported mail: deceptive and look-alike
+  links, failed sender authentication (trusting only the topmost result), borrowed
+  brand and display names, your own history with the sender, dangerous attachments and
+  fake phone numbers. The language model's view can raise a score but never lower it.
+  Flagged messages show a warning with the reasons; search with `risk:`.
+  `ailabox risk-report` measures the checks against your own mailbox.
+- A junk detector learned from your own spam and kept mail, over the existing
+  embeddings.
 - Settings → AI: choose the embedding model and the language model, check them, and
   decide what AI may do with your mail, all from the app. Saved settings are stored
   in the database (keys encrypted), take precedence over `ailabox.toml`, and apply

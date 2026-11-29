@@ -30,6 +30,9 @@ dependencies = [
   "asn1crypto>=1.5",
   "certifi>=2024.2.2",
   "http-ece>=1.2",
+  "phonenumbers>=8.13",
+  "publicsuffixlist>=1.0",
+  "numpy>=1.26",
 ]
 
 [project.optional-dependencies]
@@ -68,7 +71,7 @@ strict = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["pyotp"]
+module = ["pyotp", "publicsuffixlist", "publicsuffixlist.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

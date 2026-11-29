@@ -170,6 +170,20 @@ class AISettings(BaseModel):
             "only enable it with a provider you trust with your mail."
         ),
     )
+    today_briefing: bool = Field(
+        True,
+        description=(
+            "Write the Today briefing: a short summary of the day's mail. Needs a language "
+            "model and llm_classification, which writes the one-line notes it's built from."
+        ),
+    )
+    today_hide_scams: bool = Field(
+        True,
+        description=(
+            "Leave mail that scores as a likely scam out of the Today briefing (it's "
+            "counted, and still in your mail)."
+        ),
+    )
     llm_disable_thinking: bool = Field(
         True,
         description=(
@@ -269,6 +283,26 @@ class SecuritySettings(BaseModel):
     login_lockout_seconds: int = Field(300, description="Lockout duration after too many failures.")
 
 
+class RiskSettings(BaseModel):
+    """Scam and phishing checks. The defaults suit most installations."""
+
+    trusted_authserv_ids: list[str] = Field(
+        ["mail.protonmail.ch", "mx.google.com"],
+        description=(
+            "Servers whose Authentication-Results headers are believed, besides this "
+            "server's own host name: the providers mail was imported from. Only the topmost "
+            "such header is read, so a sender can't forge a passing result further down."
+        ),
+    )
+    phone_region: str = Field(
+        "US",
+        description=(
+            "Country (two letters) assumed for phone numbers written without a country "
+            "code, when checking whether a number a message asks you to call is real."
+        ),
+    )
+
+
 class Settings(BaseSettings):
     """All Ailabox settings."""
 
@@ -285,6 +319,7 @@ class Settings(BaseSettings):
     ai: AISettings = Field(default_factory=AISettings)
     search: SearchSettings = Field(default_factory=SearchSettings)
     security: SecuritySettings = Field(default_factory=SecuritySettings)
+    risk: RiskSettings = Field(default_factory=RiskSettings)
 
     @classmethod
     def settings_customise_sources(

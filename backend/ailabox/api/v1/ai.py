@@ -51,6 +51,8 @@ class AIConfigIn(BaseModel):
         False, description="Let the language model read mail to sort it."
     )
     suggest_labels: bool = True
+    today_briefing: bool = True
+    today_hide_scams: bool = True
 
 
 class AIConfigOut(BaseModel):
@@ -70,6 +72,8 @@ class AIConfigOut(BaseModel):
     llm_disable_thinking: bool
     llm_classification: bool
     suggest_labels: bool
+    today_briefing: bool
+    today_hide_scams: bool
     default_claude_model: str
     messages: int = Field(description="Your messages.")
     embedded: int = Field(description="Of them, embedded with the current embedding model.")
@@ -135,6 +139,8 @@ def _candidate(body: AIConfigIn, current: AISettings) -> AISettings:
             "llm_disable_thinking": body.llm_disable_thinking,
             "llm_classification": body.llm_classification,
             "suggest_labels": body.suggest_labels,
+            "today_briefing": body.today_briefing,
+            "today_hide_scams": body.today_hide_scams,
         }
     )
 
@@ -159,6 +165,8 @@ async def _out(db: DB, principal: AdminPrincipal, ai: AISettings) -> AIConfigOut
         llm_disable_thinking=ai.llm_disable_thinking,
         llm_classification=ai.llm_classification,
         suggest_labels=ai.suggest_labels,
+        today_briefing=ai.today_briefing,
+        today_hide_scams=ai.today_hide_scams,
         default_claude_model=DEFAULT_CLAUDE_MODEL,
         messages=progress.get("total", 0),
         embedded=progress.get("embedded", 0),

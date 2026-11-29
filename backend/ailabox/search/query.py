@@ -48,6 +48,7 @@ Node = Cond | Not | And | Or
 FIELDS = {
     "from", "to", "cc", "bcc", "subject", "label", "in", "is", "has", "before", "after",
     "older_than", "newer_than", "larger", "smaller", "list", "filename", "body", "tag",
+    "risk",
 }  # fmt: skip
 ALIASES = {"older": "before", "newer": "after", "size": "larger", "since": "after"}
 
@@ -430,6 +431,17 @@ class Compiler:
             return f"m.size {'>=' if f == 'larger' else '<'} {self._p(size)}"
         if f == "tag":
             return f"CAST({self._p(v.lower())} AS varchar) = ANY(m.ai_tags)"
+        if f == "risk":
+            # risk:scam, risk:suspicious, or risk:any for both.
+            levels = {"scam": ["scam"], "suspicious": ["suspicious"],
+                      "any": ["scam", "suspicious"]}.get(v.lower())  # fmt: skip
+            if levels is None:
+                self.warnings.append(f"Unknown risk:{v} (try risk:scam or risk:suspicious).")
+                return "FALSE"
+            return (
+                "EXISTS (SELECT 1 FROM message_risk r WHERE r.message_id = m.id "  # noqa: S608
+                f"AND r.level = ANY(CAST({self._p(levels)} AS varchar[])))"
+            )
         if f == "list":
             return f"m.list_id ILIKE {self._p(self._like(v))}"
         if f == "filename":

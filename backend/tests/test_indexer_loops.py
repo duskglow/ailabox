@@ -37,8 +37,10 @@ async def test_text_keeps_going_while_embedding_is_slow(monkeypatch: pytest.Monk
     ix.jmap = None  # type: ignore[assignment]
     ix.embedder = None
     ix.llm = None
-    for name in ("run_pending", "notify_pending", "classify_pending"):
+    for name in ("run_pending", "notify_pending", "classify_pending", "score_pending"):
         monkeypatch.setattr(indexer_module, name, nothing)
+    monkeypatch.setattr(indexer_module.brief, "refresh", nothing)
+    monkeypatch.setattr(indexer_module.learned, "maybe_train", nothing)
     monkeypatch.setattr(indexer_module.backlog, "run_step", nothing)
     monkeypatch.setattr(indexer_module.senders, "categorize_pending", nothing)
 

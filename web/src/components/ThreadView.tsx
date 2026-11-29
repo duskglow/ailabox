@@ -253,6 +253,21 @@ function MessageBody({
       {detail.isError && <p className="error">{detail.error.message}</p>}
       {detail.data && (
         <>
+          {detail.data.risk && (
+            <div className={`risk-warning ${detail.data.risk.level}`} role="alert">
+              <strong>
+                {detail.data.risk.level === 'scam'
+                  ? 'This looks like a scam.'
+                  : 'Be careful with this message.'}
+              </strong>{' '}
+              Don't click its links, call its numbers or open its attachments unless you're sure it's genuine.
+              <ul>
+                {detail.data.risk.reasons.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {detail.data.security && <MessageSecurity security={detail.data.security} />}
           {detail.data.has_invitation && <InvitationCard messageId={m.id} />}
           {detail.data.scheduled && (
@@ -430,6 +445,11 @@ function AiBar({ detail, onNotice }: { detail: MessageDetail; onNotice: Props['o
       {tags.includes('needs-reply') && (
         <span className="badge ai-tag" title={detail.ai_note ?? undefined}>
           Needs reply
+        </span>
+      )}
+      {tags.includes('needs-action') && (
+        <span className="badge ai-tag" title={detail.ai_note ?? undefined}>
+          Needs action
         </span>
       )}
       {detail.suggestions.map((s) => (

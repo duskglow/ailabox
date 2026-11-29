@@ -68,7 +68,7 @@ async def test_new_mail_waits_for_the_model(app_client: AsyncClient) -> None:
                 blob_id=key, mailbox_ids=["in"], keywords=[], subject=key,
                 from_=[{"name": "", "email": "someone@example.com"}], to=[], cc=[], bcc=[],
                 reply_to=[], received_at=now, text_indexed_at=now,
-                embedded_model=MODEL if embedded else None, ai_pending=True,
+                embedded_model=MODEL if embedded else None, ai_pending=True, risk_pending=False,
             )  # fmt: skip
             db.add(m)
             await db.flush()

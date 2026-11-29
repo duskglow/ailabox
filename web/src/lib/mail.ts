@@ -82,6 +82,7 @@ export function refreshMail(qc: ReturnType<typeof useQueryClient>) {
   void qc.invalidateQueries({ queryKey: ['thread'] })
   void qc.invalidateQueries({ queryKey: ['views'] })
   void qc.invalidateQueries({ queryKey: ['search'] })
+  void qc.invalidateQueries({ queryKey: ['today'] })
 }
 
 /** Refreshes mail queries when the server says mail changed. */

@@ -49,6 +49,7 @@ import { SendersDialog } from './SendersDialog'
 import { SortDialog } from './SortDialog'
 import { SearchBar } from './SearchBar'
 import { ThreadView } from './ThreadView'
+import { TodayView } from './TodayView'
 import { WhenDialog } from './WhenDialog'
 import { syncPush, useOnline } from '../lib/pwa'
 
@@ -150,12 +151,14 @@ export function Shell({ user }: { user: User }) {
   const [anchor, setAnchor] = useState<number | null>(null)
   const [allMatching, setAllMatching] = useState(false)
   const [contacts, setContacts] = useState<{ seed: ContactSeed | null } | null>(null)
-  // Links from notifications and app shortcuts: ?thread=, ?compose=1, ?view=calendar, ?sort=1, ?senders=1,
+  // Links from notifications and app shortcuts: ?thread=, ?compose=1, ?view=calendar|today,
+  // ?sort=1, ?senders=1,
   // ?settings=<tab>.
   const [launch] = useState(() => new URLSearchParams(window.location.search))
-  const [mode, setMode] = useState<'mail' | 'calendar'>(() =>
-    launch.get('view') === 'calendar' ? 'calendar' : 'mail',
-  )
+  const [mode, setMode] = useState<'mail' | 'calendar' | 'today'>(() => {
+    const view = launch.get('view')
+    return view === 'calendar' || view === 'today' ? view : 'mail'
+  })
   const online = useOnline()
   // Launch links are read once (above); tidy the address bar. Also keep this browser's
   // notification subscription current on the server.
@@ -367,6 +370,15 @@ export function Shell({ user }: { user: User }) {
     setOpenThread(null)
   }
 
+  const goToday = () => {
+    setMode('today')
+    clearSelection()
+    setActiveViewId(null)
+    setSearch(null)
+    setAskQuestion(null)
+    setOpenThread(null)
+  }
+
   const selectMailbox = (id: string) => {
     setMode('mail')
     clearSelection()
@@ -379,7 +391,8 @@ export function Shell({ user }: { user: User }) {
     setOpenThread(null)
   }
 
-  const target = openThread ?? items[selected]?.thread_id ?? null
+  // In Today, actions apply only to the conversation that's open (the list isn't shown).
+  const target = openThread ?? (mode === 'mail' ? items[selected]?.thread_id : null) ?? null
   const targetConv = items.find((c) => c.thread_id === target)
 
   useEffect(() => {
@@ -391,6 +404,7 @@ export function Shell({ user }: { user: User }) {
       }
       if (paletteOpen || settingsOpen || snoozeFor || contacts || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
       if (mode === 'calendar') return
+      if (mode === 'today' && ['j', 'k', 'ArrowDown', 'ArrowUp', 'Enter', 'o', 'x'].includes(e.key)) return
       if (composer && (e.target as HTMLElement | null)?.closest('.composer')) return
       const t = target ? [target] : []
       switch (e.key) {
@@ -464,6 +478,7 @@ export function Shell({ user }: { user: User }) {
 
   const commands: Command[] = [
     { id: 'compose', label: 'New message', group: 'Mail', run: () => compose({ kind: 'new' }) },
+    { id: 'today', label: 'Today: a briefing on the day’s mail', group: 'Mailboxes', run: () => goToday() },
     ...[...system, ...labels].map((b) => ({
       id: `view:${b.id}`,
       label: `Go to ${b.role ? ROLE_NAMES[b.role] ?? b.name : b.name}`,
@@ -547,7 +562,7 @@ export function Shell({ user }: { user: User }) {
 
   return (
     <div
-      className={openThread ? 'shell reading' : 'shell'}
+      className={['shell', openThread && 'reading', mode === 'today' && 'today-mode'].filter(Boolean).join(' ')}
       style={railWidth ? ({ '--rail-width': `${railWidth}px` } as CSSProperties) : undefined}
     >
       {!online && (
@@ -567,7 +582,21 @@ export function Shell({ user }: { user: User }) {
           <kbd>Ctrl K</kbd>
         </button>
         <div className="views-scroll">
-          <ul className="views">{system.map(renderBox)}</ul>
+          <ul className="views">
+            <li>
+              <button
+                className={mode === 'today' ? 'view active' : 'view'}
+                aria-current={mode === 'today' ? 'page' : undefined}
+                onClick={goToday}
+              >
+                <span className="view-icon" aria-hidden="true">
+                  ☀
+                </span>
+                <span className="view-name">Today</span>
+              </button>
+            </li>
+            {system.map(renderBox)}
+          </ul>
           <ul className="views">
             <li>
               <button
@@ -646,6 +675,17 @@ export function Shell({ user }: { user: User }) {
         </Suspense>
       ) : (
       <>
+      {mode === 'today' ? (
+        <TodayView
+          openThreadId={openThread}
+          onOpen={(thread) => setOpenThread(thread)}
+          onSearch={(q) => {
+            setMode('mail')
+            startSearch(q, null)
+          }}
+          onSenders={() => setSendersOpen(true)}
+        />
+      ) : (
       <section className="list" aria-label={currentName}>
         <header className="pane-head">
           <SearchBar
@@ -856,6 +896,7 @@ export function Shell({ user }: { user: User }) {
           />
         )}
       </section>
+      )}
 
       <section className="reader" aria-label="Conversation">
         {askQuestion && !openThread ? (

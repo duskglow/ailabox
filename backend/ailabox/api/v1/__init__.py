@@ -20,6 +20,7 @@ from ailabox.api.v1 import (
     sorting,
     suggestions,
     system,
+    today,
     tokens,
     views,
 )
@@ -35,6 +36,7 @@ router.include_router(contacts.router)
 router.include_router(calendar.router)
 router.include_router(search.router)
 router.include_router(senders.router)
+router.include_router(today.router)
 router.include_router(views.router)
 router.include_router(suggestions.router)
 router.include_router(sorting.router)

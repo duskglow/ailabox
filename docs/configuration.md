@@ -222,6 +222,24 @@ Suggest labels for new inbox mail by comparing it with mail you've already label
 Also ask the language model about each new inbox message: which label fits when similar mail doesn't settle it, and whether it needs a reply (tag:needs-reply). This sends an excerpt of every new message to the model; only enable it with a provider you trust with your mail.
 
 
+### `ai.today_briefing`
+
+- Type: `bool`
+- Default: `true`
+- Environment: `AILABOX_AI__TODAY_BRIEFING`
+
+Write the Today briefing: a short summary of the day's mail. Needs a language model and llm_classification, which writes the one-line notes it's built from.
+
+
+### `ai.today_hide_scams`
+
+- Type: `bool`
+- Default: `true`
+- Environment: `AILABOX_AI__TODAY_HIDE_SCAMS`
+
+Leave mail that scores as a likely scam out of the Today briefing (it's counted, and still in your mail).
+
+
 ### `ai.llm_disable_thinking`
 
 - Type: `bool`
@@ -374,3 +392,26 @@ Failed logins per user name and address before a lockout.
 - Environment: `AILABOX_SECURITY__LOGIN_LOCKOUT_SECONDS`
 
 Lockout duration after too many failures.
+
+
+## `[risk]`
+
+Scam and phishing checks. The defaults suit most installations.
+
+
+### `risk.trusted_authserv_ids`
+
+- Type: `list`
+- Default: `['mail.protonmail.ch', 'mx.google.com']`
+- Environment: `AILABOX_RISK__TRUSTED_AUTHSERV_IDS`
+
+Servers whose Authentication-Results headers are believed, besides this server's own host name: the providers mail was imported from. Only the topmost such header is read, so a sender can't forge a passing result further down.
+
+
+### `risk.phone_region`
+
+- Type: `str`
+- Default: `"US"`
+- Environment: `AILABOX_RISK__PHONE_REGION`
+
+Country (two letters) assumed for phone numbers written without a country code, when checking whether a number a message asks you to call is real.

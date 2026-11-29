@@ -3234,3 +3234,178 @@ a.link:hover {
 .ai-results .ai-bad strong {
   color: var(--danger, #c92a2a);
 }
+
+/* Today */
+
+/* With nothing open, the briefing takes the whole width; opening a message puts it beside. */
+@media (min-width: 901px) {
+  .shell.today-mode:not(.reading) {
+    grid-template-columns: var(--rail-width, 232px) minmax(0, 1fr);
+  }
+
+  .shell.today-mode:not(.reading) .reader {
+    display: none;
+  }
+
+  .shell.today-mode.reading {
+    grid-template-columns: var(--rail-width, 232px) minmax(320px, 460px) minmax(0, 1fr);
+  }
+}
+
+.list.today {
+  min-height: 0;
+}
+
+.today-body {
+  overflow-y: auto;
+  flex: 1;
+  padding: 0.75rem 1.25rem 2rem;
+}
+
+.shell.today-mode:not(.reading) .today-body > * {
+  max-width: 46rem;
+}
+
+.today-disclaimer {
+  color: var(--muted);
+  border-left: 3px solid var(--border);
+  padding: 0.25rem 0 0.25rem 0.75rem;
+  margin: 0 0 1rem;
+}
+
+.today-summary p {
+  line-height: 1.6;
+  margin: 0 0 0.75rem;
+}
+
+.today-ref {
+  font-size: 0.7em;
+  vertical-align: super;
+  line-height: 1;
+  padding: 0 0.3em;
+  margin-left: 0.15em;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.today-ref:hover,
+.today-ref:focus-visible {
+  background: var(--accent-soft);
+}
+
+.today-heading {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 1.5rem 0 0.4rem;
+}
+
+.today-list {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
+.today-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.today-item.active {
+  background: var(--accent-soft);
+}
+
+.today-open {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.75rem;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0.5rem 0.25rem;
+  color: inherit;
+  cursor: pointer;
+}
+
+.today-who {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.today-when {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.today-subject,
+.today-note,
+.today-risk {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.today-subject {
+  white-space: nowrap;
+}
+
+.today-risk {
+  color: var(--danger);
+}
+
+.today-new {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: 0.4rem;
+  vertical-align: middle;
+}
+
+.today-actions,
+.today-done {
+  flex: none;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem 0.25rem;
+}
+
+.today-counts {
+  margin-top: 1.5rem;
+}
+
+.today-counts p {
+  margin: 0.25rem 0;
+}
+
+/* A warning on a message the scam checks flagged. */
+.risk-warning {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  border-radius: var(--radius);
+  padding: 0.6rem 0.9rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.risk-warning.suspicious {
+  border-left-color: color-mix(in srgb, var(--danger) 55%, var(--muted));
+  background: var(--surface-2);
+}
+
+.risk-warning ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.2rem;
+}

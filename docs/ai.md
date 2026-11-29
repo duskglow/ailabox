@@ -37,6 +37,7 @@ page's fields.
 | Cloud embeddings | the text of every message, while indexing |
 | Cloud language model, **Describe it** | your description and your label names, never mail |
 | Cloud language model, **Ask** | your question and excerpts from up to 8 relevant messages |
+| Cloud language model, reading mail turned on | an excerpt of each new message (with what the [scam checks](today.md#scam-checks) found), and for the [Today](today.md) summary, the day's one-line notes |
 
 The Ask answer says when excerpts were sent to a cloud provider.
 

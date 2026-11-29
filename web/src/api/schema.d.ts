@@ -1058,6 +1058,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Today */
+        get: operations["today_api_v1_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/today/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Seen
+         * @description You've looked at Today: what arrives after this is marked new next time.
+         */
+        post: operations["seen_api_v1_today_seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/today/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Done
+         * @description Take a message off Needs you: clears its needs-reply/needs-action tags and its star.
+         */
+        post: operations["done_api_v1_today_done_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/views": {
         parameters: {
             query?: never;
@@ -2331,6 +2388,16 @@ export interface components {
              * @default true
              */
             suggest_labels: boolean;
+            /**
+             * Today Briefing
+             * @default true
+             */
+            today_briefing: boolean;
+            /**
+             * Today Hide Scams
+             * @default true
+             */
+            today_hide_scams: boolean;
         };
         /** AIConfigOut */
         AIConfigOut: {
@@ -2372,6 +2439,10 @@ export interface components {
             llm_classification: boolean;
             /** Suggest Labels */
             suggest_labels: boolean;
+            /** Today Briefing */
+            today_briefing: boolean;
+            /** Today Hide Scams */
+            today_hide_scams: boolean;
             /** Default Claude Model */
             default_claude_model: string;
             /**
@@ -2939,6 +3010,14 @@ export interface components {
             server: components["schemas"]["ServerOut"];
             /** Domains */
             domains: components["schemas"]["DomainOut"][];
+        };
+        /** DoneIn */
+        DoneIn: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
         };
         /** DraftDetail */
         DraftDetail: {
@@ -3743,6 +3822,8 @@ export interface components {
             ai_tags: string[];
             /** Ai Note */
             ai_note: string | null;
+            /** @description Scam checks, when they found something (level suspicious or scam). */
+            risk?: components["schemas"]["RiskOut"] | null;
             /**
              * Suggestions
              * @description Pending label suggestions.
@@ -4022,6 +4103,21 @@ export interface components {
         ReorderIn: {
             /** Ids */
             ids: string[];
+        };
+        /** RiskOut */
+        RiskOut: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "ok" | "suspicious" | "scam";
+            /** Score */
+            score: number;
+            /**
+             * Reasons
+             * @description What the checks found, strongest first.
+             */
+            reasons: string[];
         };
         /** RsvpIn */
         RsvpIn: {
@@ -4328,6 +4424,14 @@ export interface components {
              * @description Why it couldn't be decrypted or checked.
              */
             error: string | null;
+        };
+        /** SeenIn */
+        SeenIn: {
+            /**
+             * Tz
+             * @default UTC
+             */
+            tz: string;
         };
         /** SendIn */
         SendIn: {
@@ -4703,6 +4807,168 @@ export interface components {
             sent: number;
             /** Failed */
             failed: number;
+        };
+        /** TodayItem */
+        TodayItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Thread Id */
+            thread_id: string;
+            /** Subject */
+            subject: string;
+            /** From Name */
+            from_name: string;
+            /** From Email */
+            from_email: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /**
+             * Digest
+             * @description The language model's one-line note, if written.
+             */
+            digest: string | null;
+            /**
+             * Note
+             * @description Why it needs you, if the model said.
+             */
+            note: string | null;
+            /**
+             * Tags
+             * @description needs-reply and/or needs-action.
+             */
+            tags: string[];
+            /** Flagged */
+            flagged: boolean;
+            /** Seen */
+            seen: boolean;
+            /**
+             * Risk Level
+             * @enum {string}
+             */
+            risk_level: "ok" | "suspicious" | "scam";
+            /** Risk Reasons */
+            risk_reasons: string[];
+            /**
+             * Carried
+             * @description From an earlier day, still open.
+             */
+            carried: boolean;
+            /**
+             * New
+             * @description Arrived since you last opened Today.
+             */
+            new: boolean;
+        };
+        /** TodayOut */
+        TodayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Disclaimer */
+            disclaimer: string;
+            /**
+             * Summary Status
+             * @description ready: written; writing: being written; waiting: the model is unavailable; off: turned off in Settings → AI; no_model: needs a language model allowed to read mail.
+             * @enum {string}
+             */
+            summary_status: "ready" | "writing" | "waiting" | "off" | "no_model";
+            /** Summary */
+            summary: components["schemas"]["TodayParagraph"][];
+            /** Summary Written At */
+            summary_written_at: string | null;
+            /**
+             * Summary Omitted
+             * @description Today's messages the summary had no room for.
+             */
+            summary_omitted: number;
+            /** Needs You */
+            needs_you: components["schemas"]["TodayItem"][];
+            /**
+             * Needs You Older
+             * @description Open items older than the briefing looks back.
+             */
+            needs_you_older: number;
+            /**
+             * Mail
+             * @description Today's other mail, which the summary covers.
+             */
+            mail: components["schemas"]["TodayItem"][];
+            /** Subscriptions */
+            subscriptions: components["schemas"]["TodaySubscription"][];
+            /** Junk */
+            junk: number;
+            /** Scams Hidden */
+            scams_hidden: number;
+            /**
+             * Scams
+             * @description Likely scams, when they aren't hidden.
+             */
+            scams: components["schemas"]["TodayItem"][];
+            /**
+             * Earlier Unseen
+             * @description Unread inbox mail from before today.
+             */
+            earlier_unseen: number;
+            /**
+             * Total
+             * @description Messages that arrived today.
+             */
+            total: number;
+        };
+        /** TodayParagraph */
+        TodayParagraph: {
+            /** Sentences */
+            sentences: components["schemas"]["TodaySentence"][];
+        };
+        /** TodayRef */
+        TodayRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Thread Id */
+            thread_id: string;
+        };
+        /** TodaySentence */
+        TodaySentence: {
+            /** Text */
+            text: string;
+            /** Refs */
+            refs: components["schemas"]["TodayRef"][];
+        };
+        /** TodaySubscription */
+        TodaySubscription: {
+            /**
+             * Key
+             * @description Sender key, as in Senders (a domain or an address).
+             */
+            key: string;
+            /** Name */
+            name: string;
+            /** Count */
+            count: number;
+            /** Unread */
+            unread: number;
+            /** Latest Subject */
+            latest_subject: string;
+            /**
+             * Latest Id
+             * Format: uuid
+             */
+            latest_id: string;
+            /** Latest Thread Id */
+            latest_thread_id: string;
+            /** Decision */
+            decision: string | null;
         };
         /** TokenCreated */
         TokenCreated: {
@@ -6934,6 +7200,100 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CategorizeOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    today_api_v1_today_get: {
+        parameters: {
+            query?: {
+                /** @description The browser's time zone. */
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seen_api_v1_today_seen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    done_api_v1_today_done_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoneIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

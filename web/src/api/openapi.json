@@ -2790,6 +2790,122 @@
         }
       }
     },
+    "/api/v1/today": {
+      "get": {
+        "tags": [
+          "today"
+        ],
+        "summary": "Today",
+        "operationId": "today_api_v1_today_get",
+        "parameters": [
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "The browser's time zone.",
+              "default": "UTC",
+              "title": "Tz"
+            },
+            "description": "The browser's time zone."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/today/seen": {
+      "post": {
+        "tags": [
+          "today"
+        ],
+        "summary": "Seen",
+        "description": "You've looked at Today: what arrives after this is marked new next time.",
+        "operationId": "seen_api_v1_today_seen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/today/done": {
+      "post": {
+        "tags": [
+          "today"
+        ],
+        "summary": "Done",
+        "description": "Take a message off Needs you: clears its needs-reply/needs-action tags and its star.",
+        "operationId": "done_api_v1_today_done_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoneIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/views": {
       "get": {
         "tags": [
@@ -5886,6 +6002,16 @@
             "type": "boolean",
             "title": "Suggest Labels",
             "default": true
+          },
+          "today_briefing": {
+            "type": "boolean",
+            "title": "Today Briefing",
+            "default": true
+          },
+          "today_hide_scams": {
+            "type": "boolean",
+            "title": "Today Hide Scams",
+            "default": true
           }
         },
         "type": "object",
@@ -5976,6 +6102,14 @@
             "type": "boolean",
             "title": "Suggest Labels"
           },
+          "today_briefing": {
+            "type": "boolean",
+            "title": "Today Briefing"
+          },
+          "today_hide_scams": {
+            "type": "boolean",
+            "title": "Today Hide Scams"
+          },
           "default_claude_model": {
             "type": "string",
             "title": "Default Claude Model"
@@ -6007,6 +6141,8 @@
           "llm_disable_thinking",
           "llm_classification",
           "suggest_labels",
+          "today_briefing",
+          "today_hide_scams",
           "default_claude_model",
           "messages",
           "embedded"
@@ -7396,6 +7532,20 @@
           "domains"
         ],
         "title": "DomainsOut"
+      },
+      "DoneIn": {
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message_id"
+        ],
+        "title": "DoneIn"
       },
       "DraftDetail": {
         "properties": {
@@ -9285,6 +9435,17 @@
             ],
             "title": "Ai Note"
           },
+          "risk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Scam checks, when they found something (level suspicious or scam)."
+          },
           "suggestions": {
             "items": {
               "$ref": "#/components/schemas/SuggestionBrief"
@@ -9955,6 +10116,38 @@
           "ids"
         ],
         "title": "ReorderIn"
+      },
+      "RiskOut": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "suspicious",
+              "scam"
+            ],
+            "title": "Level"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons",
+            "description": "What the checks found, strongest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "score",
+          "reasons"
+        ],
+        "title": "RiskOut"
       },
       "RsvpIn": {
         "properties": {
@@ -10748,6 +10941,18 @@
           "error"
         ],
         "title": "SecurityOut"
+      },
+      "SeenIn": {
+        "properties": {
+          "tz": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Tz",
+            "default": "UTC"
+          }
+        },
+        "type": "object",
+        "title": "SeenIn"
       },
       "SendIn": {
         "properties": {
@@ -11547,6 +11752,355 @@
           "failed"
         ],
         "title": "TestResult"
+      },
+      "TodayItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "from_name": {
+            "type": "string",
+            "title": "From Name"
+          },
+          "from_email": {
+            "type": "string",
+            "title": "From Email"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          },
+          "digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digest",
+            "description": "The language model's one-line note, if written."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why it needs you, if the model said."
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags",
+            "description": "needs-reply and/or needs-action."
+          },
+          "flagged": {
+            "type": "boolean",
+            "title": "Flagged"
+          },
+          "seen": {
+            "type": "boolean",
+            "title": "Seen"
+          },
+          "risk_level": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "suspicious",
+              "scam"
+            ],
+            "title": "Risk Level"
+          },
+          "risk_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Risk Reasons"
+          },
+          "carried": {
+            "type": "boolean",
+            "title": "Carried",
+            "description": "From an earlier day, still open."
+          },
+          "new": {
+            "type": "boolean",
+            "title": "New",
+            "description": "Arrived since you last opened Today."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "thread_id",
+          "subject",
+          "from_name",
+          "from_email",
+          "received_at",
+          "digest",
+          "note",
+          "tags",
+          "flagged",
+          "seen",
+          "risk_level",
+          "risk_reasons",
+          "carried",
+          "new"
+        ],
+        "title": "TodayItem"
+      },
+      "TodayOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          },
+          "summary_status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "writing",
+              "waiting",
+              "off",
+              "no_model"
+            ],
+            "title": "Summary Status",
+            "description": "ready: written; writing: being written; waiting: the model is unavailable; off: turned off in Settings \u2192 AI; no_model: needs a language model allowed to read mail."
+          },
+          "summary": {
+            "items": {
+              "$ref": "#/components/schemas/TodayParagraph"
+            },
+            "type": "array",
+            "title": "Summary"
+          },
+          "summary_written_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Written At"
+          },
+          "summary_omitted": {
+            "type": "integer",
+            "title": "Summary Omitted",
+            "description": "Today's messages the summary had no room for."
+          },
+          "needs_you": {
+            "items": {
+              "$ref": "#/components/schemas/TodayItem"
+            },
+            "type": "array",
+            "title": "Needs You"
+          },
+          "needs_you_older": {
+            "type": "integer",
+            "title": "Needs You Older",
+            "description": "Open items older than the briefing looks back."
+          },
+          "mail": {
+            "items": {
+              "$ref": "#/components/schemas/TodayItem"
+            },
+            "type": "array",
+            "title": "Mail",
+            "description": "Today's other mail, which the summary covers."
+          },
+          "subscriptions": {
+            "items": {
+              "$ref": "#/components/schemas/TodaySubscription"
+            },
+            "type": "array",
+            "title": "Subscriptions"
+          },
+          "junk": {
+            "type": "integer",
+            "title": "Junk"
+          },
+          "scams_hidden": {
+            "type": "integer",
+            "title": "Scams Hidden"
+          },
+          "scams": {
+            "items": {
+              "$ref": "#/components/schemas/TodayItem"
+            },
+            "type": "array",
+            "title": "Scams",
+            "description": "Likely scams, when they aren't hidden."
+          },
+          "earlier_unseen": {
+            "type": "integer",
+            "title": "Earlier Unseen",
+            "description": "Unread inbox mail from before today."
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Messages that arrived today."
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "disclaimer",
+          "summary_status",
+          "summary",
+          "summary_written_at",
+          "summary_omitted",
+          "needs_you",
+          "needs_you_older",
+          "mail",
+          "subscriptions",
+          "junk",
+          "scams_hidden",
+          "scams",
+          "earlier_unseen",
+          "total"
+        ],
+        "title": "TodayOut"
+      },
+      "TodayParagraph": {
+        "properties": {
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/TodaySentence"
+            },
+            "type": "array",
+            "title": "Sentences"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sentences"
+        ],
+        "title": "TodayParagraph"
+      },
+      "TodayRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "thread_id"
+        ],
+        "title": "TodayRef"
+      },
+      "TodaySentence": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "refs": {
+            "items": {
+              "$ref": "#/components/schemas/TodayRef"
+            },
+            "type": "array",
+            "title": "Refs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "refs"
+        ],
+        "title": "TodaySentence"
+      },
+      "TodaySubscription": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "Sender key, as in Senders (a domain or an address)."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          },
+          "latest_subject": {
+            "type": "string",
+            "title": "Latest Subject"
+          },
+          "latest_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Latest Id"
+          },
+          "latest_thread_id": {
+            "type": "string",
+            "title": "Latest Thread Id"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "count",
+          "unread",
+          "latest_subject",
+          "latest_id",
+          "latest_thread_id",
+          "decision"
+        ],
+        "title": "TodaySubscription"
       },
       "TokenCreated": {
         "properties": {

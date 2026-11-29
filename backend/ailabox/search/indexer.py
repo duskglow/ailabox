@@ -24,7 +24,7 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from ailabox import senders
+from ailabox import brief, senders
 from ailabox.ai import backlog
 from ailabox.ai.classify import classify_pending
 from ailabox.ai.providers import AIError, Embedder, llm_from_settings
@@ -33,6 +33,8 @@ from ailabox.db.models import Message, MessageChunk, MessageText
 from ailabox.jmap.client import JmapClient, JmapError
 from ailabox.mail.compose import html_to_text
 from ailabox.push.notify import notify_pending
+from ailabox.risk import learned
+from ailabox.risk.scorer import score_pending
 from ailabox.rules.engine import run_pending
 from ailabox.safe import clean
 
@@ -360,6 +362,10 @@ class Indexer:
                 await notify_pending(self.sessionmaker, self.settings, account_id)
             except Exception:
                 log.exception("Account %s: notifications failed", account_id)
+            # Scam checks: new mail first, then the rest of the mailbox. No model needed.
+            done += await score_pending(
+                self.jmap, self.sessionmaker, self.settings, account_id, jmap_account
+            )
             if done:
                 ai_wake.set()  # there's new text to embed
             return done
@@ -378,6 +384,18 @@ class Indexer:
                 self.sessionmaker,
                 self.llm if self.settings.ai.llm_classification else None,
                 account_id,
+            )
+            # The junk detector learns from your mail once a day.
+            await learned.maybe_train(
+                self.sessionmaker, account_id, self.embedder.model if self.embedder else None
+            )
+            # Today's briefing is rewritten when new notes have come in.
+            done += await brief.refresh(
+                self.sessionmaker,
+                self.settings,
+                self.llm,
+                account_id,
+                self.embedder.model if self.embedder else None,
             )
             return done
 

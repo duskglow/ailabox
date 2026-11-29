@@ -283,6 +283,24 @@ def create_admin_cmd(
         raise typer.Exit(1)
 
 
+@app.command("risk-report")
+def risk_report(
+    examples: Annotated[int, typer.Option(help="False alarms to show, at random.")] = 10,
+) -> None:
+    """How the scam checks score your own mail: junk against mail you kept. Read-only."""
+    from sqlalchemy import select
+
+    from ailabox.db.models import Account
+    from ailabox.risk.report import report
+
+    async def run(db: Any) -> None:
+        for account in await db.scalars(select(Account)):
+            typer.echo(f"== {account.email_address or account.id}")
+            await report(db, account.id, typer.echo, examples)
+
+    asyncio.run(_with_db(run))
+
+
 @app.command()
 def openapi(
     output: Annotated[

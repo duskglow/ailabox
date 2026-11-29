@@ -93,6 +93,7 @@ async def test_suggestions_tags_and_awaiting(
     from ailabox.config import Settings
     from ailabox.db import engine as db_engine
     from ailabox.db.models import Account
+    from ailabox.risk.scorer import score_pending
     from ailabox.rules.engine import run_pending
     from ailabox.search.indexer import Indexer
     from ailabox.sync.engine import AccountSync
@@ -142,6 +143,8 @@ async def test_suggestions_tags_and_awaiting(
             pass
         await run_pending(jmap, sessions, account.id, jmap_account, "english")
         while await indexer.embed(account.id):
+            pass
+        while await score_pending(jmap, sessions, settings, account.id, jmap_account):
             pass
         while await classify_pending(
             jmap,

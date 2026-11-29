@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ailabox import keys
 from ailabox.auth.sessions import DB, AppSettings, Principal, require_scope
 from ailabox.db import engine as db_engine
-from ailabox.db.models import Account, Mailbox, Message, ScheduledSend, Suggestion
+from ailabox.db.models import Account, Mailbox, Message, MessageRisk, ScheduledSend, Suggestion
 from ailabox.jmap.client import JmapClient, JmapError
 from ailabox.mail import later
 from ailabox.mail import proxy as image_proxy
@@ -199,6 +199,12 @@ class SecurityOut(BaseModel):
     error: str | None = Field(description="Why it couldn't be decrypted or checked.")
 
 
+class RiskOut(BaseModel):
+    level: Literal["ok", "suspicious", "scam"]
+    score: int
+    reasons: list[str] = Field(description="What the checks found, strongest first.")
+
+
 class MessageDetail(MessageSummary):
     html: str
     remote_images: int
@@ -220,6 +226,10 @@ class MessageDetail(MessageSummary):
     )
     ai_tags: list[str]
     ai_note: str | None
+    risk: RiskOut | None = Field(
+        default=None,
+        description="Scam checks, when they found something (level suspicious or scam).",
+    )
     suggestions: list[SuggestionBrief] = Field(description="Pending label suggestions.")
     snoozed_until: datetime | None = Field(
         default=None, description="Set while the conversation is snoozed."
@@ -280,6 +290,17 @@ def _summary(m: Message, ids: dict[str, uuid.UUID]) -> dict[str, Any]:
         "size": m.size,
         "mailbox_ids": [ids[j] for j in m.mailbox_ids if j in ids],
     }
+
+
+async def _risk_out(db: DB, message_id: uuid.UUID) -> RiskOut | None:
+    row = await db.get(MessageRisk, message_id)
+    if row is None or row.level == "ok":
+        return None
+    return RiskOut(
+        level=row.level,
+        score=row.score,
+        reasons=[str(f.get("detail", "")) for f in row.reasons][:6],
+    )
 
 
 async def _own_message(db: DB, account: Account, message_id: uuid.UUID) -> Message:
@@ -616,6 +637,7 @@ async def get_message(
         has_invitation=body.has_invitation,
         ai_tags=list(m.ai_tags),
         ai_note=m.ai_note,
+        risk=await _risk_out(db, m.id),
         suggestions=[
             SuggestionBrief(
                 id=s.id,

@@ -35,6 +35,7 @@ nav:
       - DNS and deliverability: dns.md
       - Migrate from Proton or IMAP: migration.md
   - Use:
+      - Today and scam checks: today.md
       - Search: search.md
       - Views and rules: rules.md
       - Senders: senders.md

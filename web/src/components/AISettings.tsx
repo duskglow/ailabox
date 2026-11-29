@@ -46,6 +46,8 @@ function toForm(c: Config): ConfigIn {
     llm_disable_thinking: c.llm_disable_thinking,
     llm_classification: c.llm_classification,
     suggest_labels: c.suggest_labels,
+    today_briefing: c.today_briefing,
+    today_hide_scams: c.today_hide_scams,
   }
 }
 
@@ -264,7 +266,24 @@ function AIForm({ config }: { config: Config }) {
             onChange={(e) => set('llm_classification', e.target.checked)}
           />{' '}
           Let the language model read my mail (subjects and excerpts), to help sort it, suggest categories for
-          senders, and point out mail that needs a reply.
+          senders, point out mail that needs a reply or action, judge whether it looks like a scam, and write the
+          one-line notes Today is built from.
+        </label>
+        <label className="check-row small">
+          <input
+            type="checkbox"
+            checked={form.today_briefing}
+            onChange={(e) => set('today_briefing', e.target.checked)}
+          />{' '}
+          Write a short summary of the day's mail in Today. Built from those notes, so it needs the option above.
+        </label>
+        <label className="check-row small">
+          <input
+            type="checkbox"
+            checked={form.today_hide_scams}
+            onChange={(e) => set('today_hide_scams', e.target.checked)}
+          />{' '}
+          Leave likely scams out of Today. They're counted there, and stay in your mail.
         </label>
         {cloud && form.llm_classification && (
           <p className="notice small">
