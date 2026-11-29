@@ -14,6 +14,7 @@ import { whenText } from '../lib/when'
 import type { ContactSeed } from './ContactsDialog'
 import { InvitationCard } from './InvitationCard'
 import { MessageSecurity } from './MessageSecurity'
+import { TranslateBar, TranslatedText, type Translation } from './TranslateBar'
 
 interface Props {
   threadId: string
@@ -216,6 +217,7 @@ function MessageBody({
   onAddContact: Props['onAddContact']
 }) {
   const [images, setImages] = useState(false)
+  const [translation, setTranslation] = useState<Translation | null>(null)
   const detail = useMessage(m.id, images)
   const rules = useQuery({
     queryKey: ['rulelog', m.id],
@@ -279,6 +281,15 @@ function MessageBody({
             />
           )}
           <AiBar detail={detail.data} onNotice={onNotice} />
+          {detail.data.translation && (
+            <TranslateBar
+              messageId={m.id}
+              offer={detail.data.translation}
+              translation={translation}
+              onTranslation={setTranslation}
+              onNotice={(text) => onNotice(text)}
+            />
+          )}
           {detail.data.remote_images > 0 && !detail.data.remote_images_loaded && (
             <div className="notice small">
               Remote images are hidden to protect your privacy.{' '}
@@ -287,7 +298,11 @@ function MessageBody({
               </button>
             </div>
           )}
-          {(detail.data.html || !detail.data.security?.error) && <MessageFrame html={detail.data.html} />}
+          {translation ? (
+            <TranslatedText text={translation.text} lang={translation.target} />
+          ) : (
+            (detail.data.html || !detail.data.security?.error) && <MessageFrame html={detail.data.html} />
+          )}
           {detail.data.attachments.length > 0 && (
             <ul className="attachments">
               {detail.data.attachments.map((a) => (

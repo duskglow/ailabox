@@ -33,6 +33,7 @@ async def test_text_keeps_going_while_embedding_is_slow(monkeypatch: pytest.Monk
 
     ix.index_text = index_text  # type: ignore[method-assign]
     ix.embed = embed  # type: ignore[method-assign]
+    ix.detect_languages = nothing  # type: ignore[method-assign]
     ix.sessionmaker = None  # type: ignore[assignment]
     ix.jmap = None  # type: ignore[assignment]
     ix.embedder = None

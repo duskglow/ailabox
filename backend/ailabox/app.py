@@ -43,6 +43,15 @@ async def _startup(settings: Settings) -> None:
         )
 
 
+async def _unload_idle_translators() -> None:
+    """Free the memory of built-in translation packs nobody has used for a while."""
+    from ailabox.translate import builtin
+
+    while True:
+        await asyncio.sleep(60)
+        builtin.sweep()
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
 
@@ -52,9 +61,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await _startup(settings)
         app.state.events.start()
         watcher = ai_runtime.start_watching(settings, db_engine.session_factory())
+        sweeper = asyncio.create_task(_unload_idle_translators())
         try:
             yield
         finally:
+            sweeper.cancel()
             await ai_runtime.stop_watching(watcher)
             await app.state.events.stop()
             await close_shared_clients()

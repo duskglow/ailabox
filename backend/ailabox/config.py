@@ -303,6 +303,22 @@ class RiskSettings(BaseModel):
     )
 
 
+class TranslationSettings(BaseModel):
+    """Where translation models are kept. Choosing how to translate is done in the app."""
+
+    models_dir: str = Field(
+        "/var/lib/ailabox/models",
+        description=(
+            "Directory for the built-in translator's language packs (downloaded from "
+            "Settings → Translation). Keep it on a volume so packs survive upgrades."
+        ),
+    )
+    index_url: str = Field(
+        "https://raw.githubusercontent.com/argosopentech/argospm-index/main/index.json",
+        description="Where the list of downloadable language packs (Argos models) comes from.",
+    )
+
+
 class Settings(BaseSettings):
     """All Ailabox settings."""
 
@@ -320,6 +336,7 @@ class Settings(BaseSettings):
     search: SearchSettings = Field(default_factory=SearchSettings)
     security: SecuritySettings = Field(default_factory=SecuritySettings)
     risk: RiskSettings = Field(default_factory=RiskSettings)
+    translation: TranslationSettings = Field(default_factory=TranslationSettings)
 
     @classmethod
     def settings_customise_sources(

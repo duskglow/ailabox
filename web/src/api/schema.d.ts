@@ -1115,6 +1115,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/messages/{message_id}/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Translate Message
+         * @description The message translated into your language (made once, then kept).
+         */
+        post: operations["translate_message_api_v1_messages__message_id__translate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/translation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Translation */
+        get: operations["get_translation_api_v1_admin_translation_get"];
+        /** Put Translation */
+        put: operations["put_translation_api_v1_admin_translation_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/translation/available": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Available */
+        get: operations["available_api_v1_admin_translation_available_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/translation/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install
+         * @description Download what's needed to translate ``lang`` into your language, in the background.
+         */
+        post: operations["install_api_v1_admin_translation_install_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/translation/packs/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove
+         * @description Remove a language pack (or forget a failed install).
+         */
+        delete: operations["remove_api_v1_admin_translation_packs__key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/translation/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check
+         * @description Try the chosen engine (unsaved settings) on a sample sentence.
+         */
+        post: operations["check_api_v1_admin_translation_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/views": {
         parameters: {
             query?: never;
@@ -2640,6 +2755,17 @@ export interface components {
             /** Inline */
             inline: boolean;
         };
+        /**
+         * AvailableOut
+         * @description Languages that can be installed for the built-in translator.
+         */
+        AvailableOut: {
+            /**
+             * Languages
+             * @description One entry per language you can translate from.
+             */
+            languages: components["schemas"]["PackOut"][];
+        };
         /** Body_import_cert_api_v1_smime_certs_import_post */
         Body_import_cert_api_v1_smime_certs_import_post: {
             /** File */
@@ -2759,6 +2885,21 @@ export interface components {
              */
             created_at: string;
         };
+        /** CheckIn */
+        CheckIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "builtin" | "llm" | "remote" | "off";
+            /**
+             * Remote Url
+             * @default
+             */
+            remote_url: string;
+            /** Remote Api Key */
+            remote_api_key?: string | null;
+        };
         /** ChipOut */
         ChipOut: {
             /** Field */
@@ -2800,6 +2941,68 @@ export interface components {
              * @description The draft this replaces; it's deleted once saved or sent.
              */
             draft_id?: string | null;
+        };
+        /** ConfigIn */
+        ConfigIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "builtin" | "llm" | "remote" | "off";
+            /**
+             * Remote Url
+             * @default
+             */
+            remote_url: string;
+            /**
+             * Remote Api Key
+             * @description Null keeps the saved key; empty removes it.
+             */
+            remote_api_key?: string | null;
+            /**
+             * Target
+             * @default en
+             */
+            target: string;
+            /** Read Languages */
+            read_languages?: string[];
+            /**
+             * Llm Languages
+             * @description Translated by the language model instead (when one may read mail).
+             */
+            llm_languages?: string[];
+        };
+        /** ConfigOut */
+        ConfigOut: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "builtin" | "llm" | "remote" | "off";
+            /** Remote Url */
+            remote_url: string;
+            /** Has Remote Api Key */
+            has_remote_api_key: boolean;
+            /** Target */
+            target: string;
+            /** Read Languages */
+            read_languages: string[];
+            /** Llm Languages */
+            llm_languages: string[];
+            /**
+             * Llm Available
+             * @description A language model may read mail (Settings → AI).
+             */
+            llm_available: boolean;
+            /** Installed */
+            installed: components["schemas"]["PackOut"][];
+            /**
+             * Languages
+             * @description Language names by code.
+             */
+            languages: {
+                [key: string]: string;
+            };
         };
         /** ContactBrief */
         ContactBrief: {
@@ -3518,6 +3721,22 @@ export interface components {
              */
             skipped: number;
         };
+        /** InstallIn */
+        InstallIn: {
+            /**
+             * Lang
+             * @description The language to translate from.
+             */
+            lang: string;
+        };
+        /** InstallOut */
+        InstallOut: {
+            /**
+             * Packs
+             * @description Language packs being downloaded.
+             */
+            packs: string[];
+        };
         /** InterpretIn */
         InterpretIn: {
             /** Text */
@@ -3822,6 +4041,13 @@ export interface components {
             ai_tags: string[];
             /** Ai Note */
             ai_note: string | null;
+            /**
+             * Lang
+             * @description The language it's written in.
+             */
+            lang?: string | null;
+            /** @description Set when a translation can be offered (see /translate). */
+            translation?: components["schemas"]["Offer"] | null;
             /** @description Scam checks, when they found something (level suspicious or scam). */
             risk?: components["schemas"]["RiskOut"] | null;
             /**
@@ -3877,6 +4103,60 @@ export interface components {
             size: number;
             /** Mailbox Ids */
             mailbox_ids: string[];
+        };
+        /** Offer */
+        Offer: {
+            /** Lang */
+            lang: string;
+            /** Lang Name */
+            lang_name: string;
+            /** Target */
+            target: string;
+            /** Target Name */
+            target_name: string;
+            /**
+             * Status
+             * @description ready: can translate now; not_installed: an administrator can install the language pack; unsupported: no pack exists for this language.
+             * @enum {string}
+             */
+            status: "ready" | "not_installed" | "unsupported";
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "builtin" | "llm" | "remote" | "off";
+        };
+        /** PackOut */
+        PackOut: {
+            /** Key */
+            key: string;
+            /** Source */
+            source: string;
+            /** Source Name */
+            source_name: string;
+            /** Target */
+            target: string;
+            /** Target Name */
+            target_name: string;
+            /** Installed */
+            installed: boolean;
+            /** Installing */
+            installing: boolean;
+            /**
+             * Downloaded
+             * @description Bytes so far, while installing.
+             */
+            downloaded: number;
+            /**
+             * Size
+             * @description Bytes expected, while installing (0: not known yet).
+             */
+            size: number;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
         };
         /** PasswordChangeIn */
         PasswordChangeIn: {
@@ -5069,6 +5349,24 @@ export interface components {
             /** Otpauth Uri */
             otpauth_uri: string;
         };
+        /** TranslationOut */
+        TranslationOut: {
+            /**
+             * Text
+             * @description Plain text. Links and images stay in the original.
+             */
+            text: string;
+            /** Source */
+            source: string;
+            /** Source Name */
+            source_name: string;
+            /** Target */
+            target: string;
+            /** Target Name */
+            target_name: string;
+            /** Engine */
+            engine: string;
+        };
         /** UnsnoozeIn */
         UnsnoozeIn: {
             /** Thread Ids */
@@ -5313,6 +5611,13 @@ export interface components {
              * @default false
              */
             use_llm: boolean;
+        };
+        /** CheckOut */
+        ailabox__api__v1__translate__CheckOut: {
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
         };
     };
     responses: never;
@@ -7294,6 +7599,205 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    translate_message_api_v1_messages__message_id__translate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_translation_api_v1_admin_translation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigOut"];
+                };
+            };
+        };
+    };
+    put_translation_api_v1_admin_translation_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    available_api_v1_admin_translation_available_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailableOut"];
+                };
+            };
+        };
+    };
+    install_api_v1_admin_translation_install_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_v1_admin_translation_packs__key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_api_v1_admin_translation_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ailabox__api__v1__translate__CheckOut"];
+                };
             };
             /** @description Validation Error */
             422: {

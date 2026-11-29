@@ -27,6 +27,14 @@ use the new name.
   large import while embeddings follow at the model's pace.
 
 ### Added
+- **Translation**: each message's language is detected (search with lang:). Mail in a
+  language you don't read offers "Translate"; the original stays on screen until you
+  ask. Translate built in (open Argos models on the server's CPU, language packs
+  installed from Settings → Translation, nothing to install by hand), with the
+  language model from Settings → AI, or with a LibreTranslate server such as its CUDA
+  build on a GPU machine. Japanese, Korean and Chinese (adjustable) go to the
+  language model, which handles them far better than small translation models.
+  Translations are plain text and kept once made.
 - **Today**: a briefing on the day's mail at the top of the sidebar: a short written
   summary whose every sentence links to its messages, what needs you (needs-reply, the
   new needs-action tag and starred mail, carried for up to 14 days), the day's

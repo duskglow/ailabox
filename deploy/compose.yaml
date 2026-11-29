@@ -23,6 +23,8 @@ services:
       AILABOX_CONFIG: /etc/ailabox/ailabox.toml
     volumes:
       - ./ailabox.toml:/etc/ailabox/ailabox.toml:ro
+      # Translation language packs downloaded from Settings → Translation.
+      - models:/var/lib/ailabox/models
     depends_on:
       db:
         condition: service_healthy
@@ -116,6 +118,7 @@ volumes:
   stalwart_data:
   db_data:
   ollama_data:
+  models:
 
 networks:
   internal:

@@ -11,6 +11,7 @@ import { ImportSettings } from './ImportSettings'
 import { LabelSuggestionSettings } from './LabelSuggestionSettings'
 import { NotificationSettings } from './NotificationSettings'
 import { SendingSettings } from './SendingSettings'
+import { TranslationSettings } from './TranslationSettings'
 import type { SettingsTab } from '../lib/settingsTabs'
 
 const TABS: { id: SettingsTab; label: string; admin?: boolean }[] = [
@@ -20,6 +21,7 @@ const TABS: { id: SettingsTab; label: string; admin?: boolean }[] = [
   { id: 'domains', label: 'Domains', admin: true },
   { id: 'import', label: 'Import', admin: true },
   { id: 'ai', label: 'AI', admin: true },
+  { id: 'translation', label: 'Translation', admin: true },
   { id: 'security', label: 'Security' },
 ]
 
@@ -81,6 +83,7 @@ export function SecuritySettings({
           {tab === 'addresses' && <AddressSettings isAdmin={user.is_admin} />}
           {tab === 'encryption' && <EncryptionSettings />}
           {tab === 'ai' && <AISettings />}
+          {tab === 'translation' && <TranslationSettings />}
           {tab === 'domains' && user.is_admin && <DomainSettings />}
           {tab === 'import' && user.is_admin && <ImportSettings />}
           {tab === 'security' && (

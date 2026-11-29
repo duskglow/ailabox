@@ -37,11 +37,13 @@ from ailabox.risk import learned
 from ailabox.risk.scorer import score_pending
 from ailabox.rules.engine import run_pending
 from ailabox.safe import clean
+from ailabox.translate.detect import detect
 
 log = logging.getLogger(__name__)
 
 TEXT_BATCH = 40
 EMBED_MESSAGES_BATCH = 24
+LANG_BATCH = 200
 MAX_BODY_BYTES = 256 * 1024
 MAX_TEXT_CHARS = 100_000
 CHUNK_CHARS = 1200
@@ -228,6 +230,42 @@ class Indexer:
         chosen = html or collect(email.get("textBody") or [], want_html=False)
         return "\n\n".join(chosen)[:MAX_TEXT_CHARS]
 
+    # --- languages -----------------------------------------------------------------
+
+    async def detect_languages(self, account_id: uuid.UUID) -> int:
+        """Tell the language of a batch of indexed messages. Returns how many were done."""
+        async with self.sessionmaker() as db:
+            rows = (
+                await db.execute(
+                    select(Message.id, MessageText.text)
+                    .outerjoin(MessageText, MessageText.message_id == Message.id)
+                    .where(
+                        Message.account_id == account_id,
+                        Message.lang_pending.is_(True),
+                        Message.text_indexed_at.is_not(None),
+                    )
+                    .order_by(Message.received_at.desc())
+                    .limit(LANG_BATCH)
+                )
+            ).all()
+            if not rows:
+                return 0
+
+            def work() -> list[tuple[uuid.UUID, str | None]]:
+                # What its author wrote, not the quoted message it may be replying to.
+                return [(mid, detect(own_text(body or ""))) for mid, body in rows]
+
+            found = await asyncio.to_thread(work)
+            by_lang: dict[str | None, list[uuid.UUID]] = {}
+            for mid, lang in found:
+                by_lang.setdefault(lang, []).append(mid)
+            for lang, ids in by_lang.items():
+                await db.execute(
+                    update(Message).where(Message.id.in_(ids)).values(lang=lang, lang_pending=False)
+                )
+            await db.commit()
+            return len(rows)
+
     # --- embeddings ----------------------------------------------------------------
 
     async def embed(self, account_id: uuid.UUID) -> int:
@@ -363,6 +401,7 @@ class Indexer:
             except Exception:
                 log.exception("Account %s: notifications failed", account_id)
             # Scam checks: new mail first, then the rest of the mailbox. No model needed.
+            done += await self.detect_languages(account_id)
             done += await score_pending(
                 self.jmap, self.sessionmaker, self.settings, account_id, jmap_account
             )

@@ -415,3 +415,26 @@ Servers whose Authentication-Results headers are believed, besides this server's
 - Environment: `AILABOX_RISK__PHONE_REGION`
 
 Country (two letters) assumed for phone numbers written without a country code, when checking whether a number a message asks you to call is real.
+
+
+## `[translation]`
+
+Where translation models are kept. Choosing how to translate is done in the app.
+
+
+### `translation.models_dir`
+
+- Type: `str`
+- Default: `"/var/lib/ailabox/models"`
+- Environment: `AILABOX_TRANSLATION__MODELS_DIR`
+
+Directory for the built-in translator's language packs (downloaded from Settings → Translation). Keep it on a volume so packs survive upgrades.
+
+
+### `translation.index_url`
+
+- Type: `str`
+- Default: `"https://raw.githubusercontent.com/argosopentech/argospm-index/main/index.json"`
+- Environment: `AILABOX_TRANSLATION__INDEX_URL`
+
+Where the list of downloadable language packs (Argos models) comes from.

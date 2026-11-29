@@ -229,6 +229,12 @@ class Message(Base):
     # One or two lines from the language model on what the message is about, for the
     # Today briefing. Never written for mail that scores as a likely scam.
     ai_digest: Mapped[str | None] = mapped_column(Text)
+    # The language it's written in (ISO 639-1), if it could be told (ailabox/translate).
+    lang: Mapped[str | None] = mapped_column(String(8))
+    # Set until its language has been looked at.
+    lang_pending: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     # Set until the scam checks have looked at it (ailabox/risk/scorer.py).
     risk_pending: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
@@ -250,6 +256,12 @@ class Message(Base):
         Index("ix_message_account_message_id", "account_id", text("lower(message_id_header)")),
         Index("ix_message_account_sender_domain", "account_id", "sender_domain"),
         Index("ix_message_account_sender_email", "account_id", "sender_email"),
+        Index(
+            "ix_message_lang_pending",
+            "account_id",
+            "received_at",
+            postgresql_where=text("lang_pending AND text_indexed_at IS NOT NULL"),
+        ),
         Index(
             "ix_message_risk_pending",
             "account_id",
@@ -292,6 +304,23 @@ class MessageRisk(Base):
             "level",
             postgresql_where=text("level <> 'ok'"),
         ),
+    )
+
+
+class MessageTranslation(Base):
+    """A message's text translated into one language, kept so it's translated once."""
+
+    __tablename__ = "message_translation"
+
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("message.id", ondelete="CASCADE"), primary_key=True
+    )
+    target: Mapped[str] = mapped_column(String(8), primary_key=True)
+    source: Mapped[str] = mapped_column(String(8), nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    engine: Mapped[str] = mapped_column(String(20), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
     )
 
 

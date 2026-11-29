@@ -2906,6 +2906,251 @@
         }
       }
     },
+    "/api/v1/messages/{message_id}/translate": {
+      "post": {
+        "tags": [
+          "translate"
+        ],
+        "summary": "Translate Message",
+        "description": "The message translated into your language (made once, then kept).",
+        "operationId": "translate_message_api_v1_messages__message_id__translate_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/translation": {
+      "get": {
+        "tags": [
+          "translate"
+        ],
+        "summary": "Get Translation",
+        "operationId": "get_translation_api_v1_admin_translation_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "translate"
+        ],
+        "summary": "Put Translation",
+        "operationId": "put_translation_api_v1_admin_translation_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/translation/available": {
+      "get": {
+        "tags": [
+          "translate"
+        ],
+        "summary": "Available",
+        "operationId": "available_api_v1_admin_translation_available_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/translation/install": {
+      "post": {
+        "tags": [
+          "translate"
+        ],
+        "summary": "Install",
+        "description": "Download what's needed to translate ``lang`` into your language, in the background.",
+        "operationId": "install_api_v1_admin_translation_install_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/translation/packs/{key}": {
+      "delete": {
+        "tags": [
+          "translate"
+        ],
+        "summary": "Remove",
+        "description": "Remove a language pack (or forget a failed install).",
+        "operationId": "remove_api_v1_admin_translation_packs__key__delete",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/translation/check": {
+      "post": {
+        "tags": [
+          "translate"
+        ],
+        "summary": "Check",
+        "description": "Try the chosen engine (unsaved settings) on a sample sentence.",
+        "operationId": "check_api_v1_admin_translation_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ailabox__api__v1__translate__CheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/views": {
       "get": {
         "tags": [
@@ -6613,6 +6858,24 @@
         ],
         "title": "AttachmentOut"
       },
+      "AvailableOut": {
+        "properties": {
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/PackOut"
+            },
+            "type": "array",
+            "title": "Languages",
+            "description": "One entry per language you can translate from."
+          }
+        },
+        "type": "object",
+        "required": [
+          "languages"
+        ],
+        "title": "AvailableOut",
+        "description": "Languages that can be installed for the built-in translator."
+      },
       "Body_import_cert_api_v1_smime_certs_import_post": {
         "properties": {
           "file": {
@@ -6914,6 +7177,43 @@
         ],
         "title": "CertOut"
       },
+      "CheckIn": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "builtin",
+              "llm",
+              "remote",
+              "off"
+            ],
+            "title": "Mode"
+          },
+          "remote_url": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Remote Url",
+            "default": ""
+          },
+          "remote_api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote Api Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "CheckIn"
+      },
       "ChipOut": {
         "properties": {
           "field": {
@@ -7026,6 +7326,141 @@
           "identity_id"
         ],
         "title": "ComposeIn"
+      },
+      "ConfigIn": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "builtin",
+              "llm",
+              "remote",
+              "off"
+            ],
+            "title": "Mode"
+          },
+          "remote_url": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Remote Url",
+            "default": ""
+          },
+          "remote_api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote Api Key",
+            "description": "Null keeps the saved key; empty removes it."
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 2,
+            "title": "Target",
+            "default": "en"
+          },
+          "read_languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Read Languages"
+          },
+          "llm_languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Llm Languages",
+            "description": "Translated by the language model instead (when one may read mail)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "ConfigIn"
+      },
+      "ConfigOut": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "builtin",
+              "llm",
+              "remote",
+              "off"
+            ],
+            "title": "Mode"
+          },
+          "remote_url": {
+            "type": "string",
+            "title": "Remote Url"
+          },
+          "has_remote_api_key": {
+            "type": "boolean",
+            "title": "Has Remote Api Key"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "read_languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Read Languages"
+          },
+          "llm_languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Llm Languages"
+          },
+          "llm_available": {
+            "type": "boolean",
+            "title": "Llm Available",
+            "description": "A language model may read mail (Settings \u2192 AI)."
+          },
+          "installed": {
+            "items": {
+              "$ref": "#/components/schemas/PackOut"
+            },
+            "type": "array",
+            "title": "Installed"
+          },
+          "languages": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Languages",
+            "description": "Language names by code."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "remote_url",
+          "has_remote_api_key",
+          "target",
+          "read_languages",
+          "llm_languages",
+          "llm_available",
+          "installed",
+          "languages"
+        ],
+        "title": "ConfigOut"
       },
       "ContactBrief": {
         "properties": {
@@ -8679,6 +9114,39 @@
         ],
         "title": "ImportResult"
       },
+      "InstallIn": {
+        "properties": {
+          "lang": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 2,
+            "title": "Lang",
+            "description": "The language to translate from."
+          }
+        },
+        "type": "object",
+        "required": [
+          "lang"
+        ],
+        "title": "InstallIn"
+      },
+      "InstallOut": {
+        "properties": {
+          "packs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Packs",
+            "description": "Language packs being downloaded."
+          }
+        },
+        "type": "object",
+        "required": [
+          "packs"
+        ],
+        "title": "InstallOut"
+      },
       "InterpretIn": {
         "properties": {
           "text": {
@@ -9435,6 +9903,29 @@
             ],
             "title": "Ai Note"
           },
+          "lang": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lang",
+            "description": "The language it's written in."
+          },
+          "translation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Offer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when a translation can be offered (see /translate)."
+          },
           "risk": {
             "anyOf": [
               {
@@ -9624,6 +10115,116 @@
           "mailbox_ids"
         ],
         "title": "MessageSummary"
+      },
+      "Offer": {
+        "properties": {
+          "lang": {
+            "type": "string",
+            "title": "Lang"
+          },
+          "lang_name": {
+            "type": "string",
+            "title": "Lang Name"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "target_name": {
+            "type": "string",
+            "title": "Target Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "not_installed",
+              "unsupported"
+            ],
+            "title": "Status",
+            "description": "ready: can translate now; not_installed: an administrator can install the language pack; unsupported: no pack exists for this language."
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "builtin",
+              "llm",
+              "remote",
+              "off"
+            ],
+            "title": "Engine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lang",
+          "lang_name",
+          "target",
+          "target_name",
+          "status",
+          "engine"
+        ],
+        "title": "Offer"
+      },
+      "PackOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "target_name": {
+            "type": "string",
+            "title": "Target Name"
+          },
+          "installed": {
+            "type": "boolean",
+            "title": "Installed"
+          },
+          "installing": {
+            "type": "boolean",
+            "title": "Installing"
+          },
+          "downloaded": {
+            "type": "integer",
+            "title": "Downloaded",
+            "description": "Bytes so far, while installing."
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "description": "Bytes expected, while installing (0: not known yet)."
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "source",
+          "source_name",
+          "target",
+          "target_name",
+          "installed",
+          "installing",
+          "downloaded",
+          "size"
+        ],
+        "title": "PackOut"
       },
       "PasswordChangeIn": {
         "properties": {
@@ -12356,6 +12957,45 @@
         ],
         "title": "TotpSetupOut"
       },
+      "TranslationOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Plain text. Links and images stay in the original."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "target_name": {
+            "type": "string",
+            "title": "Target Name"
+          },
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "source",
+          "source_name",
+          "target",
+          "target_name",
+          "engine"
+        ],
+        "title": "TranslationOut"
+      },
       "UnsnoozeIn": {
         "properties": {
           "thread_ids": {
@@ -12973,6 +13613,24 @@
         },
         "type": "object",
         "title": "RunIn"
+      },
+      "ailabox__api__v1__translate__CheckOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "message"
+        ],
+        "title": "CheckOut"
       }
     }
   }

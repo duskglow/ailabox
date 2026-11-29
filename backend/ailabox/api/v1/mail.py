@@ -38,6 +38,7 @@ from ailabox.search.engine import matching_messages
 from ailabox.smime.core import SmimeError
 from ailabox.smime.store import load_store, remember_signer
 from ailabox.stalwart import StalwartAccount, find_account, shared_client
+from ailabox.translate import service as translate_service
 
 router = APIRouter(tags=["mail"])
 
@@ -226,6 +227,10 @@ class MessageDetail(MessageSummary):
     )
     ai_tags: list[str]
     ai_note: str | None
+    lang: str | None = Field(default=None, description="The language it's written in.")
+    translation: translate_service.Offer | None = Field(
+        default=None, description="Set when a translation can be offered (see /translate)."
+    )
     risk: RiskOut | None = Field(
         default=None,
         description="Scam checks, when they found something (level suspicious or scam).",
@@ -535,6 +540,7 @@ async def get_message(
     db: DB,
     jmap: Jmap,
     response: Response,
+    settings: AppSettings,
     images: bool = Query(False, description="Load remote images through the proxy."),
 ) -> MessageDetail:
     """A message with its sanitised HTML body and attachments."""
@@ -638,6 +644,12 @@ async def get_message(
         ai_tags=list(m.ai_tags),
         ai_note=m.ai_note,
         risk=await _risk_out(db, m.id),
+        lang=m.lang,
+        translation=(
+            None
+            if security is not None
+            else translate_service.offer(await translate_service.load(db), settings, m.lang)
+        ),
         suggestions=[
             SuggestionBrief(
                 id=s.id,

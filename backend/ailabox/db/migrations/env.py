@@ -30,6 +30,10 @@ def run_migrations_offline() -> None:
 
 
 def _do_run(connection: Connection) -> None:
+    # A migration that can't lock a table (another connection is using it) gives up
+    # after a while instead of waiting silently; the API restarts and tries again.
+    connection.exec_driver_sql("SET lock_timeout = '30s'")
+    connection.commit()  # a session setting; the migrations get their own transaction
     context.configure(connection=connection, target_metadata=target_metadata)
     with context.begin_transaction():
         context.run_migrations()
