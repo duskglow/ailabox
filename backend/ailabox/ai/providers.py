@@ -33,7 +33,21 @@ DEFAULT_CLAUDE_MODEL = "claude-opus-5-5"
 
 
 class AIError(Exception):
-    """A provider failed or returned something unusable."""
+    """A provider failed or returned something unusable.
+
+    ``retryable``: the model is unreachable or overloaded right now (no connection, a
+    timeout, a server error, rate limiting), so the same request may work later. Work on
+    new mail waits for it rather than going ahead without the model. Otherwise the
+    problem is with this request, and retrying won't help.
+    """
+
+    def __init__(self, message: str, retryable: bool = False):
+        super().__init__(message)
+        self.retryable = retryable
+
+
+def _status_error(what: str, r: httpx.Response) -> AIError:
+    return AIError(f"{what} failed ({r.status_code}): {r.text[:200]}", r.status_code >= 500)
 
 
 class Embedder(Protocol):
@@ -84,7 +98,7 @@ class OllamaEmbedder:
                 json={"model": self.model, "input": _prefixed(self.model, texts, kind)},
             )
         if r.status_code != 200:
-            raise AIError(f"Ollama embeddings failed ({r.status_code}): {r.text[:200]}")
+            raise _status_error("Ollama embeddings", r)
         vectors: list[list[float]] = r.json()["embeddings"]
         return vectors
 
@@ -113,7 +127,7 @@ class OpenAICompatibleEmbedder:
                 json={"model": self.model, "input": _prefixed(self.model, texts, kind)},
             )
         if r.status_code != 200:
-            raise AIError(f"Embeddings failed ({r.status_code}): {r.text[:200]}")
+            raise _status_error("Embeddings", r)
         data = sorted(r.json()["data"], key=lambda d: d["index"])
         return [d["embedding"] for d in data]
 
@@ -128,9 +142,11 @@ def provider_errors(what: str) -> Iterator[None]:
     except AIError:
         raise
     except httpx.TimeoutException as e:
-        raise AIError(f"{what} took too long to answer.") from e
+        raise AIError(f"{what} took too long to answer.", retryable=True) from e
     except httpx.HTTPError as e:
-        raise AIError(f"Couldn't reach {what.lower()} ({e.__class__.__name__}).") from e
+        raise AIError(
+            f"Couldn't reach {what.lower()} ({e.__class__.__name__}).", retryable=True
+        ) from e
     except (ValueError, KeyError, IndexError, TypeError, AttributeError) as e:
         raise AIError(f"{what} sent an answer that couldn't be read.") from e
 
@@ -190,7 +206,7 @@ class OllamaLLM:
                 },
             )
         if r.status_code != 200:
-            raise AIError(f"Ollama failed ({r.status_code}): {r.text[:200]}")
+            raise _status_error("Ollama", r)
         return _parse_json(r.json()["message"]["content"])
 
 
@@ -242,7 +258,7 @@ class OpenAICompatibleLLM:
                 },
             )
         if r.status_code != 200:
-            raise AIError(f"Language model failed ({r.status_code}): {r.text[:200]}")
+            raise _status_error("Language model", r)
         return _parse_json(r.json()["choices"][0]["message"]["content"])
 
 
@@ -280,13 +296,17 @@ class AnthropicLLM:
                 fallbacks="default",
             )
         except anthropic.RateLimitError as e:
-            raise AIError("Claude is rate-limiting requests; try again shortly.") from e
+            raise AIError(
+                "Claude is rate-limiting requests; try again shortly.", retryable=True
+            ) from e
         except anthropic.AuthenticationError as e:
             raise AIError("The Claude API key was rejected.") from e
         except anthropic.APIStatusError as e:
-            raise AIError(f"Claude API error {e.status_code}: {e.message}") from e
+            raise AIError(
+                f"Claude API error {e.status_code}: {e.message}", e.status_code >= 500
+            ) from e
         except anthropic.APIConnectionError as e:
-            raise AIError("Couldn't reach the Claude API.") from e
+            raise AIError("Couldn't reach the Claude API.", retryable=True) from e
         if response.stop_reason == "refusal":
             raise AIError("The model declined this request.")
         if response.stop_reason == "max_tokens":

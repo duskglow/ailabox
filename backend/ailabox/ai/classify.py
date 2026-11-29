@@ -52,7 +52,6 @@ NEIGHBOUR_MAX_DISTANCE = 0.5
 GOOD_DISTANCE = 0.3  # neighbours this close count fully; at NEIGHBOUR_MAX_DISTANCE, not at all
 SUGGEST_AT = 0.5
 LLM_CONFIDENCE_CAP = 0.8
-WAIT_FOR_EMBEDDING_SECONDS = 300
 EXCERPT_CHARS = 1500
 NEEDS_REPLY = "needs-reply"
 
@@ -278,13 +277,25 @@ async def classify_pending(
             )
         )
         now = utcnow()
-        # Wait for the embedding, unless it's taking too long.
+        # Wait for each message's embedding, however long the model takes (it may be
+        # down for a while), unless the message has no text to embed.
+        with_text = (
+            set(
+                await db.scalars(
+                    select(MessageText.message_id).where(
+                        MessageText.message_id.in_([m.id for m in ready])
+                    )
+                )
+            )
+            if model is not None and ready
+            else set()
+        )
         ready = [
             m
             for m in ready
             if model is None
             or m.embedded_model == model
-            or (now - m.updated_at).total_seconds() > WAIT_FOR_EMBEDDING_SECONDS
+            or (m.text_indexed_at is not None and m.id not in with_text)
         ]
         if not ready:
             return 0
@@ -301,6 +312,7 @@ async def classify_pending(
             select(Mailbox.jmap_id).where(Mailbox.account_id == account_id, Mailbox.role == "inbox")
         )
         auto: list[tuple[Message, Candidate]] = []
+        done = 0
         for message in ready:
             already_labelled = bool(set(message.mailbox_ids) & label_jmap)
             in_inbox = inbox in message.mailbox_ids
@@ -321,6 +333,11 @@ async def classify_pending(
                         want_label and best is None,
                     )  # fmt: skip
                 except AIError as e:
+                    if e.retryable:
+                        # The model is unavailable: leave this and later mail queued, and
+                        # carry on when it's back.
+                        log.info("Language model unavailable (%s); new mail waits for it", e)
+                        break
                     log.warning("Classification failed for %s: %s", message.id, e)
                     answer = {}
                 if answer.get("needs_reply") and not message.list_id:
@@ -355,6 +372,7 @@ async def classify_pending(
                 if setting.auto_apply_at is not None and best.confidence >= setting.auto_apply_at:
                     auto.append((message, best))
             message.ai_pending = False
+            done += 1
         await db.commit()
 
         for message, best in auto:
@@ -382,7 +400,7 @@ async def classify_pending(
             },
         )
         await db.commit()
-        return len(ready)
+        return done
 
 
 async def _clear(db: AsyncSession, messages: list[Message]) -> None:

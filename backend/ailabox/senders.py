@@ -468,6 +468,7 @@ async def categorize_pending(
             await db.commit()
             return len(rows)
         me = await _me(db, account_id)
+        done = 0
         for row in rows:
             column = "sender_email" if is_address(row.key) else "sender_domain"
             sql = (
@@ -500,7 +501,11 @@ async def categorize_pending(
                         row.category_reason = str(answer.get("reason", ""))[:300]
                         row.categorized_at = utcnow()
                 except AIError as e:
+                    if e.retryable:  # the model is unavailable: ask again when it's back
+                        log.info("Sender categories wait for the language model: %s", e)
+                        return done
                     log.warning("Sender %s: category failed: %s", row.key, e)
             row.category_pending = False
             await db.commit()
-        return len(rows)
+            done += 1
+        return done

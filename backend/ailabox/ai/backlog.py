@@ -166,6 +166,8 @@ async def _ask_llm(
     try:
         answer = await _llm(db, llm, message, body or message.preview, labels, want_label)
     except AIError as e:
+        if e.retryable:
+            raise  # the model is unavailable: the pass waits for it
         log.warning("Sorting: language model failed for %s: %s", message.id, e)
         return None
     if check_reply and answer.get("needs_reply") and not message.list_id:
@@ -221,10 +223,11 @@ async def run_step(
         use_llm = run.use_llm and llm is not None
         now = utcnow()
         looked = suggested = 0
+        paused = False  # waiting for the indexer or the model
         for message in batch:
             embedded = message.embedded_model == model
             if not embedded and await _embedding_pending(db, account_id, model):
-                run.waiting = True  # carry on once the indexer gets here
+                paused = True  # carry on once the indexer gets here
                 break
             best: Candidate | None = None
             if embedded:
@@ -236,7 +239,12 @@ async def run_step(
                 scope.inbox_jmap_id in message.mailbox_ids and message.received_at >= recent
             )
             if use_llm and llm is not None and not from_me and (best is None or check_reply):
-                answer = await _ask_llm(db, llm, message, labels, best is None, check_reply)
+                try:
+                    answer = await _ask_llm(db, llm, message, labels, best is None, check_reply)
+                except AIError as e:
+                    log.info("Sorting waits for the language model: %s", e)
+                    paused = True
+                    break
                 best = best or answer
             if best is not None:
                 await db.execute(
@@ -257,8 +265,7 @@ async def run_step(
                 suggested += 1
             run.cursor_received_at, run.cursor_id = message.received_at, message.id
             looked += 1
-        if looked:
-            run.waiting = False
+        run.waiting = paused
         run.processed += looked
         run.suggested += suggested
         await db.commit()

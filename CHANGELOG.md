@@ -20,6 +20,9 @@ use the new name.
   bound more widely; they're learned again from mail.
 
 ### Changed
+- When the AI models are unreachable (down, restarting, overloaded), new mail waits for
+  them instead of going without label suggestions and needs-reply tags; sorting passes
+  and sender categories pause too. A request a model rejects is still skipped.
 - Indexing runs text and AI work side by side, so the full-text index keeps up with a
   large import while embeddings follow at the model's pace.
 
