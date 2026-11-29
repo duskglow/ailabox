@@ -59,3 +59,35 @@ async def test_one_click_unsubscribe_posts_and_checks_addresses() -> None:
     with pytest.raises(proxy.ProxyError):
         await proxy.one_click_unsubscribe("https://10.0.0.5/u", client)
     await client.aclose()
+
+
+def test_no_reply_addresses() -> None:
+    from ailabox.ai.classify import is_no_reply
+
+    for a in [
+        "noreply@x.example",
+        "no-reply@notify.example",
+        "no_reply@x.example",
+        "donotreply@x.example",
+        "do-not-reply@x.example",
+        "no-reply-aws@x.example",
+    ]:
+        assert is_no_reply(a), a
+    for a in ["jo@example.com", "nora.reply@example.com", "support@x.example"]:
+        assert not is_no_reply(a), a
+
+
+def test_what_never_needs_you() -> None:
+    from ailabox.ai.classify import needs_you
+
+    yes = {"kind": "account", "needs_reply": True, "needs_action": True}
+    # A real account problem from a no-reply address: an action, not a reply.
+    assert needs_you(yes, "no-reply@notify.example", None, None) == (False, True)
+    assert needs_you(yes, "jo@example.com", None, None) == (True, True)
+    # Marketing and surveys never need you, whatever the model says otherwise.
+    for kind in ("marketing", "survey", "newsletter"):
+        assert needs_you({**yes, "kind": kind}, "jo@example.com", None, None) == (False, False)
+    # Nor do senders you've filed away, or that Senders says are marketing.
+    assert needs_you(yes, "jo@example.com", None, "low") == (False, False)
+    assert needs_you(yes, "jo@example.com", "marketing", None) == (False, False)
+    assert needs_you(yes, "jo@example.com", "personal", "keep") == (True, True)

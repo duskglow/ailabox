@@ -89,8 +89,12 @@ async def test_new_mail_waits_for_the_model(app_client: AsyncClient) -> None:
             self.asked += 1
             if self.error:
                 raise self.error
-            return {"label": "none", "label_confidence": 0, "label_reason": "",
-                    "needs_reply": True, "needs_reply_reason": "A question for you."}  # fmt: skip
+            # A digest makes the classifier write to the message before it looks up the
+            # sender, which once tripped over a lazily reloaded column.
+            return {"kind": "personal", "label": "none", "label_confidence": 0,
+                    "label_reason": "", "needs_reply": True,
+                    "needs_reply_reason": "A question for you.",
+                    "digest": "Someone asks a question."}  # fmt: skip
 
     settings = Settings(ai=AISettings(llm_classification=True))  # type: ignore[call-arg]
 

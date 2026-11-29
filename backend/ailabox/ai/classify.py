@@ -38,6 +38,7 @@ from ailabox.db.models import (
     Message,
     MessageRisk,
     MessageText,
+    SenderDecision,
     Suggestion,
     utcnow,
 )
@@ -55,7 +56,7 @@ NEIGHBOUR_MAX_DISTANCE = 0.5
 GOOD_DISTANCE = 0.3  # neighbours this close count fully; at NEIGHBOUR_MAX_DISTANCE, not at all
 SUGGEST_AT = 0.5
 LLM_CONFIDENCE_CAP = 0.8
-EXCERPT_CHARS = 1500
+EXCERPT_CHARS = 3000
 NEEDS_REPLY = "needs-reply"
 NEEDS_ACTION = "needs-action"
 
@@ -199,12 +200,23 @@ async def _similar(
     ]
 
 
+# What kind of mail it is. Mail of the kinds in NEVER_NEEDS_YOU never gets needs-reply
+# or needs-action, whatever else the model says.
+KINDS = [
+    "personal", "work", "account", "transactional", "notification", "newsletter",
+    "marketing", "survey", "other",
+]  # fmt: skip
+NEVER_NEEDS_YOU = {"newsletter", "marketing", "survey"}
+# Senders' categories and decisions (Senders) that mean the same.
+NEVER_NEEDS_YOU_CATEGORIES = {"newsletter", "marketing", "spam"}
+_NO_REPLY = re.compile(r"(^|[._-])(no|do[._-]?not)[._-]?reply($|[._-])|noreply|donotreply")
+
+# Properties in the order the model answers them: deciding what kind of mail it is
+# first makes the rest more careful.
 LLM_SCHEMA = {
     "type": "object",
     "properties": {
-        "label": {"type": "string", "description": "One of the label names, or 'none'."},
-        "label_confidence": {"type": "number"},
-        "label_reason": {"type": "string"},
+        "kind": {"type": "string", "enum": KINDS},
         "needs_reply": {"type": "boolean"},
         "needs_reply_reason": {"type": "string"},
         "needs_action": {"type": "boolean"},
@@ -212,13 +224,36 @@ LLM_SCHEMA = {
         "digest": {"type": "string"},
         "scam_likelihood": {"type": "number"},
         "scam_reason": {"type": "string"},
+        "label": {"type": "string", "description": "One of the label names, or 'none'."},
+        "label_confidence": {"type": "number"},
+        "label_reason": {"type": "string"},
     },
     "required": [
-        "label", "label_confidence", "label_reason", "needs_reply", "needs_reply_reason",
-        "needs_action", "needs_action_reason", "digest", "scam_likelihood", "scam_reason",
+        "kind", "needs_reply", "needs_reply_reason", "needs_action", "needs_action_reason",
+        "digest", "scam_likelihood", "scam_reason", "label", "label_confidence",
+        "label_reason",
     ],
     "additionalProperties": False,
 }  # fmt: skip
+
+
+def is_no_reply(address: str) -> bool:
+    """An address nobody reads (no-reply@, donotreply@...): its mail can't need a reply."""
+    return bool(_NO_REPLY.search(address.split("@", 1)[0].lower()))
+
+
+def needs_you(
+    answer: dict[str, Any], sender: str, category: str | None, decision: str | None
+) -> tuple[bool, bool]:
+    """(needs a reply, needs an action), after the rules the model doesn't get a say in."""
+    if str(answer.get("kind", "")).lower() in NEVER_NEEDS_YOU:
+        return False, False
+    if decision in ("low", "spam") or category in NEVER_NEEDS_YOU_CATEGORIES:
+        return False, False
+    reply = bool(answer.get("needs_reply")) and not is_no_reply(sender)
+    return reply, bool(answer.get("needs_action"))
+
+
 MAX_DIGEST = 400
 _URLISH = re.compile(r"(https?://\S+|www\.\S+|\b[\w.-]+\.(?:com|net|org|io|co|top|xyz|info)/\S*)",
                      re.IGNORECASE)  # fmt: skip
@@ -232,6 +267,14 @@ def clean_digest(value: object) -> str:
     s = _URLISH.sub("[link]", s)
     s = _PHONEISH.sub("[number]", s)
     return s[:MAX_DIGEST]
+
+
+def _excerpt(body: str) -> str:
+    """The part of the message its author wrote (no quoted replies or signature)."""
+    from ailabox.search.indexer import own_text  # imported here: the indexer imports us
+
+    text = own_text(body) or body
+    return text[:EXCERPT_CHARS]
 
 
 async def _llm(
@@ -271,13 +314,23 @@ async def _llm(
             if label_lines
             else "There are no labels to choose from; answer 'none' for the label.\n"
         )
-        + "needs_reply is true only when a person is asking the user something or "
-        "expecting a reply or action from them personally. It's false for newsletters, "
-        "notifications, receipts, marketing and anything automated.\n"
-        "needs_action is true when the message asks the user to do something by a time "
-        "or that has consequences if missed: a bill or payment due, an appointment or "
-        "booking to confirm, a form or document to sign or return, a delivery to "
-        "arrange. False for marketing offers and routine notifications.\n"
+        + "kind: what this is. personal: written by a person to the user. work: about the "
+        "user's work. account: about an account or service the user has (security, "
+        "verification, billing, a problem with it). transactional: an order, booking, "
+        "receipt or delivery. notification: an automatic update. newsletter, marketing "
+        "(promotions, offers, product announcements, 'try this feature'), survey "
+        "(feedback, reviews, 'tell us about your purchase'), other.\n"
+        "needs_reply is true only when a person wrote to the user personally and expects "
+        "an answer. Never for automated mail, newsletters, marketing or surveys, even "
+        "when they ask a question or invite a response.\n"
+        "needs_action is true only when the user must do something specific, usually by "
+        "a time, or something real goes wrong: pay a bill, confirm an appointment, sign "
+        "or return a document, verify an address they just signed up with, fix a problem "
+        "with their account or domain, provide information they were asked for. Never "
+        "for marketing, offers, surveys, feedback requests or routine notifications.\n"
+        "The reasons say concretely what to do, in a few words, e.g. 'Verify the email "
+        "address for the new Cloudflare account' or 'Jo asks whether the report can be "
+        "ready by Friday'. Empty when false.\n"
         "digest: one or two plain sentences saying what this message is about and what, "
         "if anything, it asks of the user. Attribute claims to the sender by name "
         '("Acme says the invoice is overdue"), never state them as fact. No links, no '
@@ -293,9 +346,35 @@ async def _llm(
     prompt = (
         f"From: {sender}\nSubject: {message.subject}\n"
         f"Received: {message.received_at:%Y-%m-%d}\n"
-        f"{evidence}\n\n--- message ---\n{body[:EXCERPT_CHARS]}"
+        f"{evidence}\n\n--- message ---\n{_excerpt(body)}"
     )
     return await llm.complete_json(system, prompt, LLM_SCHEMA, max_tokens=600)
+
+
+def _sender(message: Message) -> str:
+    """The sender's address, from the message's From (not the generated column, which
+    is reloaded from the database after any write and can't be lazily loaded here)."""
+    first = message.from_[0] if message.from_ else {}
+    return str(first.get("email") or "").strip().lower()
+
+
+async def _sender_view(
+    db: AsyncSession, account_id: uuid.UUID, sender: str
+) -> tuple[str | None, str | None]:
+    """(category, decision) recorded in Senders for this sender, if any."""
+    domain = sender.rsplit("@", 1)[-1] if "@" in sender else ""
+    row = (
+        await db.execute(
+            select(SenderDecision.category, SenderDecision.decision)
+            .where(
+                SenderDecision.account_id == account_id,
+                SenderDecision.key.in_([sender, domain]),
+            )
+            .order_by((SenderDecision.key == sender).desc())
+            .limit(1)
+        )
+    ).first()
+    return (row[0], row[1]) if row else (None, None)
 
 
 async def classify_pending(
@@ -401,13 +480,16 @@ async def classify_pending(
                     likely_scam = risk is not None and risk.level == "scam"
                     if not likely_scam:
                         message.ai_digest = clean_digest(answer.get("digest")) or None
-                if not likely_scam and answer.get("needs_reply") and not message.list_id:
+                sender = _sender(message)
+                category, decision = await _sender_view(db, account_id, sender)
+                reply, action = needs_you(answer, sender, category, decision)
+                if not likely_scam and reply and not message.list_id:
                     message.ai_tags = sorted({*message.ai_tags, NEEDS_REPLY})
-                    message.ai_note = str(answer.get("needs_reply_reason", ""))[:500]
-                if not likely_scam and answer.get("needs_action"):
+                    message.ai_note = clean_digest(answer.get("needs_reply_reason"))[:500]
+                if not likely_scam and action:
                     message.ai_tags = sorted({*message.ai_tags, NEEDS_ACTION})
                     if not message.ai_note:
-                        message.ai_note = str(answer.get("needs_action_reason", ""))[:500]
+                        message.ai_note = clean_digest(answer.get("needs_action_reason"))[:500]
                 name = str(answer.get("label", "none")).strip().lower()
                 match = next((lb for lb in labels if lb.name.lower() == name and lb.suggest), None)
                 if want_label and best is None and match is not None:
