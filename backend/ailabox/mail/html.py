@@ -49,8 +49,11 @@ URL_SCHEMES = {"http", "https", "mailto", "tel", "cid", "data"}
 
 # url(...) inside CSS can fetch remote content. The page CSP blocks it anyway; removing it
 # keeps "remote images are off" true for background images too.
-_CSS_URL = re.compile(r"url\s*\(\s*(['\"]?)(?!data:image/)[^)]*\1\s*\)", re.IGNORECASE)
+# Mail is hostile input, so CSS is cleaned by scanning, in time proportional to its
+# length; a pattern that backtracks could be made to run for hours.
+_CSS_URL_OPEN = re.compile(r"url\s*\(", re.IGNORECASE)
 _CSS_EXPRESSION = re.compile(r"expression\s*\(|@import|behavior\s*:", re.IGNORECASE)
+MAX_CSS = 100_000  # characters of CSS kept per style attribute or block
 
 
 @dataclass
@@ -61,8 +64,26 @@ class SanitizedHtml:
 
 
 def _clean_css(value: str) -> str:
-    value = _CSS_URL.sub("none", value)
-    return _CSS_EXPRESSION.sub("", value)
+    """CSS without url(...) (except inline data: images) or script-like constructs."""
+    value = value[:MAX_CSS]
+    out: list[str] = []
+    pos = 0
+    while True:
+        m = _CSS_URL_OPEN.search(value, pos)
+        if m is None:
+            out.append(value[pos:])
+            break
+        out.append(value[pos : m.start()])
+        end = value.find(")", m.end())
+        if end < 0:  # unterminated: drop the rest
+            out.append("none")
+            break
+        inner = value[m.end() : end].strip().strip("'\"").strip()
+        out.append(
+            value[m.start() : end + 1] if inner.lower().startswith("data:image/") else "none"
+        )
+        pos = end + 1
+    return _CSS_EXPRESSION.sub("", "".join(out))
 
 
 def sanitize(
@@ -120,11 +141,29 @@ def sanitize(
     return result
 
 
-_STYLE_BLOCK = re.compile(r"(<style[^>]*>)(.*?)(</style>)", re.IGNORECASE | re.DOTALL)
+_STYLE_OPEN = re.compile(r"<style\b", re.IGNORECASE)
 
 
 def _clean_style_blocks(text: str) -> str:
-    return _STYLE_BLOCK.sub(lambda m: m.group(1) + _clean_css(m.group(2)) + m.group(3), text)
+    # Scanned rather than matched with one pattern, so it stays linear on hostile input.
+    lower = text.lower()
+    out: list[str] = []
+    pos = 0
+    while True:
+        m = _STYLE_OPEN.search(text, pos)
+        if m is None:
+            out.append(text[pos:])
+            break
+        tag_end = text.find(">", m.end())
+        close = lower.find("</style>", tag_end + 1) if tag_end >= 0 else -1
+        if close < 0:  # unterminated: keep what came before
+            out.append(text[pos:])
+            break
+        out.append(text[pos : tag_end + 1])
+        out.append(_clean_css(text[tag_end + 1 : close]))
+        out.append(text[close : close + len("</style>")])
+        pos = close + len("</style>")
+    return "".join(out)
 
 
 _URL_IN_TEXT = re.compile(r"(https?://[^\s<>\"']+)")

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   api,
   unwrap,
@@ -45,6 +45,7 @@ import { Logo } from './Logo'
 import { SecuritySettings } from './SecuritySettings'
 import { SETTINGS_TABS, type SettingsTab } from '../lib/settingsTabs'
 import { RulesDialog } from './RulesDialog'
+import { SendersDialog } from './SendersDialog'
 import { SortDialog } from './SortDialog'
 import { SearchBar } from './SearchBar'
 import { ThreadView } from './ThreadView'
@@ -149,7 +150,7 @@ export function Shell({ user }: { user: User }) {
   const [anchor, setAnchor] = useState<number | null>(null)
   const [allMatching, setAllMatching] = useState(false)
   const [contacts, setContacts] = useState<{ seed: ContactSeed | null } | null>(null)
-  // Links from notifications and app shortcuts: ?thread=, ?compose=1, ?view=calendar, ?sort=1,
+  // Links from notifications and app shortcuts: ?thread=, ?compose=1, ?view=calendar, ?sort=1, ?senders=1,
   // ?settings=<tab>.
   const [launch] = useState(() => new URLSearchParams(window.location.search))
   const [mode, setMode] = useState<'mail' | 'calendar'>(() =>
@@ -187,6 +188,10 @@ export function Shell({ user }: { user: User }) {
   const [rulesOpen, setRulesOpen] = useState<{ query?: string; actions?: RuleAction[] } | null>(null)
   const [sortOpen, setSortOpen] = useState(
     () => new URLSearchParams(window.location.search).get('sort') === '1',
+  )
+  const [railWidth, setRailWidth] = useState<number | null>(savedRailWidth)
+  const [sendersOpen, setSendersOpen] = useState(
+    () => new URLSearchParams(window.location.search).get('senders') === '1',
   )
   const [savingView, setSavingView] = useState(false)
   const [viewName, setViewName] = useState('')
@@ -488,6 +493,7 @@ export function Shell({ user }: { user: User }) {
     })),
     { id: 'rules', label: 'Rules', group: 'Mail', run: () => setRulesOpen({}) },
     { id: 'sort', label: 'Sort the mail you already have…', group: 'Mail', run: () => setSortOpen(true) },
+    { id: 'senders', label: 'Senders: clean up by who sends you mail…', group: 'Mail', run: () => setSendersOpen(true) },
     { id: 'contacts', label: 'Contacts', group: 'Mail', run: () => setContacts({ seed: null }) },
     {
       id: 'calendar',
@@ -540,7 +546,10 @@ export function Shell({ user }: { user: User }) {
   )
 
   return (
-    <div className={openThread ? 'shell reading' : 'shell'}>
+    <div
+      className={openThread ? 'shell reading' : 'shell'}
+      style={railWidth ? ({ '--rail-width': `${railWidth}px` } as CSSProperties) : undefined}
+    >
       {!online && (
         <div className="offline-banner" role="status">
           You're offline. Ailabox will catch up when you're connected again.
@@ -618,6 +627,9 @@ export function Shell({ user }: { user: User }) {
           <button className="link" onClick={() => setRulesOpen({})}>
             Rules
           </button>
+          <button className="link" onClick={() => setSendersOpen(true)}>
+            Senders
+          </button>
           <button className="link" onClick={() => setSortOpen(true)}>
             Sort
           </button>
@@ -625,6 +637,7 @@ export function Shell({ user }: { user: User }) {
             {user.username}
           </button>
         </div>
+        <RailResizer width={railWidth} onChange={setRailWidth} />
       </nav>
 
       {mode === 'calendar' ? (
@@ -942,6 +955,16 @@ export function Shell({ user }: { user: User }) {
           )}
         </div>
       )}
+      {sendersOpen && (
+        <SendersDialog
+          onShowMail={(q) => {
+            setSendersOpen(false)
+            startSearch(q)
+            setSearchKey((k) => k + 1)
+          }}
+          onClose={() => setSendersOpen(false)}
+        />
+      )}
       {sortOpen && (
         <SortDialog
           onShowMessages={(q) => {
@@ -1018,5 +1041,75 @@ export function Shell({ user }: { user: User }) {
         </WhenDialog>
       )}
     </div>
+  )
+}
+
+const RAIL_KEY = 'ailabox.railWidth'
+const RAIL_MIN = 180
+const RAIL_MAX = 480
+
+function savedRailWidth(): number | null {
+  try {
+    const n = Number(localStorage.getItem(RAIL_KEY))
+    return n >= RAIL_MIN && n <= RAIL_MAX ? n : null
+  } catch {
+    return null
+  }
+}
+
+/** The handle on the sidebar's edge: drag it, or focus it and use the arrow keys. */
+function RailResizer({ width, onChange }: { width: number | null; onChange: (w: number) => void }) {
+  const [dragging, setDragging] = useState(false)
+  const set = (w: number) => {
+    const clamped = Math.round(Math.min(RAIL_MAX, Math.max(RAIL_MIN, w)))
+    onChange(clamped)
+    try {
+      localStorage.setItem(RAIL_KEY, String(clamped))
+    } catch {
+      // not saved; it still applies until the page is reloaded
+    }
+  }
+  return (
+    <button
+      type="button"
+      className={dragging ? 'rail-resize dragging' : 'rail-resize'}
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize the sidebar"
+      aria-valuemin={RAIL_MIN}
+      aria-valuemax={RAIL_MAX}
+      aria-valuenow={width ?? undefined}
+      title="Drag to resize; double-click to reset"
+      onPointerDown={(e) => {
+        const rail = e.currentTarget.parentElement
+        if (!rail) return
+        const left = rail.getBoundingClientRect().left
+        e.currentTarget.setPointerCapture(e.pointerId)
+        setDragging(true)
+        const move = (ev: PointerEvent) => set(ev.clientX - left)
+        const up = () => {
+          setDragging(false)
+          window.removeEventListener('pointermove', move)
+          window.removeEventListener('pointerup', up)
+        }
+        window.addEventListener('pointermove', move)
+        window.addEventListener('pointerup', up)
+      }}
+      onDoubleClick={() => {
+        try {
+          localStorage.removeItem(RAIL_KEY)
+        } catch {
+          // nothing saved to remove
+        }
+        onChange(0)
+      }}
+      onKeyDown={(e) => {
+        const current = width ?? e.currentTarget.parentElement?.getBoundingClientRect().width ?? 232
+        if (e.key === 'ArrowLeft') set(current - 16)
+        else if (e.key === 'ArrowRight') set(current + 16)
+        else return
+        e.preventDefault()
+      }}
+    />
   )
 }

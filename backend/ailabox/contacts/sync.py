@@ -12,11 +12,13 @@ from typing import Any
 
 from sqlalchemy import delete, text
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from ailabox.contacts.cards import index_row
 from ailabox.db.models import Contact, SyncState
 from ailabox.jmap.client import CONTACTS, CORE, JmapClient, JmapError
+from ailabox.safe import scrub
 
 log = logging.getLogger(__name__)
 
@@ -120,15 +122,35 @@ class ContactSync:
     async def _upsert(self, db: AsyncSession, cards: list[dict[str, Any]]) -> None:
         if not cards:
             return
-        rows = [index_row(c, self.account_id) for c in cards]
-        stmt = insert(Contact).values(rows)
-        stmt = stmt.on_conflict_do_update(
-            index_elements=["account_id", "jmap_id"],
-            set_={
-                k: stmt.excluded[k] for k in ("name", "sort_key", "emails", "organization", "card")
-            },
-        )
-        await db.execute(stmt)
+        rows = []
+        for card in cards:
+            try:
+                rows.append(scrub(index_row(card, self.account_id)))
+            except Exception:
+                log.exception("Contact %s can't be indexed; skipping it", card.get("id"))
+        if not rows:
+            return
+
+        def upsert(batch: list[dict[str, Any]]) -> Any:
+            stmt = insert(Contact).values(batch)
+            return stmt.on_conflict_do_update(
+                index_elements=["account_id", "jmap_id"],
+                set_={
+                    k: stmt.excluded[k]
+                    for k in ("name", "sort_key", "emails", "organization", "card")
+                },
+            )
+
+        try:
+            async with db.begin_nested():
+                await db.execute(upsert(rows))
+        except (DBAPIError, UnicodeError):
+            for row in rows:  # one bad card mustn't stop the others
+                try:
+                    async with db.begin_nested():
+                        await db.execute(upsert([row]))
+                except (DBAPIError, UnicodeError):
+                    log.exception("Contact %s: the database refused it", row.get("jmap_id"))
 
     async def _set_state(self, db: AsyncSession, state: str) -> None:
         stmt = insert(SyncState).values(

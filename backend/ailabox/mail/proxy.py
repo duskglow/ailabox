@@ -118,7 +118,8 @@ async def fetch_image(url: str, client: httpx.AsyncClient | None = None) -> Prox
                 ctype = resp.headers.get("content-type", "").split(";")[0].strip().lower()
                 if ctype not in ALLOWED_TYPES:
                     raise ProxyError("not an image")
-                declared = int(resp.headers.get("content-length") or 0)
+                length = resp.headers.get("content-length") or "0"
+                declared = int(length) if length.isdigit() else 0
                 if declared > MAX_BYTES:
                     raise ProxyError("image too large")
                 body = bytearray()
@@ -172,13 +173,23 @@ async def fetch_wkd(email: str, client: httpx.AsyncClient | None = None) -> byte
             try:
                 for _ in range(MAX_REDIRECTS + 1):
                     await _check_host(url)
-                    resp = await http.get(url, headers={"User-Agent": "Ailabox WKD client"})
-                    if resp.is_redirect and resp.headers.get("location"):
-                        url = urljoin(url, resp.headers["location"])
-                        continue
-                    break
-                if resp.status_code == 200 and 0 < len(resp.content) <= WKD_MAX:
-                    return resp.content
+                    # Streamed, with a size cap: the other domain decides what it sends.
+                    async with http.stream(
+                        "GET", url, headers={"User-Agent": "Ailabox WKD client"}
+                    ) as resp:
+                        if resp.is_redirect and resp.headers.get("location"):
+                            url = urljoin(url, resp.headers["location"])
+                            continue
+                        if resp.status_code != 200:
+                            break
+                        body = bytearray()
+                        async for chunk in resp.aiter_bytes():
+                            body.extend(chunk)
+                            if len(body) > WKD_MAX:
+                                break
+                        if 0 < len(body) <= WKD_MAX:
+                            return bytes(body)
+                        break
             except (ProxyError, httpx.HTTPError):
                 continue
         return None

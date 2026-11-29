@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ailabox import keys
 from ailabox.db.models import Account, PgpKey
 from ailabox.pgp import core
+from ailabox.safe import clean
 
 log = logging.getLogger(__name__)
 
@@ -47,7 +48,8 @@ async def load_keyring(db: AsyncSession, account_id: uuid.UUID) -> core.Keyring:
     rows = (await db.scalars(select(PgpKey).where(PgpKey.account_id == account_id))).all()
     for row in sorted(rows, key=lambda r: r.created_at, reverse=True):
         try:
-            ring.add_cert(core.cert_from_text(row.public))
+            ring.add_cert(core.cert_from_text(row.public), list(row.emails))
+            ring.spec.public.append((row.public, list(row.emails)))
         except Exception:
             log.warning("Account %s: unreadable key %s", account_id, row.fingerprint)
             continue
@@ -64,6 +66,9 @@ async def load_keyring(db: AsyncSession, account_id: uuid.UUID) -> core.Keyring:
                 )
                 continue
             ring.own.append(core.OwnKey(tsk, phrase, list(row.emails), row.fingerprint))
+            ring.spec.own.append(
+                (core.armor_secret(tsk), phrase, list(row.emails), row.fingerprint)
+            )
     return ring
 
 
@@ -75,8 +80,14 @@ async def save_key(
     source: str,
     tsk: Any = None,
     passphrase: str | None = None,
+    bind_to: str | None = None,
 ) -> PgpKey:
-    """Add or update a key. A secret key makes it mine; a public copy never demotes it."""
+    """Add or update a key. A secret key makes it mine; a public copy never demotes it.
+
+    ``bind_to``: a key learned from mail (Autocrypt) or looked up for an address (WKD) is
+    only trusted for that address, whatever other addresses its user IDs claim. Keys you
+    generate or import are trusted for all of theirs.
+    """
     info = core.key_info(cert)
     row = await db.scalar(
         select(PgpKey).where(
@@ -94,8 +105,11 @@ async def save_key(
             public="",
         )
         db.add(row)
-    row.emails = info.emails
-    row.user_ids = info.user_ids
+    if bind_to is None or row.own or row.source == "imported":
+        row.emails = info.emails
+    else:
+        row.emails = sorted({*(row.emails or []), bind_to.lower()})
+    row.user_ids = [clean(u, 500) for u in info.user_ids][:50]
     row.expires_at = info.expires_at
     if tsk is not None:
         context = secret_context(account_id, info.fingerprint)
@@ -157,7 +171,13 @@ async def collect_autocrypt(
         if found is None or found.address != sender:
             continue  # the spec requires addr to match From
         when = _when(e.get("receivedAt"))
-        row = await save_key(db, account_id, found.cert, source="autocrypt")
+        try:
+            # A savepoint each: a key the database refuses must not spoil the sync.
+            async with db.begin_nested():
+                row = await save_key(db, account_id, found.cert, source="autocrypt", bind_to=sender)
+        except Exception:
+            log.exception("Account %s: can't keep an Autocrypt key from %s", account_id, sender)
+            continue
         if row.own:
             continue
         if row.seen_at is None or (when and when > row.seen_at):

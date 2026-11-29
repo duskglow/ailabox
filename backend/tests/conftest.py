@@ -4,9 +4,13 @@ Unit tests need nothing. Tests marked ``db`` need PostgreSQL: set
 ``AILABOX_TEST_DATABASE_URL`` to a database the tests may wipe, e.g.
 ``postgresql+asyncpg://ailabox:ailabox@localhost:5432/ailabox_test``.
 
-Tests marked ``stalwart`` also need a Stalwart server they may create accounts on:
+Tests marked ``stalwart`` also need a Stalwart server of their own:
 ``AILABOX_TEST_STALWART_URL``, ``AILABOX_TEST_STALWART_USER`` and
-``AILABOX_TEST_STALWART_PASSWORD``.
+``AILABOX_TEST_STALWART_PASSWORD`` (and ``AILABOX_TEST_IMAP_PORT`` if its IMAP isn't on
+993). Never point them at a server with real mail: the tests create and delete
+accounts and domains and change how outgoing mail is routed. A throwaway container is
+enough, e.g. ``stalwartlabs/stalwart`` with ``{"@type": "RocksDb", "path":
+"/var/lib/stalwart/"}`` as its config.json and ``STALWART_RECOVERY_ADMIN`` set.
 """
 
 from __future__ import annotations

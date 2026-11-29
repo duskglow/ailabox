@@ -111,6 +111,11 @@ def parse_list_line(line: str) -> tuple[set[str], str, str] | None:
 def plan_folder(name: str, flags: set[str], delimiter: str = "/") -> FolderPlan:
     """Decide what happens to one folder's mail. ``name`` is decoded."""
     path = name.replace(delimiter, "/") if delimiter and delimiter != "/" else name
+    if not delimiter or delimiter == "/":
+        # Proton Mail Bridge writes a "/" inside a label's name as "\/" (a label called
+        # "Business/Amazon" is "Labels/Business\/Amazon"). Labels nest on "/", so read it
+        # as nesting, the way the name reads, instead of keeping the backslashes.
+        path = path.replace("\\/", "/")
     lower = path.lower()
     flags = {f.lower() for f in flags} | (
         {VIRTUAL_NAMES[lower]} if lower in VIRTUAL_NAMES else set()

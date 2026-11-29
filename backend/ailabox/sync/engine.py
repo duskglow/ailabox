@@ -8,17 +8,20 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import delete, select, text
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from ailabox.db.models import Mailbox, Message, SyncState
 from ailabox.jmap.client import JmapClient, JmapError
 from ailabox.pgp.store import collect_autocrypt
+from ailabox.safe import clean, clean_bytes
 
 log = logging.getLogger(__name__)
 
@@ -62,16 +65,58 @@ MAILBOX_PROPERTIES = [
 ]
 
 
+# Limits for what one message can put in the index. Mail is untrusted input: a header
+# can be enormous, or list thousands of recipients or references.
+MAX_ADDRESSES = 200
+MAX_IDS = 100
+MAX_ID_BYTES = 500  # Message-IDs are indexed; an index entry must stay small
+
+
 def _addresses(value: Any) -> list[dict[str, str]]:
-    if not value:
+    if not isinstance(value, list):
         return []
-    return [{"name": a.get("name") or "", "email": a.get("email") or ""} for a in value]
+    return [
+        {"name": clean(a.get("name"), 300), "email": clean(a.get("email"), 320)}
+        for a in value[:MAX_ADDRESSES]
+        if isinstance(a, dict)
+    ]
+
+
+def _ids(value: Any) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    return [clean_bytes(v, MAX_ID_BYTES) for v in value[:MAX_IDS] if v]
+
+
+_LOOSE_TIME = re.compile(
+    r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})?$"
+)
 
 
 def _when(value: str | None) -> datetime | None:
+    """A JMAP date. Old or odd mail can carry impossible times such as 12:60 (from a
+    malformed Date header); those roll over (to 13:00), and anything unreadable is None,
+    so one message can't stop the sync."""
     if not value:
         return None
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        pass
+    m = _LOOSE_TIME.match(value.strip())
+    if not m:
+        return None
+    year, month, day, hour, minute, second = (int(g) for g in m.groups()[:6])
+    zone = m.group(7) or "Z"
+    try:
+        base = datetime.fromisoformat(f"{year:04d}-{month:02d}-{day:02d}T00:00:00+00:00")
+    except ValueError:
+        return None
+    when = base + timedelta(hours=hour, minutes=minute, seconds=second)
+    if zone != "Z":
+        sign = 1 if zone[0] == "+" else -1
+        when -= sign * timedelta(hours=int(zone[1:3]), minutes=int(zone[4:6]))
+    return when
 
 
 def _list_id(value: str | None) -> str | None:
@@ -85,9 +130,9 @@ def _list_id(value: str | None) -> str | None:
 
 def email_row(e: dict[str, Any], account_id: uuid.UUID) -> dict[str, Any]:
     """Convert a JMAP Email object into a ``message`` row."""
-    keywords = sorted(k for k, on in (e.get("keywords") or {}).items() if on)
+    keywords = sorted(clean(k, 100) for k, on in (e.get("keywords") or {}).items() if on)
     lowered = {k.lower() for k in keywords}
-    message_ids = e.get("messageId") or []
+    message_ids = _ids(e.get("messageId"))
     received = _when(e.get("receivedAt"))
     return {
         "account_id": account_id,
@@ -101,9 +146,9 @@ def email_row(e: dict[str, Any], account_id: uuid.UUID) -> dict[str, Any]:
         "is_draft": "$draft" in lowered,
         "is_answered": "$answered" in lowered,
         "message_id_header": message_ids[0] if message_ids else None,
-        "in_reply_to": e.get("inReplyTo") or [],
-        "references": e.get("references") or [],
-        "subject": e.get("subject") or "",
+        "in_reply_to": _ids(e.get("inReplyTo")),
+        "references": _ids(e.get("references")),
+        "subject": clean(e.get("subject")),
         "from_": _addresses(e.get("from")),
         "to": _addresses(e.get("to")),
         "cc": _addresses(e.get("cc")),
@@ -111,20 +156,32 @@ def email_row(e: dict[str, Any], account_id: uuid.UUID) -> dict[str, Any]:
         "reply_to": _addresses(e.get("replyTo")),
         "sent_at": _when(e.get("sentAt")),
         "received_at": received or datetime.now().astimezone(),
-        "size": int(e.get("size") or 0),
-        "preview": e.get("preview") or "",
+        "size": int(e.get("size") or 0) if str(e.get("size") or 0).isdigit() else 0,
+        "preview": clean(e.get("preview"), 512),
         "has_attachment": bool(e.get("hasAttachment")),
-        "list_id": _list_id(e.get("header:List-Id:asText")),
+        "list_id": _list_id(clean(e.get("header:List-Id:asText"), 998) or None),
     }
+
+
+def email_rows(emails: list[dict[str, Any]], account_id: uuid.UUID) -> list[dict[str, Any]]:
+    """Rows for these emails. One that can't be read is logged and left out, so a single
+    malformed message never stops the rest; it stays in the mail server."""
+    rows = []
+    for e in emails:
+        try:
+            rows.append(email_row(e, account_id))
+        except Exception:
+            log.exception("Skipping email %s: it can't be indexed", e.get("id"))
+    return rows
 
 
 def mailbox_row(m: dict[str, Any], account_id: uuid.UUID) -> dict[str, Any]:
     return {
         "account_id": account_id,
         "jmap_id": m["id"],
-        "parent_jmap_id": m.get("parentId"),
-        "name": m.get("name") or "",
-        "role": m.get("role"),
+        "parent_jmap_id": clean(m.get("parentId"), 100) or None,
+        "name": clean(m.get("name"), 255),
+        "role": clean(m.get("role"), 50) or None,
         "sort_order": int(m.get("sortOrder") or 0),
         "total_emails": int(m.get("totalEmails") or 0),
         "unread_emails": int(m.get("unreadEmails") or 0),
@@ -309,7 +366,7 @@ class AccountSync:
                 if name == "error":
                     raise JmapError(args.get("type", "unknown"), args.get("description", ""))
             query, got = responses[0][1], responses[1][1]
-            rows = [email_row(e, self.account_id) for e in got["list"]]
+            rows = email_rows(got["list"], self.account_id)
             if rows:
                 async with self.sessionmaker() as db:
                     await self._upsert_emails(db, rows)
@@ -359,7 +416,7 @@ class AccountSync:
                         "properties": EMAIL_PROPERTIES,
                     },
                 )
-                rows.extend(email_row(e, self.account_id) for e in got["list"])
+                rows.extend(email_rows(got["list"], self.account_id))
                 fetched.extend(got["list"])
             async with self.sessionmaker() as db:
                 if rows:
@@ -405,10 +462,27 @@ class AccountSync:
     async def _upsert_emails(self, db: AsyncSession, rows: list[dict[str, Any]]) -> None:
         # The "from" column is mapped to the attribute "from_".
         values = [{("from" if k == "from_" else k): v for k, v in r.items()} for r in rows]
-        stmt = insert(Message.__table__).values(values)  # type: ignore[arg-type]
-        update_cols = [k for k in values[0] if k not in ("account_id", "jmap_id")]
-        stmt = stmt.on_conflict_do_update(
-            index_elements=["account_id", "jmap_id"],
-            set_={**{k: stmt.excluded[k] for k in update_cols}, "updated_at": text("now()")},
-        )
-        await db.execute(stmt)
+
+        def upsert(batch: list[dict[str, Any]]) -> Any:
+            stmt = insert(Message.__table__).values(batch)  # type: ignore[arg-type]
+            update_cols = [k for k in batch[0] if k not in ("account_id", "jmap_id")]
+            return stmt.on_conflict_do_update(
+                index_elements=["account_id", "jmap_id"],
+                set_={**{k: stmt.excluded[k] for k in update_cols}, "updated_at": text("now()")},
+            )
+
+        try:
+            async with db.begin_nested():
+                await db.execute(upsert(values))
+        except (DBAPIError, UnicodeError):
+            # One bad row fails the whole statement: store the others one at a time.
+            for row in values:
+                try:
+                    async with db.begin_nested():
+                        await db.execute(upsert([row]))
+                except (DBAPIError, UnicodeError):
+                    log.exception(
+                        "Account %s: skipping email %s: the database refused it",
+                        self.account_id,
+                        row.get("jmap_id"),
+                    )

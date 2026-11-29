@@ -19,6 +19,7 @@ from typing import Any
 from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from ailabox import senders
 from ailabox.db.models import Mailbox, Message, Rule, RuleLog, utcnow
 from ailabox.jmap.client import JmapClient
 from ailabox.mail.service import MailError, apply_action
@@ -185,6 +186,12 @@ async def run_pending(
             await db.commit()
             # Labels may have been created or mail moved; refresh for the next rule.
             mailboxes = await _mailboxes(db, account_id)
+        # Then what you've decided about senders (ailabox/senders.py), for mail no rule
+        # stopped at.
+        try:
+            await senders.apply_to_new(db, sessionmaker, jmap, account_id, jmap_account, remaining)
+        except MailError as e:
+            log.warning("Sender decisions failed for account %s: %s", account_id, e)
         await db.execute(update(Message).where(Message.id.in_(pending)).values(rules_pending=False))
         await db.commit()
         return len(pending)

@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, unwrap } from '../api/client'
-import { shortDate } from '../lib/format'
+import { fileSize, shortDate } from '../lib/format'
 import { ROLE_NAMES } from '../lib/mail'
 import type { components } from '../api/schema'
 
 type ImapIn = components['schemas']['ImapIn']
 type FolderPreview = components['schemas']['FolderPreview']
 type ImportInfo = components['schemas']['ImportOut']
+type SizeInfo = components['schemas']['SizeOut']
 
 const PRESETS: Record<'bridge' | 'imap', Pick<ImapIn, 'port' | 'security' | 'verify_tls'>> = {
   bridge: { port: 1143, security: 'starttls', verify_tls: false },
@@ -63,13 +64,25 @@ function NewImport() {
     ...PRESETS.bridge,
   })
   const [preview, setPreview] = useState<FolderPreview[] | null>(null)
+  const [size, setSize] = useState<SizeInfo | null>(null)
   const set = (patch: Partial<ImapIn>) => {
     setForm((f) => ({ ...f, ...patch }))
     setPreview(null)
+    setSize(null)
   }
+  // Reading every message's size takes a while on a big mailbox, so it runs after the
+  // preview is shown, and the import can start meanwhile.
+  const measure = useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/v1/imports/size', { body: form })),
+    onSuccess: setSize,
+  })
   const check = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/v1/imports/check', { body: form })),
-    onSuccess: (r) => setPreview(r.folders),
+    onSuccess: (r) => {
+      setPreview(r.folders)
+      setSize(null)
+      measure.mutate()
+    },
   })
   const start = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/v1/imports', { body: { ...form, name: '' } })),
@@ -119,10 +132,17 @@ function NewImport() {
           ))}
         </div>
         {preset === 'bridge' && (
-          <p className="muted small">
-            Run Bridge on a computer Ailabox can reach and let it finish syncing. Use the IMAP
-            user name and password Bridge shows for your account (not your Proton password).
-          </p>
+          <>
+            <p className="muted small">
+              Run Bridge on a computer Ailabox can reach and let it finish syncing. Use the IMAP
+              user name and password Bridge shows for your account (not your Proton password).
+            </p>
+            <p className="muted small">
+              Bridge only listens on its own computer (127.0.0.1), and Ailabox can't use that address,
+              even on the same server. Forward the port to an address on your network and enter that
+              here; the migration guide shows how.
+            </p>
+          </>
         )}
         <div className="import-grid">
           <label>
@@ -208,6 +228,7 @@ function NewImport() {
             {total?.toLocaleString()} messages to read; large mailboxes take a while, and you can keep
             using Ailabox meanwhile.
           </p>
+          <SpaceNeeded size={size} pending={measure.isPending} error={measure.error?.message} />
           <div className="inline-fields">
             <button className="primary" disabled={start.isPending} onClick={() => start.mutate()}>
               Start import
@@ -217,6 +238,43 @@ function NewImport() {
         </>
       )}
     </section>
+  )
+}
+
+/** How much room the import will take, from the sizes the source reports. */
+function SpaceNeeded({ size, pending, error }: { size: SizeInfo | null; pending: boolean; error?: string }) {
+  if (pending) return <p className="muted small">Measuring how much mail there is…</p>
+  if (error) return <p className="muted small">Couldn't measure the mail: {error}</p>
+  if (!size) return null
+  const range =
+    size.index_low === size.index_high
+      ? fileSize(size.index_low)
+      : `${fileSize(size.index_low)} to ${fileSize(size.index_high)}`
+  return (
+    <div className="import-space small">
+      <strong>Space needed</strong>
+      <ul>
+        <li>
+          The mail itself: {size.exact ? '' : 'at most '}
+          <strong>{fileSize(size.bytes)}</strong> ({size.messages.toLocaleString()} messages), stored by the mail
+          server.
+          {!size.exact && (
+            <span className="muted">
+              {' '}
+              Mail in several folders is counted once per folder here, but stored once.
+            </span>
+          )}
+        </li>
+        <li>
+          Ailabox's search index: roughly <strong>{range}</strong>, in Ailabox's database
+          {size.index_now != null && <> (which uses {fileSize(size.index_now)} today)</>}.
+        </li>
+      </ul>
+      <p className="muted">
+        Both live in your PostgreSQL databases unless the mail server is set to keep messages on disk. Leave
+        some room to spare: databases need space to work in.
+      </p>
+    </div>
   )
 }
 

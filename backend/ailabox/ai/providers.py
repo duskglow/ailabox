@@ -14,8 +14,10 @@ passed to it leaves the server; the docs say so wherever that can happen.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
@@ -69,6 +71,13 @@ class OllamaEmbedder:
     transport: httpx.AsyncBaseTransport | None = None
 
     async def embed(self, texts: list[str], kind: EmbedKind) -> list[list[float]]:
+        with provider_errors("The embedding model"):
+            vectors = await self._embed(texts, kind)
+        if len(vectors) != len(texts) or not all(isinstance(v, list) and v for v in vectors):
+            raise AIError("The embedding model returned the wrong number of vectors.")
+        return vectors
+
+    async def _embed(self, texts: list[str], kind: EmbedKind) -> list[list[float]]:
         async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as http:
             r = await http.post(
                 f"{self.url.rstrip('/')}/api/embed",
@@ -89,6 +98,13 @@ class OpenAICompatibleEmbedder:
     transport: httpx.AsyncBaseTransport | None = None
 
     async def embed(self, texts: list[str], kind: EmbedKind) -> list[list[float]]:
+        with provider_errors("The embedding model"):
+            vectors = await self._embed(texts, kind)
+        if len(vectors) != len(texts) or not all(isinstance(v, list) and v for v in vectors):
+            raise AIError("The embedding model returned the wrong number of vectors.")
+        return vectors
+
+    async def _embed(self, texts: list[str], kind: EmbedKind) -> list[list[float]]:
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as http:
             r = await http.post(
@@ -100,6 +116,23 @@ class OpenAICompatibleEmbedder:
             raise AIError(f"Embeddings failed ({r.status_code}): {r.text[:200]}")
         data = sorted(r.json()["data"], key=lambda d: d["index"])
         return [d["embedding"] for d in data]
+
+
+@contextlib.contextmanager
+def provider_errors(what: str) -> Iterator[None]:
+    """Turn a provider's transport and format failures into AIError, which callers
+    handle (retry later, skip the message). Anything else escaping would abort a whole
+    batch of mail processing."""
+    try:
+        yield
+    except AIError:
+        raise
+    except httpx.TimeoutException as e:
+        raise AIError(f"{what} took too long to answer.") from e
+    except httpx.HTTPError as e:
+        raise AIError(f"Couldn't reach {what.lower()} ({e.__class__.__name__}).") from e
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError) as e:
+        raise AIError(f"{what} sent an answer that couldn't be read.") from e
 
 
 def _parse_json(text: str) -> dict[str, Any]:
@@ -127,6 +160,12 @@ class OllamaLLM:
 
     async def complete_json(
         self, system: str, prompt: str, schema: dict[str, Any], max_tokens: int = 2000
+    ) -> dict[str, Any]:
+        with provider_errors("The language model"):
+            return await self._complete_json(system, prompt, schema, max_tokens)
+
+    async def _complete_json(
+        self, system: str, prompt: str, schema: dict[str, Any], max_tokens: int
     ) -> dict[str, Any]:
         async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as http:
             r = await http.post(
@@ -168,6 +207,12 @@ class OpenAICompatibleLLM:
 
     async def complete_json(
         self, system: str, prompt: str, schema: dict[str, Any], max_tokens: int = 2000
+    ) -> dict[str, Any]:
+        with provider_errors("The language model"):
+            return await self._complete_json(system, prompt, schema, max_tokens)
+
+    async def _complete_json(
+        self, system: str, prompt: str, schema: dict[str, Any], max_tokens: int
     ) -> dict[str, Any]:
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as http:

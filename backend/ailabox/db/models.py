@@ -14,6 +14,7 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    Computed,
     DateTime,
     ForeignKey,
     Index,
@@ -155,6 +156,10 @@ class Mailbox(Base):
     __table_args__ = (Index("uq_mailbox_account_id_jmap_id", "account_id", "jmap_id", unique=True),)
 
 
+SENDER_EMAIL_SQL = "lower(btrim(coalesce(\"from\"->0->>'email', '')))"
+SENDER_DOMAIN_SQL = f"split_part({SENDER_EMAIL_SQL}, '@', 2)"
+
+
 class Message(Base):
     """Index row for one email. The message itself stays in Stalwart."""
 
@@ -216,6 +221,13 @@ class Message(Base):
         ARRAY(String(50)), nullable=False, default=list, server_default="{}"
     )
     ai_note: Mapped[str | None] = mapped_column(Text)
+    # Who sent it, for grouping by sender. Postgres keeps these in step with "from".
+    sender_email: Mapped[str] = mapped_column(
+        Text, Computed(SENDER_EMAIL_SQL, persisted=True), nullable=False
+    )
+    sender_domain: Mapped[str] = mapped_column(
+        Text, Computed(SENDER_DOMAIN_SQL, persisted=True), nullable=False
+    )
 
     __table_args__ = (
         Index("uq_message_account_id_jmap_id", "account_id", "jmap_id", unique=True),
@@ -224,6 +236,8 @@ class Message(Base):
         Index("ix_message_mailbox_ids", "mailbox_ids", postgresql_using="gin"),
         # Finds a message by Message-ID (the importer uses it to avoid duplicates).
         Index("ix_message_account_message_id", "account_id", text("lower(message_id_header)")),
+        Index("ix_message_account_sender_domain", "account_id", "sender_domain"),
+        Index("ix_message_account_sender_email", "account_id", "sender_email"),
     )
 
 
@@ -378,6 +392,37 @@ class Snooze(Base):
     wake_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+
+class SenderDecision(Base):
+    """What to do with mail from one sender: a domain (``example.com``) or an address.
+
+    Applied to mail that's already here when decided, and to new mail as it arrives,
+    after rules (ailabox/senders.py). Also holds the language model's category for the
+    sender, if one was asked for.
+    """
+
+    __tablename__ = "sender_decision"
+
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), primary_key=True
+    )
+    key: Mapped[str] = mapped_column(String(320), primary_key=True)
+    # keep | low | spam; None: not decided (a row may exist just for its category)
+    decision: Mapped[str | None] = mapped_column(String(10))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    category: Mapped[str | None] = mapped_column(String(20))
+    category_reason: Mapped[str | None] = mapped_column(Text)
+    category_pending: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    categorized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        Index(
+            "ix_sender_decision_pending",
+            "account_id",
+            postgresql_where=text("category_pending"),
+        ),
     )
 
 

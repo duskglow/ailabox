@@ -15,7 +15,8 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import SQLAlchemyError
 
 from ailabox import keys
 from ailabox.auth.sessions import DB, AdminPrincipal, AppSettings
@@ -27,6 +28,12 @@ from ailabox.importer.sources import ImapSettings, ImapSource, SourceError
 router = APIRouter(prefix="/imports", tags=["imports"])
 
 CHECK_TIMEOUT = 90
+SIZE_TIMEOUT = 600  # reading every message's size takes a while on a big mailbox
+# Ailabox's own index per message: metadata and search words, the message text, and
+# embedding chunks (about 4.5 KB each, one to eight per message).
+INDEX_BYTES_LOW = 10 * 1024
+INDEX_BYTES_HIGH = 20 * 1024
+INDEX_BYTES_NO_EMBEDDINGS = 6 * 1024
 
 
 class ImapIn(BaseModel):
@@ -66,6 +73,20 @@ class FolderPreview(BaseModel):
 
 class CheckOut(BaseModel):
     folders: list[FolderPreview]
+
+
+class SizeOut(BaseModel):
+    messages: int
+    bytes: int = Field(description="The mail itself, as the source reports its size.")
+    exact: bool = Field(
+        description="Measured from an All Mail folder (plus Trash and Spam), so each message "
+        "counts once. False: every folder added up, so mail in several folders counts "
+        "more than once and this is an upper bound."
+    )
+    folders: list[str] = Field(description="The folders measured.")
+    index_low: int = Field(description="Rough size of Ailabox's own index for this mail.")
+    index_high: int
+    index_now: int | None = Field(description="Ailabox's database today, if it can tell.")
 
 
 class Totals(BaseModel):
@@ -287,3 +308,58 @@ async def forget_import(job_id: uuid.UUID, principal: AdminPrincipal, db: DB) ->
     await db.delete(job)
     await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/size", response_model=SizeOut)
+async def measure_source(
+    body: ImapIn, principal: AdminPrincipal, db: DB, settings: AppSettings
+) -> SizeOut:
+    """How much mail the source holds, from the sizes it reports. Nothing is downloaded."""
+
+    def measure() -> tuple[int, int, bool, list[str]]:
+        src = ImapSource(_settings(body))
+        try:
+            found = src.folders()
+            plans = plan_folders([(f.name, f.flags, f.delimiter) for f in found])
+            every = [p for p in plans if p.kind == "all"]
+            if every:
+                # All Mail holds each message once; Trash and Spam usually aren't in it.
+                chosen = [every[0].name] + [
+                    p.name for p in plans if p.kind == "role" and p.target in ("trash", "junk")
+                ]
+            else:
+                chosen = [p.name for p in plans if p.kind != "skip"]
+            messages = total = 0
+            for name in chosen:
+                n, size = src.folder_size(name)
+                messages, total = messages + n, total + size
+            return messages, total, bool(every), chosen
+        finally:
+            src.close()
+
+    try:
+        messages, total, exact, chosen = await asyncio.wait_for(
+            asyncio.to_thread(measure), SIZE_TIMEOUT
+        )
+    except SourceError as e:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)) from e
+    except TimeoutError as e:
+        raise HTTPException(
+            status.HTTP_504_GATEWAY_TIMEOUT, detail="The server took too long to answer."
+        ) from e
+    embeddings = settings.ai.embedding_provider != "none"
+    low = INDEX_BYTES_LOW if embeddings else INDEX_BYTES_NO_EMBEDDINGS
+    high = INDEX_BYTES_HIGH if embeddings else INDEX_BYTES_NO_EMBEDDINGS * 2
+    try:
+        now = await db.scalar(text("SELECT pg_database_size(current_database())"))
+    except SQLAlchemyError:  # only a nicety; some database hosts don't allow it
+        now = None
+    return SizeOut(
+        messages=messages,
+        bytes=total,
+        exact=exact,
+        folders=chosen,
+        index_low=messages * low,
+        index_high=messages * high,
+        index_now=int(now) if now is not None else None,
+    )

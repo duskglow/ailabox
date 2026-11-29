@@ -21,11 +21,14 @@ from pathlib import Path
 from typing import Any, Literal, Protocol
 
 from ailabox.importer.folders import decode_mutf7, encode_mutf7, parse_list_line
+from ailabox.safe import clean
 
 Security = Literal["tls", "starttls", "none"]
 TIMEOUT = 60
 HEADER_BATCH = 200
 MAX_MESSAGE = 50 * 1024 * 1024
+# Addresses that mean "this machine": inside a container, that's the container.
+LOOPBACK = {"127.0.0.1", "localhost", "::1", "0.0.0.0"}  # noqa: S104 - compared, not bound
 
 
 class SourceError(Exception):
@@ -62,16 +65,25 @@ class Source(Protocol):
     def close(self) -> None: ...
 
 
+MAX_KEY = 300  # import_seen.key
+
+
 def message_key(message_id: str | None, raw: bytes | None = None) -> str:
-    """The key that identifies one message across folders: its Message-ID, or its bytes."""
+    """The key that identifies one message across folders: its Message-ID, or its bytes.
+    A Message-ID too long to store as it is (hostile or broken mail) is hashed."""
     if message_id:
-        return "mid:" + normalise_message_id(message_id)
+        normal = normalise_message_id(message_id)
+        if normal:
+            key = "mid:" + normal
+            if len(key) <= MAX_KEY:
+                return key
+            return "mih:" + hashlib.sha256(normal.encode("utf-8")).hexdigest()
     assert raw is not None
     return "sha:" + hashlib.sha256(raw).hexdigest()
 
 
 def normalise_message_id(value: str) -> str:
-    return value.strip().strip("<>").strip().lower()
+    return clean(value, 100_000).strip().strip("<>").strip().lower()
 
 
 _MSGID_RE = re.compile(rb"^message-id:\s*(.+?)\s*$", re.I | re.M)
@@ -140,7 +152,15 @@ class ImapSource:
                 "certificate checking."
             ) from e
         except (OSError, ssl.SSLError) as e:
-            raise SourceError(f"Can't connect to {self.s.host}:{self.s.port}: {e}") from e
+            hint = ""
+            if self.s.host.strip("[]").lower() in LOOPBACK:
+                hint = (
+                    " Ailabox runs in its own container, where this address means the "
+                    "container itself, not your server or the computer running Bridge. "
+                    "Use that computer's address on your network; see the migration guide "
+                    "for making Bridge reachable."
+                )
+            raise SourceError(f"Can't connect to {self.s.host}:{self.s.port}: {e}.{hint}") from e
         self.conn = conn
 
     def _c(self) -> imaplib.IMAP4:
@@ -189,9 +209,26 @@ class ImapSource:
         self.folder = folder
         return validity, count
 
+    def folder_size(self, folder: str) -> tuple[int, int]:
+        """(messages, total bytes) in a folder, from the sizes the server reports; no
+        message is downloaded."""
+        _, count = self.open(folder)
+        if count == 0:
+            return 0, 0
+        typ, data = self._c().fetch("1:*", "(RFC822.SIZE)")
+        self._ok(typ, data, f"Measuring {folder}")
+        sizes = [
+            int(m.group(1))
+            for item in data
+            if isinstance(item, bytes) and (m := _META_RE["size"].search(item))
+        ]
+        return len(sizes), sum(sizes)
+
     def uids_after(self, last_uid: int) -> list[int]:
         c = self._c()
         typ, data = c.uid("SEARCH", "UID", f"{last_uid + 1}:*")
+        if typ != "OK" and "no such message" in _text(list(data)).lower():
+            return []  # Proton Mail Bridge's answer when there's nothing to find
         self._ok(typ, data, "Searching")
         uids = [int(u) for u in (data[0] or b"").split()]
         return sorted(u for u in uids if u > last_uid)  # "n:*" includes the last if none newer
@@ -294,8 +331,8 @@ class _FileSource:
         out = []
         for uid in uids:
             msg = self._message(uid)
-            raw_id = msg.get("Message-ID")
-            found = re.search(r"<([^>]+)>", raw_id or "")
+            raw_id = msg.get("Message-ID")  # may be a Header object for 8-bit values
+            found = re.search(r"<([^>]+)>", str(raw_id) if raw_id is not None else "")
             flags = _file_flags(msg)
             out.append(
                 Header(

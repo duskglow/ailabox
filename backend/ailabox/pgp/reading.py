@@ -9,6 +9,7 @@ stored. Signed messages are shown as usual, with the signature checked.
 
 from __future__ import annotations
 
+import asyncio
 import re
 import uuid
 from collections.abc import Awaitable, Callable
@@ -17,6 +18,7 @@ from email import message_from_bytes
 from typing import Literal
 from urllib.parse import quote
 
+from ailabox import isolate
 from ailabox.db.models import Message
 from ailabox.jmap.client import JmapClient
 from ailabox.mail.html import sanitize, text_to_html
@@ -54,7 +56,14 @@ class Keys:
 async def unwrap(raw: bytes, keys: Keys) -> core.Unwrapped | None:
     if smime.is_smime(message_from_bytes(raw)):
         return smime.unwrap(raw, await keys.smime())
-    return core.unwrap(raw, await keys.openpgp())
+    ring = await keys.openpgp()
+    try:
+        # In a separate process with a memory cap: a message can decompress to gigabytes.
+        return await isolate.run(core.unwrap_with_spec, raw, ring.spec)
+    except isolate.IsolatedError as e:
+        return core.Unwrapped(
+            encrypted=True, error=f"This message couldn't be opened safely ({e})."
+        )
 
 
 @dataclass
@@ -74,12 +83,12 @@ def decrypted_url(message_id: uuid.UUID, index: int, name: str, download: bool =
 async def raw_message(jmap: JmapClient, message: Message, jmap_account_id: str) -> bytes:
     resp = await jmap.download(jmap_account_id, message.blob_id, "message.eml", "message/rfc822")
     try:
-        data = b""
+        data = bytearray()
         async for chunk in resp.aiter_bytes():
-            data += chunk
+            data.extend(chunk)
             if len(data) > MAX_RAW:
                 raise core.PgpError("The message is too large to decrypt here.")
-        return data
+        return bytes(data)
     finally:
         await resp.aclose()
 
@@ -129,7 +138,7 @@ async def apply(
 
     proxy = (lambda u: proxy_url(message.account_id, u)) if load_remote else None
     source = rendered.html if rendered.html is not None else text_to_html(rendered.text or "")
-    clean = sanitize(source, cid_url, proxy)
+    clean = await asyncio.to_thread(sanitize, source, cid_url, proxy)
     referenced = set(re.findall(r"cid:([^\"')\s]+)", rendered.html or ""))
     body.html = clean.html
     body.has_html = rendered.html is not None

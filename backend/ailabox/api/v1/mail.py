@@ -532,8 +532,10 @@ async def get_message(
             body, jmap, m, account.jmap_account_id, _crypto_keys(db, account), images
         )
         sig = security.signature if security else None
-        if security and security.signer_cert and sig and sig.status != "bad" and m.from_:
-            # Keep an S/MIME sender's certificate, so I can write back encrypted.
+        if security and security.signer_cert and sig and sig.status == "verified" and m.from_:
+            # Keep an S/MIME sender's certificate, so I can write back encrypted. Only a
+            # trusted one: an untrusted certificate on a forged From could take over the
+            # address.
             await remember_signer(
                 db, account.id, security.signer_cert, m.from_[0].get("email") or ""
             )

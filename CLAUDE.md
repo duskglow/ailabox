@@ -35,7 +35,9 @@ Ailabox holds people's private mail and sends mail in their name.
 
 - Backend: `backend/ailabox`. Run `pytest`, `ruff check`, `ruff format --check` and
   `mypy ailabox`. Database tests need `AILABOX_TEST_DATABASE_URL`, and they drop
-  everything the test role owns.
+  everything the test role owns. Stalwart tests need a Stalwart of their own, never one
+  with real mail: they create and delete accounts and domains and change outgoing
+  routing (see `backend/tests/conftest.py`).
 - Web: `web/src`. Run `npm run lint` and `npm run build`. After API changes, run
   `npm run gen:api`.
 - Settings: add fields with descriptions in `backend/ailabox/config.py`, then

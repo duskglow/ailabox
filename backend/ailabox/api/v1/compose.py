@@ -22,7 +22,7 @@ from ailabox.pgp import core as pgp
 from ailabox.pgp.store import keys_for, load_keyring, pgp_settings
 from ailabox.smime import core as smime
 from ailabox.smime.store import certs_for, load_store
-from ailabox.sync.engine import EMAIL_PROPERTIES, AccountSync, email_row
+from ailabox.sync.engine import EMAIL_PROPERTIES, AccountSync, email_rows
 
 router = APIRouter(tags=["compose"])
 
@@ -176,7 +176,7 @@ async def _index(
         "Email/get",
         {"accountId": account.jmap_account_id, "ids": jmap_ids, "properties": EMAIL_PROPERTIES},
     )
-    rows = [email_row(e, account.id) for e in got.get("list", [])]
+    rows = email_rows(got.get("list", []), account.id)
     if rows:
         syncer = AccountSync(jmap, db_engine.session_factory(), account.id, account.jmap_account_id)
         await syncer._upsert_emails(db, rows)

@@ -17,12 +17,14 @@ import hashlib
 import logging
 import re
 import uuid
+from collections.abc import Awaitable, Callable
 from typing import Any
 
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from ailabox import senders
 from ailabox.ai import backlog
 from ailabox.ai.classify import classify_pending
 from ailabox.ai.providers import AIError, Embedder, llm_from_settings
@@ -32,6 +34,7 @@ from ailabox.jmap.client import JmapClient, JmapError
 from ailabox.mail.compose import html_to_text
 from ailabox.push.notify import notify_pending
 from ailabox.rules.engine import run_pending
+from ailabox.safe import clean
 
 log = logging.getLogger(__name__)
 
@@ -42,6 +45,9 @@ MAX_TEXT_CHARS = 100_000
 CHUNK_CHARS = 1200
 CHUNK_OVERLAP = 150
 MAX_CHUNKS = 8
+MAX_NAMES = 100  # attachment names indexed per message
+MAX_NAME_CHARS = 255
+MAX_EMBED_HEADER = 500  # subject and senders at the top of the first chunk
 
 _QUOTE_HEADER = re.compile(r"^On .{5,200} wrote:\s*$", re.IGNORECASE)
 _SIGNATURE = re.compile(r"^(-- ?|__+|Sent from my .*)$")
@@ -141,16 +147,36 @@ class Indexer:
         lang = self.settings.search.language
         async with self.sessionmaker() as db:
             for jmap_id, message_id in by_jmap.items():
-                email = found.get(jmap_id)
-                body = self._body(email) if email else ""
-                names = [
-                    a.get("name") or ""
-                    for a in (email or {}).get("attachments") or []
-                    if a.get("name")
-                ]
-                await db.execute(
-                    text(
-                        """
+                # Each message in its own savepoint: one that can't be indexed is marked
+                # done without text and logged, and never holds up the others.
+                try:
+                    email = found.get(jmap_id)
+                    body = clean(self._body(email), MAX_TEXT_CHARS) if email else ""
+                    names = [
+                        clean(a.get("name"), MAX_NAME_CHARS)
+                        for a in (email or {}).get("attachments") or []
+                        if isinstance(a, dict) and a.get("name")
+                    ][:MAX_NAMES]
+                    async with db.begin_nested():
+                        await self._store_text(db, message_id, body, names, lang)
+                except Exception:
+                    log.exception("Indexing: message %s can't be indexed; skipping it", message_id)
+                    async with db.begin_nested():
+                        await db.execute(
+                            update(Message)
+                            .where(Message.id == message_id)
+                            .values(text_indexed_at=func.now())
+                        )
+            await db.commit()
+        return len(rows)
+
+    @staticmethod
+    async def _store_text(
+        db: AsyncSession, message_id: uuid.UUID, body: str, names: list[str], lang: str
+    ) -> None:
+        await db.execute(
+            text(
+                """
                         UPDATE message SET
                           attachment_names = :names,
                           text_indexed_at = now(),
@@ -164,17 +190,15 @@ class Indexer:
                             setweight(to_tsvector(CAST(:lang AS regconfig), :body), 'C')
                         WHERE id = :id
                         """
-                    ),
-                    {"id": message_id, "names": names, "lang": lang, "body": body},
-                )
-                stmt = insert(MessageText).values(message_id=message_id, text=body)
-                await db.execute(
-                    stmt.on_conflict_do_update(
-                        index_elements=["message_id"], set_={"text": stmt.excluded.text}
-                    )
-                )
-            await db.commit()
-        return len(rows)
+            ),
+            {"id": message_id, "names": names, "lang": lang, "body": body},
+        )
+        stmt = insert(MessageText).values(message_id=message_id, text=body)
+        await db.execute(
+            stmt.on_conflict_do_update(
+                index_elements=["message_id"], set_={"text": stmt.excluded.text}
+            )
+        )
 
     @staticmethod
     def _body(email: dict[str, Any]) -> str:
@@ -227,23 +251,41 @@ class Indexer:
             return 0
         pieces: list[tuple[uuid.UUID, int, str]] = []
         for message_id, subject, sender, body in rows:
-            who = ", ".join(a.get("name") or a.get("email", "") for a in sender or [])
-            header = f"Subject: {subject}\nFrom: {who}"
+            who = ", ".join(a.get("name") or a.get("email", "") for a in (sender or [])[:5])
+            header = f"Subject: {subject}\nFrom: {who}"[:MAX_EMBED_HEADER]
             for n, piece in enumerate(chunks(header, own_text(body))):
                 pieces.append((message_id, n, piece))
-        vectors: list[list[float]] = []
-        size = max(1, self.settings.search.embed_batch_size)
+        ids = [r[0] for r in rows]
         try:
-            for i in range(0, len(pieces), size):
-                vectors.extend(
-                    await self.embedder.embed([p[2] for p in pieces[i : i + size]], "document")
-                )
+            vectors = await self._embed_pieces(pieces)
         except AIError as e:
-            log.warning("Embedding failed (%s); will retry later", e)
-            return 0
+            # Maybe the provider is down, maybe one message upsets it. Try them one by
+            # one: if none works, wait and retry; otherwise the ones that fail are
+            # marked done without embeddings, so they don't hold up the rest.
+            log.warning("Embedding a batch failed (%s); trying messages one by one", e)
+            kept: list[tuple[uuid.UUID, int, str]] = []
+            vectors = []
+            for mid in ids:
+                own = [p for p in pieces if p[0] == mid]
+                try:
+                    got = await self._embed_pieces(own)
+                except AIError as one:
+                    log.warning("Embedding: message %s can't be embedded (%s)", mid, one)
+                    continue
+                kept.extend(own)
+                vectors.extend(got)
+            if not kept:
+                return 0
+            pieces = kept
+        if not vectors:
+            async with self.sessionmaker() as db:
+                await db.execute(
+                    update(Message).where(Message.id.in_(ids)).values(embedded_model=model)
+                )
+                await db.commit()
+            return len(rows)
         dims = len(vectors[0])
         await self._ensure_vector_index(model, dims)
-        ids = [r[0] for r in rows]
         async with self.sessionmaker() as db:
             await db.execute(delete(MessageChunk).where(MessageChunk.message_id.in_(ids)))
             await db.execute(
@@ -266,6 +308,16 @@ class Indexer:
             await db.commit()
         return len(rows)
 
+    async def _embed_pieces(self, pieces: list[tuple[uuid.UUID, int, str]]) -> list[list[float]]:
+        assert self.embedder is not None
+        vectors: list[list[float]] = []
+        size = max(1, self.settings.search.embed_batch_size)
+        for i in range(0, len(pieces), size):
+            vectors.extend(
+                await self.embedder.embed([p[2] for p in pieces[i : i + size]], "document")
+            )
+        return vectors
+
     async def _ensure_vector_index(self, model: str, dims: int) -> None:
         name = _index_name(model, dims)
         if name in self._vector_indexes:
@@ -287,43 +339,69 @@ class Indexer:
     async def run_account(
         self, account_id: uuid.UUID, jmap_account: str, wake: asyncio.Event
     ) -> None:
-        """Keep one account indexed: work while there's work, then wait to be woken."""
+        """Keep one account indexed, in two loops side by side.
+
+        Text, rules and notifications are quick; embeddings and AI wait on the model. Run
+        together, a large import would get its full-text index only as fast as the model
+        embeds. Apart, text keeps up with new mail, and the model works through what's
+        embedded next.
+        """
+        ai_wake = asyncio.Event()
+
+        async def text_steps() -> int:
+            done = await self.index_text(account_id, jmap_account)
+            # Rules run once new mail's text is indexed, so body words count.
+            done += await run_pending(
+                self.jmap, self.sessionmaker, account_id, jmap_account,
+                self.settings.search.language,
+            )  # fmt: skip
+            # Devices hear about new mail once rules are done with it.
+            try:
+                await notify_pending(self.sessionmaker, self.settings, account_id)
+            except Exception:
+                log.exception("Account %s: notifications failed", account_id)
+            if done:
+                ai_wake.set()  # there's new text to embed
+            return done
+
+        async def ai_steps() -> int:
+            done = await self.embed(account_id)
+            # Suggestions compare embeddings, so they come after embedding.
+            done += await classify_pending(
+                self.jmap, self.sessionmaker, self.settings, self.embedder, self.llm,
+                account_id, jmap_account,
+            )  # fmt: skip
+            # Then a batch of any pass over existing mail; new mail always comes first.
+            done += await backlog.run_step(self.sessionmaker, self.embedder, self.llm, account_id)
+            # And categories for senders you asked about, if mail may go to the model.
+            done += await senders.categorize_pending(
+                self.sessionmaker,
+                self.llm if self.settings.ai.llm_classification else None,
+                account_id,
+            )
+            return done
+
+        await asyncio.gather(
+            self._loop("Indexing", account_id, text_steps, wake),
+            self._loop("AI", account_id, ai_steps, ai_wake),
+        )
+
+    async def _loop(
+        self,
+        what: str,
+        account_id: uuid.UUID,
+        step: Callable[[], Awaitable[int]],
+        wake: asyncio.Event,
+    ) -> None:
+        """Run ``step`` while it finds work, then wait to be woken (or a minute)."""
         pause = self.settings.search.index_pause_seconds
         while True:
             try:
-                done = await self.index_text(account_id, jmap_account)
-                # Rules run once new mail's text is indexed, so body words count.
-                done += await run_pending(
-                    self.jmap,
-                    self.sessionmaker,
-                    account_id,
-                    jmap_account,
-                    self.settings.search.language,
-                )
-                # Devices hear about new mail once rules are done with it.
-                try:
-                    await notify_pending(self.sessionmaker, self.settings, account_id)
-                except Exception:
-                    log.exception("Account %s: notifications failed", account_id)
-                done += await self.embed(account_id)
-                # Suggestions compare embeddings, so they come after embedding.
-                done += await classify_pending(
-                    self.jmap,
-                    self.sessionmaker,
-                    self.settings,
-                    self.embedder,
-                    self.llm,
-                    account_id,
-                    jmap_account,
-                )
-                # Then a batch of any pass over existing mail; new mail always comes first.
-                done += await backlog.run_step(
-                    self.sessionmaker, self.embedder, self.llm, account_id
-                )
+                done = await step()
             except asyncio.CancelledError:
                 raise
             except Exception:
-                log.exception("Indexing failed for account %s", account_id)
+                log.exception("%s failed for account %s", what, account_id)
                 done = 0
                 await asyncio.sleep(30)
             if done:

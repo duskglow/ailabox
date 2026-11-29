@@ -23,16 +23,10 @@ from ailabox.db import engine as db_engine
 from ailabox.db.models import Mailbox, Message, Rule, SortRun, Suggestion, utcnow
 from ailabox.jmap.client import JmapError
 from ailabox.mail.service import MailError, apply_action
+from ailabox.senders import SHARED_DOMAINS  # grouped by address, not domain
 
 router = APIRouter(prefix="/sorting", tags=["suggestions"])
 
-# Suggestions from these are grouped by address; from anywhere else, by domain.
-SHARED_DOMAINS = [
-    "gmail.com", "googlemail.com", "yahoo.com", "ymail.com", "hotmail.com", "outlook.com",
-    "live.com", "msn.com", "icloud.com", "me.com", "mac.com", "aol.com", "proton.me",
-    "protonmail.com", "pm.me", "gmx.com", "gmx.de", "gmx.net", "web.de", "mail.com",
-    "fastmail.com", "zoho.com", "yandex.com", "yandex.ru", "qq.com", "163.com",
-]  # fmt: skip
 ACCEPT_CHUNK = 1000  # messages labelled per request; the client repeats for more
 LLM_SECONDS_PER_MESSAGE = 2.0  # for estimates only
 RULE_HINT_AFTER = 3

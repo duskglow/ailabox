@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import mailbox
+import socket
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -15,7 +16,14 @@ from ailabox.importer.folders import (
     plan_folder,
     plan_folders,
 )
-from ailabox.importer.sources import MaildirSource, MboxSource, SourceError, message_key
+from ailabox.importer.sources import (
+    ImapSettings,
+    ImapSource,
+    MaildirSource,
+    MboxSource,
+    SourceError,
+    message_key,
+)
 
 
 def test_mutf7_round_trip() -> None:
@@ -78,6 +86,15 @@ def test_gmail_and_special_use() -> None:
     assert plan_folder("Gesendet", {"\\sent"}, "/").target == "sent"
     assert plan_folder("Deleted Items", set(), "/").target == "trash"
     assert plan_folder("Clients.Acme", set(), ".").target == "Clients/Acme"
+
+
+def test_bridge_escaped_slashes() -> None:
+    # Proton labels with "/" in their names, as Bridge lists them.
+    plan = plan_folder("Labels/Business\\/Financial\\/Amazon", set(), "/")
+    assert (plan.kind, plan.target) == ("label", "Business/Financial/Amazon")
+    assert plan_folder("Folders/News\\/Politics", set(), "/").target == "News/Politics"
+    # Bridge's made-up parents for them hold no mail.
+    assert plan_folder("Labels/Business\\", {"\\noselect"}, "/").kind == "skip"
 
 
 def test_message_key() -> None:
@@ -151,3 +168,32 @@ def test_maildir_source(tmp_path: Path) -> None:
     src.close()
     with pytest.raises(SourceError):
         MaildirSource(tmp_path)
+
+
+def test_loopback_address_explains_the_container() -> None:
+    with socket.socket() as s:  # a port that was free a moment ago
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    source = ImapSource(ImapSettings("127.0.0.1", port, "starttls", False, "u", "p"))
+    with pytest.raises(SourceError, match="its own container"):
+        source.connect()
+
+
+def test_bridge_search_with_nothing_to_find() -> None:
+    """Proton Mail Bridge answers NO "no such message" instead of an empty search."""
+
+    class Conn:
+        def uid(self, *args: object) -> tuple[str, list[bytes]]:
+            return "NO", [b"no such message"]
+
+    source = ImapSource(ImapSettings("bridge.example", 1143, "starttls", False, "u", "p"))
+    source.conn = Conn()  # type: ignore[assignment]
+    assert source.uids_after(0) == []
+
+    class Broken:
+        def uid(self, *args: object) -> tuple[str, list[bytes]]:
+            return "NO", [b"server unavailable"]
+
+    source.conn = Broken()  # type: ignore[assignment]
+    with pytest.raises(SourceError, match="Searching failed"):
+        source.uids_after(0)

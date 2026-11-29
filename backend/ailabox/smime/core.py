@@ -409,7 +409,7 @@ def verify(content: bytes | None, signature_der: bytes, store: CertStore) -> Ver
     digest = signer_info["digest_algorithm"]["algorithm"].native
     if digest not in _HASH:
         return Verified(
-            Signature("unknown", meta.fingerprint, meta.subject, meta.emails, meta.issuer),
+            Signature("unknown", meta.fingerprint, meta.subject, [], meta.issuer),
             content,
             cert,
         )
@@ -423,8 +423,8 @@ def verify(content: bytes | None, signature_der: bytes, store: CertStore) -> Ver
                 content,
                 cert,
             )
-        if isinstance(values.get("signing_time"), datetime):
-            signing_time = values["signing_time"]
+        # The signing time in the message is the sender's claim; it isn't used to judge
+        # the certificate, or a backdated one could make an expired certificate pass.
         data = b"\x31" + attrs.dump()[1:]  # signed over as a SET, not the [0] tag
     else:
         data = content
@@ -438,8 +438,11 @@ def verify(content: bytes | None, signature_der: bytes, store: CertStore) -> Ver
     status: SignatureStatus = (
         "verified" if chain_trusted(cert, intermediates, store, signing_time) else "unknown"
     )
+    # Only a trusted certificate's addresses were vouched for. An untrusted one can list
+    # any address, so it doesn't count as matching the sender.
+    emails = meta.emails if status == "verified" else []
     return Verified(
-        Signature(status, meta.fingerprint, meta.subject, meta.emails, meta.issuer), content, cert
+        Signature(status, meta.fingerprint, meta.subject, emails, meta.issuer), content, cert
     )
 
 

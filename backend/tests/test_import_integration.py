@@ -226,6 +226,16 @@ async def test_import_from_imap_and_mbox(
     names = [f["name"] for f in r.json()["folders"]]
     assert names.index("Labels/Important") > names.index("Folders/Work")
 
+    # How big it is, from the sizes the source reports.
+    r = await c.post("/api/v1/imports/size", json=imap, headers=_csrf(c))
+    assert r.status_code == 200, r.text
+    size = r.json()
+    # 7 messages, 2 of them in two folders: counted once with an All Mail folder, else twice.
+    assert size["messages"] == (7 if size["exact"] else 9), size
+    assert size["bytes"] > size["messages"] * 100
+    assert 0 < size["index_low"] <= size["index_high"]
+    assert size["index_now"] and size["index_now"] > 0
+
     # Start it, and run it as the worker would.
     r = await c.post("/api/v1/imports", json={**imap, "name": "Old provider"}, headers=_csrf(c))
     assert r.status_code == 201, r.text

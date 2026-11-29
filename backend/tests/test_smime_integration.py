@@ -144,13 +144,13 @@ async def test_smime(
         sec = detail["security"]
         assert sec["method"] == "smime" and not sec["encrypted"]
         # The invented CA isn't one anyone trusts, so the certificate can't be vouched for.
-        assert sec["signature"]["status"] == "unknown" and sec["signature"]["matches_sender"]
+        # An untrusted certificate can list any address: it doesn't count as the sender's,
+        # and isn't kept for encrypting to them.
+        assert sec["signature"]["status"] == "unknown"
+        assert not sec["signature"]["matches_sender"]
         assert sec["signature"]["issuer"] == "Invented Test CA"
         assert not any(a["name"] == "smime.p7s" for a in detail["attachments"])
-        others = (await c.get("/api/v1/smime/certs")).json()["others"]
-        assert [(o["emails"], o["source"], o["trusted"]) for o in others] == [
-            ([friend], "message", False)
-        ]
+        assert (await c.get("/api/v1/smime/certs")).json()["others"] == []
         # Trusting the CA (importing its certificate) makes it verified.
         r = await c.post(
             "/api/v1/smime/certs/import",
@@ -160,6 +160,12 @@ async def test_smime(
         assert r.status_code == 200, r.text
         detail = (await c.get(f"/api/v1/messages/{row.id}")).json()
         assert detail["security"]["signature"]["status"] == "verified"
+        assert detail["security"]["signature"]["matches_sender"]
+        # Trusted now, so the sender's certificate is kept, for their address only.
+        others = (await c.get("/api/v1/smime/certs")).json()["others"]
+        assert ([friend], "message", False) in [
+            (o["emails"], o["source"], o["trusted"]) for o in others
+        ]
 
         # Now encrypted and signed.
         r = await c.post(

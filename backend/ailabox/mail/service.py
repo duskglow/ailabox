@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -14,7 +15,7 @@ from ailabox import keys
 from ailabox.db.models import Mailbox, Message
 from ailabox.jmap.client import JmapClient, JmapError
 from ailabox.mail.html import sanitize, text_to_html
-from ailabox.sync.engine import EMAIL_PROPERTIES, AccountSync, email_row
+from ailabox.sync.engine import EMAIL_PROPERTIES, AccountSync, email_rows
 
 MAX_BODY_BYTES = 4 * 1024 * 1024
 ACTION_CHUNK = 250  # messages per JMAP request
@@ -135,7 +136,8 @@ async def fetch_body(
             chunks.append(f'<img src="cid:{(p.get("cid") or "").strip("<>")}">')
 
     proxy = (lambda u: proxy_url(message.account_id, u)) if load_remote else None
-    clean = sanitize("\n".join(chunks), cid_url, proxy)
+    # Off the event loop: a large or hostile message mustn't hold up other requests.
+    clean = await asyncio.to_thread(sanitize, "\n".join(chunks), cid_url, proxy)
 
     wanted = {"list-unsubscribe", "list-unsubscribe-post", "authentication-results"}
     headers = {
@@ -354,7 +356,7 @@ async def apply_action(
                 "properties": EMAIL_PROPERTIES,
             },
         )
-        rows = [email_row(e, account_id) for e in got.get("list", [])]
+        rows = email_rows(got.get("list", []), account_id)
         if rows:
             await syncer._upsert_emails(db, rows)
     await db.commit()

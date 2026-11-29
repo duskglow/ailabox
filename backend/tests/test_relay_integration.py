@@ -38,6 +38,13 @@ async def test_relay_settings(app_client: AsyncClient) -> None:
     )
     assert r.status_code == 201, r.text
     jmap = JmapClient(STALWART["url"], STALWART["user"], STALWART["password"])
+    # The test server may be someone's working mail server. If outgoing mail already goes
+    # through a relay, or anywhere but direct delivery, leave it alone: this test replaces
+    # and then deletes the relay, and the relay's password can't be read back.
+    existing = [x for x in await _get_all(jmap, "MtaRoute") if x.get("name") == RELAY_ROUTE]
+    if existing or (await _route_expr(jmap)).get("else") != "'mx'":
+        await jmap.aclose()
+        pytest.skip("this Stalwart already has outgoing routing set up; not touching it")
     admin = await admin_account_id(jmap)
     original = await _route_expr(jmap)
     try:

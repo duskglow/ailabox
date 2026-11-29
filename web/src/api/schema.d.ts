@@ -993,6 +993,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/senders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Senders
+         * @description Everyone who sends you mail, biggest first, with what you've decided about them.
+         */
+        get: operations["list_senders_api_v1_senders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/senders/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide
+         * @description Record a decision and file up to a thousand of the sender's messages.
+         *
+         *     Low priority: labelled "Low priority" and out of the inbox. Spam: into the spam
+         *     folder. Keep: nothing moves. Repeat until ``remaining`` is 0.
+         */
+        post: operations["decide_api_v1_senders_decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/senders/categorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Categorize
+         * @description Ask the language model to categorize these senders, from their recent subjects.
+         *
+         *     Runs in the background, a few senders at a time; the list shows results as they come.
+         */
+        post: operations["categorize_api_v1_senders_categorize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/views": {
         parameters: {
             query?: never;
@@ -1748,6 +1813,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/size": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Measure Source
+         * @description How much mail the source holds, from the sizes it reports. Nothing is downloaded.
+         */
+        post: operations["measure_source_api_v1_imports_size_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pgp/keys": {
         parameters: {
             query?: never;
@@ -2371,6 +2456,16 @@ export interface components {
              */
             draft_id: string;
         };
+        /** CategorizeIn */
+        CategorizeIn: {
+            /** Keys */
+            keys: string[];
+        };
+        /** CategorizeOut */
+        CategorizeOut: {
+            /** Queued */
+            queued: number;
+        };
         /** CertList */
         CertList: {
             /** Own */
@@ -2603,37 +2698,6 @@ export interface components {
             conversations: number;
             /** Unread Conversations */
             unread_conversations: number;
-        };
-        /** DecideIn */
-        DecideIn: {
-            /**
-             * Mailbox Id
-             * Format: uuid
-             */
-            mailbox_id: string;
-            /** Sender */
-            sender: string;
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "accept" | "reject";
-            /**
-             * Min Confidence
-             * @default 0.5
-             */
-            min_confidence: number;
-        };
-        /** DecideOut */
-        DecideOut: {
-            /** Changed */
-            changed: number;
-            /**
-             * Remaining
-             * @description Still pending in this group: accept again for more.
-             */
-            remaining: number;
-            rule_hint: components["schemas"]["RuleHint"] | null;
         };
         /** DecisionOut */
         DecisionOut: {
@@ -4169,6 +4233,81 @@ export interface components {
             /** Send At */
             send_at: string | null;
         };
+        /** SenderOut */
+        SenderOut: {
+            /**
+             * Key
+             * @description A domain, or an address for shared providers such as gmail.com.
+             */
+            key: string;
+            /**
+             * Name
+             * @description The display name on their latest message.
+             */
+            name: string;
+            /**
+             * Addresses
+             * @description Different addresses this sender's mail came from.
+             */
+            addresses: number;
+            /** Count */
+            count: number;
+            /** Unread */
+            unread: number;
+            /** In Inbox */
+            in_inbox: number;
+            /**
+             * Last
+             * Format: date-time
+             */
+            last: string;
+            /**
+             * On List
+             * @description Some of it came through a mailing list.
+             */
+            on_list: boolean;
+            /**
+             * Replied
+             * @description You've written to them (or their domain).
+             */
+            replied: boolean;
+            /** Decision */
+            decision: ("keep" | "low" | "spam") | null;
+            /**
+             * Category
+             * @description The language model's category, if asked for.
+             */
+            category: string | null;
+            /** Category Reason */
+            category_reason: string | null;
+            /** Category Pending */
+            category_pending: boolean;
+            /**
+             * Unsubscribe Message Id
+             * @description Their latest list mail, for one-click unsubscribe.
+             */
+            unsubscribe_message_id: string | null;
+        };
+        /** SendersOut */
+        SendersOut: {
+            /**
+             * Total
+             * @description Senders matching the filter.
+             */
+            total: number;
+            /**
+             * Messages
+             * @description Their messages.
+             */
+            messages: number;
+            /**
+             * Llm
+             * @description Categories can be asked for.
+             */
+            llm: boolean;
+            /** Senders */
+            senders: components["schemas"]["SenderOut"][];
+        };
         /** ServerIn */
         ServerIn: {
             /** Hostname */
@@ -4233,6 +4372,38 @@ export interface components {
              * @description S/MIME: the certificate's issuer.
              */
             issuer?: string | null;
+        };
+        /** SizeOut */
+        SizeOut: {
+            /** Messages */
+            messages: number;
+            /**
+             * Bytes
+             * @description The mail itself, as the source reports its size.
+             */
+            bytes: number;
+            /**
+             * Exact
+             * @description Measured from an All Mail folder (plus Trash and Spam), so each message counts once. False: every folder added up, so mail in several folders counts more than once and this is an upper bound.
+             */
+            exact: boolean;
+            /**
+             * Folders
+             * @description The folders measured.
+             */
+            folders: string[];
+            /**
+             * Index Low
+             * @description Rough size of Ailabox's own index for this mail.
+             */
+            index_low: number;
+            /** Index High */
+            index_high: number;
+            /**
+             * Index Now
+             * @description Ailabox's database today, if it can tell.
+             */
+            index_now: number | null;
         };
         /** SnoozeIn */
         SnoozeIn: {
@@ -4620,6 +4791,57 @@ export interface components {
             key: string;
             /** Passphrase */
             passphrase?: string | null;
+        };
+        /** DecideIn */
+        ailabox__api__v1__senders__DecideIn: {
+            /** Key */
+            key: string;
+            /**
+             * Decision
+             * @description Null clears the decision. Mail already filed stays where it is.
+             */
+            decision: ("keep" | "low" | "spam") | null;
+        };
+        /** DecideOut */
+        ailabox__api__v1__senders__DecideOut: {
+            /** Changed */
+            changed: number;
+            /**
+             * Remaining
+             * @description Still to file: ask again until this is 0.
+             */
+            remaining: number;
+        };
+        /** DecideIn */
+        ailabox__api__v1__sorting__DecideIn: {
+            /**
+             * Mailbox Id
+             * Format: uuid
+             */
+            mailbox_id: string;
+            /** Sender */
+            sender: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "accept" | "reject";
+            /**
+             * Min Confidence
+             * @default 0.5
+             */
+            min_confidence: number;
+        };
+        /** DecideOut */
+        ailabox__api__v1__sorting__DecideOut: {
+            /** Changed */
+            changed: number;
+            /**
+             * Remaining
+             * @description Still pending in this group: accept again for more.
+             */
+            remaining: number;
+            rule_hint: components["schemas"]["RuleHint"] | null;
         };
         /** RunIn */
         ailabox__api__v1__sorting__RunIn: {
@@ -6436,6 +6658,108 @@ export interface operations {
             };
         };
     };
+    list_senders_api_v1_senders_get: {
+        parameters: {
+            query?: {
+                by?: "domain" | "address";
+                show?: "undecided" | "keep" | "low" | "spam" | "all";
+                q?: string;
+                sort?: "count" | "unread" | "recent";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_api_v1_senders_decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ailabox__api__v1__senders__DecideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ailabox__api__v1__senders__DecideOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    categorize_api_v1_senders_categorize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategorizeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorizeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_views_api_v1_views_get: {
         parameters: {
             query?: never;
@@ -7129,7 +7453,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DecideIn"];
+                "application/json": components["schemas"]["ailabox__api__v1__sorting__DecideIn"];
             };
         };
         responses: {
@@ -7139,7 +7463,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DecideOut"];
+                    "application/json": components["schemas"]["ailabox__api__v1__sorting__DecideOut"];
                 };
             };
             /** @description Validation Error */
@@ -7895,6 +8219,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    measure_source_api_v1_imports_size_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImapIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SizeOut"];
                 };
             };
             /** @description Validation Error */

@@ -10,6 +10,19 @@ The project was developed as "Neutron" and renamed **Ailabox** before its first 
 Commands, settings (`AILABOX_*`), the config file (`ailabox.toml`), images and cookies
 use the new name.
 
+### Security
+- Hardened the handling of untrusted mail throughout: values are cleaned and size-limited
+  before they're stored, every stage that processes mail (sync, indexing, rules, contacts,
+  imports, AI) isolates failures per message so one message can't stop the rest, CPU-heavy
+  parsing runs in linear time or off the main event loop, decryption runs in a separate
+  process with a memory limit, and keys and certificates learned from mail are trusted
+  only for the address they came from. Migration 0014 removes previously learned keys
+  bound more widely; they're learned again from mail.
+
+### Changed
+- Indexing runs text and AI work side by side, so the full-text index keeps up with a
+  large import while embeddings follow at the model's pace.
+
 ### Added
 - Project skeleton: FastAPI backend, React web app, Docker Compose deployment,
   documentation site and CI.
@@ -68,6 +81,19 @@ use the new name.
   the relay's SPF entry, if it has one, is added to each domain's SPF record. The password is kept by Stalwart. Relay and
   server-name changes reload Stalwart's settings, so they apply at once (before,
   a new server name only reached the DNS records after a restart).
+- Import: the preview measures how much space the mail will need, from the sizes the
+  source reports, and estimates Ailabox's index; a clearer error, form note and guide
+  for reaching Proton Mail Bridge, which only listens on its own computer.
+- Senders: everyone who sends you mail, grouped by domain (by address for shared
+  providers) and biggest first, with counts, unread, whether you've written to them and
+  whether it's list mail. Decide per sender: low priority (labelled, out of the inbox),
+  spam or keep, for their existing mail (filed a thousand messages at a time, safe to
+  repeat) and for new mail, just after rules; an address's decision overrides its
+  domain's. Optional categories from the language model, one request per sender, from
+  subject lines. One-click unsubscribe. Migration 0013 (sender columns on messages;
+  rewrites the message table once).
+- Import: Proton Mail Bridge's escaped slashes in label names ("Business\/Amazon")
+  become nested labels instead of names ending in a backslash.
 - Sorting the mail you already have: a background pass over existing mail (the inbox
   or everything without a label, as far back as you choose) that suggests labels,
   following the indexer and resuming after restarts; suggestions reviewed in groups

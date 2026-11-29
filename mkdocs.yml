@@ -37,6 +37,7 @@ nav:
   - Use:
       - Search: search.md
       - Views and rules: rules.md
+      - Senders: senders.md
       - AI routing: routing.md
       - Snooze and send later: later.md
       - Addresses and domains: addresses.md

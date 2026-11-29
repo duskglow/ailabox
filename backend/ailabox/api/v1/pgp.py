@@ -202,7 +202,7 @@ async def lookup_key(body: LookupIn, principal: WritePrincipal, db: DB) -> KeyOu
         return None
     if not certs:
         return None
-    row = await save_key(db, account.id, certs[0], source="wkd")
+    row = await save_key(db, account.id, certs[0], source="wkd", bind_to=email)
     await db.commit()
     await db.refresh(row)
     return _out(row)

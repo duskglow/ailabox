@@ -2592,6 +2592,204 @@
         }
       }
     },
+    "/api/v1/senders": {
+      "get": {
+        "tags": [
+          "senders"
+        ],
+        "summary": "List Senders",
+        "description": "Everyone who sends you mail, biggest first, with what you've decided about them.",
+        "operationId": "list_senders_api_v1_senders_get",
+        "parameters": [
+          {
+            "name": "by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "domain",
+                "address"
+              ],
+              "type": "string",
+              "default": "domain",
+              "title": "By"
+            }
+          },
+          {
+            "name": "show",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "undecided",
+                "keep",
+                "low",
+                "spam",
+                "all"
+              ],
+              "type": "string",
+              "default": "undecided",
+              "title": "Show"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 320,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "count",
+                "unread",
+                "recent"
+              ],
+              "type": "string",
+              "default": "count",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendersOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/senders/decide": {
+      "post": {
+        "tags": [
+          "senders"
+        ],
+        "summary": "Decide",
+        "description": "Record a decision and file up to a thousand of the sender's messages.\n\nLow priority: labelled \"Low priority\" and out of the inbox. Spam: into the spam\nfolder. Keep: nothing moves. Repeat until ``remaining`` is 0.",
+        "operationId": "decide_api_v1_senders_decide_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ailabox__api__v1__senders__DecideIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ailabox__api__v1__senders__DecideOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/senders/categorize": {
+      "post": {
+        "tags": [
+          "senders"
+        ],
+        "summary": "Categorize",
+        "description": "Ask the language model to categorize these senders, from their recent subjects.\n\nRuns in the background, a few senders at a time; the list shows results as they come.",
+        "operationId": "categorize_api_v1_senders_categorize_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategorizeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategorizeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/views": {
       "get": {
         "tags": [
@@ -3576,7 +3774,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DecideIn"
+                "$ref": "#/components/schemas/ailabox__api__v1__sorting__DecideIn"
               }
             }
           },
@@ -3588,7 +3786,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DecideOut"
+                  "$ref": "#/components/schemas/ailabox__api__v1__sorting__DecideOut"
                 }
               }
             }
@@ -4550,6 +4748,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ImportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/size": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Measure Source",
+        "description": "How much mail the source holds, from the sizes it reports. Nothing is downloaded.",
+        "operationId": "measure_source_api_v1_imports_size_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImapIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SizeOut"
                 }
               }
             }
@@ -6034,6 +6274,37 @@
         ],
         "title": "CancelOut"
       },
+      "CategorizeIn": {
+        "properties": {
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Keys"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keys"
+        ],
+        "title": "CategorizeIn"
+      },
+      "CategorizeOut": {
+        "properties": {
+          "queued": {
+            "type": "integer",
+            "title": "Queued"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queued"
+        ],
+        "title": "CategorizeOut"
+      },
       "CertList": {
         "properties": {
           "own": {
@@ -6586,73 +6857,6 @@
           "unread_conversations"
         ],
         "title": "CountOut"
-      },
-      "DecideIn": {
-        "properties": {
-          "mailbox_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Mailbox Id"
-          },
-          "sender": {
-            "type": "string",
-            "maxLength": 320,
-            "minLength": 1,
-            "title": "Sender"
-          },
-          "decision": {
-            "type": "string",
-            "enum": [
-              "accept",
-              "reject"
-            ],
-            "title": "Decision"
-          },
-          "min_confidence": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Min Confidence",
-            "default": 0.5
-          }
-        },
-        "type": "object",
-        "required": [
-          "mailbox_id",
-          "sender",
-          "decision"
-        ],
-        "title": "DecideIn"
-      },
-      "DecideOut": {
-        "properties": {
-          "changed": {
-            "type": "integer",
-            "title": "Changed"
-          },
-          "remaining": {
-            "type": "integer",
-            "title": "Remaining",
-            "description": "Still pending in this group: accept again for more."
-          },
-          "rule_hint": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RuleHint"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "changed",
-          "remaining",
-          "rule_hint"
-        ],
-        "title": "DecideOut"
       },
       "DecisionOut": {
         "properties": {
@@ -10347,6 +10551,160 @@
         ],
         "title": "SendOut"
       },
+      "SenderOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "A domain, or an address for shared providers such as gmail.com."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The display name on their latest message."
+          },
+          "addresses": {
+            "type": "integer",
+            "title": "Addresses",
+            "description": "Different addresses this sender's mail came from."
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          },
+          "in_inbox": {
+            "type": "integer",
+            "title": "In Inbox"
+          },
+          "last": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last"
+          },
+          "on_list": {
+            "type": "boolean",
+            "title": "On List",
+            "description": "Some of it came through a mailing list."
+          },
+          "replied": {
+            "type": "boolean",
+            "title": "Replied",
+            "description": "You've written to them (or their domain)."
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "keep",
+                  "low",
+                  "spam"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category",
+            "description": "The language model's category, if asked for."
+          },
+          "category_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Reason"
+          },
+          "category_pending": {
+            "type": "boolean",
+            "title": "Category Pending"
+          },
+          "unsubscribe_message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsubscribe Message Id",
+            "description": "Their latest list mail, for one-click unsubscribe."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "addresses",
+          "count",
+          "unread",
+          "in_inbox",
+          "last",
+          "on_list",
+          "replied",
+          "decision",
+          "category",
+          "category_reason",
+          "category_pending",
+          "unsubscribe_message_id"
+        ],
+        "title": "SenderOut"
+      },
+      "SendersOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Senders matching the filter."
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages",
+            "description": "Their messages."
+          },
+          "llm": {
+            "type": "boolean",
+            "title": "Llm",
+            "description": "Categories can be asked for."
+          },
+          "senders": {
+            "items": {
+              "$ref": "#/components/schemas/SenderOut"
+            },
+            "type": "array",
+            "title": "Senders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "messages",
+          "llm",
+          "senders"
+        ],
+        "title": "SendersOut"
+      },
       "ServerIn": {
         "properties": {
           "hostname": {
@@ -10496,6 +10854,64 @@
           "matches_sender"
         ],
         "title": "SignatureOut"
+      },
+      "SizeOut": {
+        "properties": {
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes",
+            "description": "The mail itself, as the source reports its size."
+          },
+          "exact": {
+            "type": "boolean",
+            "title": "Exact",
+            "description": "Measured from an All Mail folder (plus Trash and Spam), so each message counts once. False: every folder added up, so mail in several folders counts more than once and this is an upper bound."
+          },
+          "folders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Folders",
+            "description": "The folders measured."
+          },
+          "index_low": {
+            "type": "integer",
+            "title": "Index Low",
+            "description": "Rough size of Ailabox's own index for this mail."
+          },
+          "index_high": {
+            "type": "integer",
+            "title": "Index High"
+          },
+          "index_now": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index Now",
+            "description": "Ailabox's database today, if it can tell."
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages",
+          "bytes",
+          "exact",
+          "folders",
+          "index_low",
+          "index_high",
+          "index_now"
+        ],
+        "title": "SizeOut"
       },
       "SnoozeIn": {
         "properties": {
@@ -11437,6 +11853,125 @@
           "key"
         ],
         "title": "ImportIn"
+      },
+      "ailabox__api__v1__senders__DecideIn": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Key"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "keep",
+                  "low",
+                  "spam"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision",
+            "description": "Null clears the decision. Mail already filed stays where it is."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "decision"
+        ],
+        "title": "DecideIn"
+      },
+      "ailabox__api__v1__senders__DecideOut": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining",
+            "description": "Still to file: ask again until this is 0."
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed",
+          "remaining"
+        ],
+        "title": "DecideOut"
+      },
+      "ailabox__api__v1__sorting__DecideIn": {
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mailbox Id"
+          },
+          "sender": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Sender"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "reject"
+            ],
+            "title": "Decision"
+          },
+          "min_confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Confidence",
+            "default": 0.5
+          }
+        },
+        "type": "object",
+        "required": [
+          "mailbox_id",
+          "sender",
+          "decision"
+        ],
+        "title": "DecideIn"
+      },
+      "ailabox__api__v1__sorting__DecideOut": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining",
+            "description": "Still pending in this group: accept again for more."
+          },
+          "rule_hint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleHint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed",
+          "remaining",
+          "rule_hint"
+        ],
+        "title": "DecideOut"
       },
       "ailabox__api__v1__sorting__RunIn": {
         "properties": {

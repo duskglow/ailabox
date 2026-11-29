@@ -171,15 +171,35 @@ class OwnKey:
 
 
 @dataclass
+class KeyringSpec:
+    """A keyring as armored text, to rebuild it in another process (see isolate.py)."""
+
+    own: list[tuple[str, str | None, list[str], str]] = field(default_factory=list)
+    public: list[tuple[str, list[str]]] = field(default_factory=list)
+
+
+@dataclass
 class Keyring:
     own: list[OwnKey] = field(default_factory=list)
+    spec: KeyringSpec = field(default_factory=KeyringSpec)
     certs: list[Any] = field(default_factory=list)  # everyone's public keys, mine included
     _by_subkey: dict[str, Any] = field(default_factory=dict)
+    # The addresses each key is trusted for, by primary fingerprint. A key's user IDs
+    # can claim any address; a key learned from mail is only bound to the address it
+    # came from (pgp/store.py), and that's what decides whether a signature matches.
+    _bound: dict[str, list[str]] = field(default_factory=dict)
 
-    def add_cert(self, cert: Any) -> None:
+    def add_cert(self, cert: Any, emails: list[str] | None = None) -> None:
+        info = key_info(cert)
         self.certs.append(cert)
-        for fpr in key_info(cert).subkeys:
+        self._bound[info.fingerprint] = [
+            e.lower() for e in (info.emails if emails is None else emails)
+        ]
+        for fpr in info.subkeys:
             self._by_subkey[fpr] = cert
+
+    def emails_for(self, info: KeyInfo) -> list[str]:
+        return self._bound.get(info.fingerprint, info.emails)
 
     def find(self, key_id: str) -> Any | None:
         """The certificate holding a (sub)key, by fingerprint or 16-hex key ID."""
@@ -211,7 +231,7 @@ def _signature_from(valid: Iterable[Any], keyring: Keyring) -> Signature | None:
             status="verified",
             fingerprint=fpr or None,
             signer=info.user_ids[0] if info and info.user_ids else None,
-            emails=info.emails if info else [],
+            emails=keyring.emails_for(info) if info else [],
         )
     return None
 
@@ -223,7 +243,10 @@ def _unverified(asked: list[str], keyring: Keyring) -> Signature:
         if cert is not None:
             info = key_info(cert)
             return Signature(
-                "bad", info.fingerprint, info.user_ids[0] if info.user_ids else None, info.emails
+                "bad",
+                info.fingerprint,
+                info.user_ids[0] if info.user_ids else None,
+                keyring.emails_for(info),
             )
     return Signature("unknown", asked[0].lower() if asked else None, None)
 
@@ -238,7 +261,7 @@ def _unchecked(asked: list[str], keyring: Keyring) -> Signature:
                 "unchecked",
                 info.fingerprint,
                 info.user_ids[0] if info.user_ids else None,
-                info.emails,
+                keyring.emails_for(info),
             )
     return Signature("unchecked", asked[0].lower() if asked else None, None)
 
@@ -313,15 +336,19 @@ def verify_cleartext(data: bytes, keyring: Keyring) -> tuple[bytes, Signature]:
 
 def _strip_cleartext(data: bytes) -> bytes:
     """The text of a cleartext-signed message without checking it (RFC 9580 7)."""
-    text = data.decode("utf-8", "replace")
-    m = re.search(
-        r"-----BEGIN PGP SIGNED MESSAGE-----\r?\n(?:.+\r?\n)*\r?\n(.*?)\r?\n"
-        r"-----BEGIN PGP SIGNATURE-----",
-        text,
-        re.S,
-    )
-    body = m.group(1) if m else text
-    return re.sub(r"^- ", "", body, flags=re.M).encode()
+    text = data.decode("utf-8", "replace").replace("\r\n", "\n")
+    # Plain string searches: a backtracking pattern here could be made to run for hours.
+    body = text
+    start = text.find("-----BEGIN PGP SIGNED MESSAGE-----\n")
+    if start >= 0:
+        blank = text.find("\n\n", start)  # the armor headers end at an empty line
+        if blank >= 0:
+            sig = text.find("\n-----BEGIN PGP SIGNATURE-----", blank + 1)
+            if sig >= 0:
+                body = text[blank + 2 : sig]
+    return "\n".join(
+        line[2:] if line.startswith("- ") else line for line in body.split("\n")
+    ).encode()
 
 
 # --- reading messages --------------------------------------------------------------------
@@ -352,6 +379,20 @@ def _signed(raw: bytes, msg: Message, keyring: Keyring) -> Unwrapped:
     if content is None or not isinstance(sig, bytes):
         return Unwrapped(error="The signed message is malformed.")
     return Unwrapped(signature=verify_detached(content, sig, keyring))
+
+
+def keyring_from_spec(spec: KeyringSpec) -> Keyring:
+    ring = Keyring()
+    for armored, emails in spec.public:
+        ring.add_cert(cert_from_text(armored), emails)
+    for secret, phrase, emails, fingerprint in spec.own:
+        ring.own.append(OwnKey(tsk_from_text(secret), phrase, emails, fingerprint))
+    return ring
+
+
+def unwrap_with_spec(raw: bytes, spec: KeyringSpec) -> Unwrapped | None:
+    """``unwrap`` for the isolated worker process."""
+    return unwrap(raw, keyring_from_spec(spec))
 
 
 def unwrap(raw: bytes, keyring: Keyring) -> Unwrapped | None:

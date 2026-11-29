@@ -14,9 +14,48 @@ and let it finish its first sync, which can take hours for a large mailbox. Brid
 serves IMAP, by default on port 1143 with STARTTLS, using a password of its own: copy it
 from Bridge's account settings. It's not your Proton password.
 
-Bridge only listens on its own computer (`127.0.0.1`). If it runs on a different
-machine from Ailabox, make it reachable from Ailabox, for example with an SSH tunnel
-or a TCP forwarder on that machine, and only on a network you trust.
+### Letting Ailabox reach Bridge
+
+Bridge only listens on its own computer's loopback address, `127.0.0.1`. Ailabox can't
+use that address, even when Bridge runs on the same server: the import runs inside
+Ailabox's worker container, and there `127.0.0.1` means the container itself. Run a
+small forwarder on the computer running Bridge, listening on an address Ailabox can
+reach, and give Ailabox that address and port.
+
+**Bridge on another computer**, such as a desktop or a virtual machine on your network:
+
+```bash
+socat TCP-LISTEN:1144,bind=192.0.2.10,fork,reuseaddr TCP:127.0.0.1:1143
+```
+
+Replace `192.0.2.10` with that computer's address on your network. In Ailabox, enter the
+same address as the server and `1144` as the port. To check that the Ailabox server can
+reach it, run `nc -vz 192.0.2.10 1144` there.
+
+**Bridge on the Ailabox server itself:** listen on the gateway address of Ailabox's
+Docker network, which the containers can reach and the rest of your network can't.
+Find it with:
+
+```bash
+docker network inspect ailabox_internal --format '{{(index .IPAM.Config 0).Gateway}}'
+```
+
+The network is named after the Compose project (`ailabox_internal` for a standard
+install; `docker network ls` lists them). Use the gateway, usually ending in `.1`, not
+one of the container addresses a plain `docker network inspect` also lists: those
+belong to the containers, and the server can't listen on them. Then forward from the
+gateway address:
+
+```bash
+socat TCP-LISTEN:1144,bind=172.18.0.1,fork,reuseaddr TCP:127.0.0.1:1143
+```
+
+and enter the gateway address and port `1144` in Ailabox. A firewall on the server may
+need to allow the containers to connect to that port.
+
+Anyone who can reach the forwarder can try Bridge's password, so bind it to the
+narrowest address that works rather than `0.0.0.0`, and stop it when the migration is
+done. An SSH tunnel from the Ailabox server to the Bridge computer works too.
 
 Then in **Settings → Import**:
 
@@ -25,7 +64,13 @@ Then in **Settings → Import**:
 2. Enter the server (the machine running Bridge, or your tunnel), and the user name
    and password Bridge shows.
 3. Choose **Check**. Ailabox signs in and lists each folder, its message count, and
-   where its mail will go. Nothing is copied yet.
+   where its mail will go. Nothing is copied yet. It then measures how much space the
+   mail will need, from the sizes the source reports, without downloading anything: the
+   mail itself, stored by the mail server, and a rough size for Ailabox's search index
+   (about 10 to 20 KB a message with embeddings). With an All Mail folder, as Proton and
+   Gmail have, each message is counted once; otherwise mail in several folders is
+   counted once per folder, and the figure is an upper bound. A large mailbox takes a
+   minute or two to measure, and you can start the import meanwhile.
 4. Choose **Start import**.
 
 Proton shows your folders under `Folders/` and your labels under `Labels/`. Both become

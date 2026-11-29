@@ -137,3 +137,49 @@ async def test_proxy_refuses_internal_and_non_images() -> None:
         with pytest.raises(proxy.ProxyError):
             await proxy.fetch_image(url, client)
     await client.aclose()
+
+
+def test_odd_dates_dont_stop_sync() -> None:
+    from datetime import UTC, datetime
+
+    from ailabox.sync.engine import _when
+
+    assert _when("2026-01-02T03:04:05Z") == datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
+    # A malformed Date header can give impossible times; they roll over.
+    assert _when("2009-07-14T12:60:00Z") == datetime(2009, 7, 14, 13, 0, tzinfo=UTC)
+    assert _when("2009-07-14T23:59:60+02:00") == datetime(2009, 7, 14, 22, 0, tzinfo=UTC)
+    assert _when("2009-02-30T10:00:00Z") is None  # no such day
+    assert _when("garbage") is None
+    assert _when(None) is None
+
+
+def test_hostile_headers_are_stored_safely() -> None:
+    import uuid
+
+    from ailabox.sync.engine import MAX_ADDRESSES, MAX_IDS, email_row, email_rows
+
+    account = uuid.uuid4()
+    nasty = {
+        "id": "e1",
+        "subject": "Hi\x00there \ud800" + "x" * 5000,
+        "from": [{"name": "Eve\x00", "email": "eve@example.com"}],
+        "to": [{"name": "", "email": f"r{i}@example.com"} for i in range(5000)],
+        "messageId": ["<a\x00b@example.com>"],
+        "references": [f"<{i}@example.com>" for i in range(10_000)],
+        "keywords": {"$seen": True, "odd\x00": True},
+        "preview": "p" * 10_000,
+        "size": "huge",
+        "receivedAt": "2009-07-14T12:60:00Z",
+    }
+    row = email_row(nasty, account)
+    for value in (row["subject"], row["from_"][0]["name"], row["message_id_header"]):
+        assert "\x00" not in value
+        value.encode("utf-8")  # no unpaired surrogates left
+    assert row["subject"].startswith("Hithere ") and len(row["subject"]) == 2000
+    assert len(row["to"]) == MAX_ADDRESSES and len(row["references"]) == MAX_IDS
+    assert len(row["preview"]) == 512 and row["size"] == 0
+    assert row["is_seen"] and row["received_at"].hour == 13
+
+    # A message that can't be read at all is left out, and the rest still come through.
+    rows = email_rows([{"subject": "no id"}, {"id": "e2", "subject": "fine"}], account)
+    assert [r["jmap_id"] for r in rows] == ["e2"]

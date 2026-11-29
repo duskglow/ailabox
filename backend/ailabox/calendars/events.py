@@ -32,10 +32,13 @@ _FREQ: dict[str, Literal[0, 1, 2, 3, 4, 5, 6]] = {
     "weekly": rrule.WEEKLY,
     "daily": rrule.DAILY,
     "hourly": rrule.HOURLY,
-    "minutely": rrule.MINUTELY,
-    "secondly": rrule.SECONDLY,
+    # Minutely and secondly repeats aren't expanded (calendar apps don't make them, and
+    # they're a way to make expansion run forever); such an event shows once.
 }
 MAX_OCCURRENCES = 2000  # per event and request; a guard against runaway rules
+# Steps through a rule from its start, per event and request. Invitations are untrusted
+# input: an hourly rule from 1970 is about half a million steps to reach today.
+MAX_STEPS = 200_000
 
 _DURATION_RE = re.compile(
     r"^(?P<sign>[-+])?P(?:(?P<w>\d+)W)?(?:(?P<d>\d+)D)?"
@@ -195,6 +198,27 @@ def _nday(value: dict[str, Any]) -> rrule.weekday | None:
 
 
 def _to_rrule(rule: dict[str, Any], dtstart: datetime) -> rrule.rrule | None:
+    """The rule as a dateutil rrule, or None if it can't be used (a malformed rule in one
+    invitation mustn't break the calendar)."""
+    try:
+        return _make_rrule(rule, dtstart)
+    except (TypeError, ValueError, KeyError, OverflowError):
+        return None
+
+
+def _bounded(r: rrule.rrule, lo: datetime, hi: datetime) -> list[datetime]:
+    """The rule's dates from lo to hi, stepping through it from its start at most
+    ``MAX_STEPS`` times."""
+    out: list[datetime] = []
+    for n, dt in enumerate(r):
+        if n >= MAX_STEPS or dt > hi or len(out) >= MAX_OCCURRENCES:
+            break
+        if dt >= lo:
+            out.append(dt)
+    return out
+
+
+def _make_rrule(rule: dict[str, Any], dtstart: datetime) -> rrule.rrule | None:
     freq = _FREQ.get(str(rule.get("frequency")))
     if freq is None:
         return None
@@ -288,14 +312,11 @@ def occurrences(
         r = _to_rrule(rule, base)
         if r is None:
             continue
-        for n, dt in enumerate(r.xafter(lo, inc=True)):
-            if dt > hi or n >= MAX_OCCURRENCES:
-                break
-            ids.add(dt)
+        ids.update(_bounded(r, lo, hi))
     for rule in event.get("excludedRecurrenceRules") or []:
         r = _to_rrule(rule, base)
         if r is not None:
-            excluded.update(r.between(lo, hi, inc=True))
+            excluded.update(_bounded(r, lo, hi))
     patches: dict[datetime, dict[str, Any]] = {}
     for key, patch in overrides.items():
         try:

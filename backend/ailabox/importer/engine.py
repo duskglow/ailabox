@@ -239,7 +239,9 @@ class Importer:
             raise Cancelled
 
     async def _folder(self, source: Source, plan: FolderPlan, targets: Targets) -> None:
-        validity, _count = await asyncio.to_thread(source.open, plan.name)
+        validity, count = await asyncio.to_thread(source.open, plan.name)
+        if count == 0:
+            return  # nothing in it (some servers refuse to search an empty folder)
         async with self.sessionmaker() as db:
             row = await db.get(ImportFolder, (self.job_id, plan.name))
             assert row is not None

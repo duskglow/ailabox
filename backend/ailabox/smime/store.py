@@ -58,8 +58,13 @@ async def save_cert(
     trusted: bool,
     key: Any = None,
     chain: list[x509.Certificate] | None = None,
+    bind_to: str | None = None,
 ) -> SmimeCert:
-    """Add or update a certificate. A private key makes it mine."""
+    """Add or update a certificate. A private key makes it mine.
+
+    ``bind_to``: a certificate kept from someone's signed mail is only used for the address
+    that mail came from, whatever other addresses it lists.
+    """
     info = core.cert_info(cert)
     row = await db.scalar(
         select(SmimeCert).where(
@@ -75,7 +80,10 @@ async def save_cert(
             source=source,
         )
         db.add(row)
-    row.emails = info.emails
+    if bind_to is None or row.own or row.trusted or trusted:
+        row.emails = info.emails
+    else:
+        row.emails = sorted({*(row.emails or []), bind_to.lower()})
     row.subject = info.subject
     row.issuer = info.issuer
     row.not_after = info.not_after
@@ -124,4 +132,4 @@ async def remember_signer(
         return
     if sender.lower() not in core.cert_emails(cert):
         return
-    await save_cert(db, account_id, cert, source="message", trusted=False)
+    await save_cert(db, account_id, cert, source="message", trusted=False, bind_to=sender.lower())
