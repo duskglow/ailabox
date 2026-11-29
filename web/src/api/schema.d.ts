@@ -1708,6 +1708,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Ai
+         * @description The AI settings in use. API keys are never shown, only whether there is one.
+         */
+        get: operations["get_ai_api_v1_admin_ai_get"];
+        /**
+         * Save Ai
+         * @description Save the AI settings. They apply within seconds everywhere, without a restart.
+         */
+        put: operations["save_ai_api_v1_admin_ai_put"];
+        post?: never;
+        /**
+         * Reset Ai
+         * @description Forget the settings saved here; the configuration file's apply again.
+         */
+        delete: operations["reset_ai_api_v1_admin_ai_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Ai
+         * @description Try these settings (before saving them): embed a few texts, ask a short question.
+         */
+        post: operations["check_ai_api_v1_admin_ai_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/check": {
         parameters: {
             query?: never;
@@ -2210,6 +2258,133 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AICheckOut */
+        AICheckOut: {
+            embeddings: components["schemas"]["ailabox__api__v1__ai__CheckOut"];
+            /** Llm */
+            llm: components["schemas"]["ailabox__api__v1__ai__CheckOut"][];
+        };
+        /** AIConfigIn */
+        AIConfigIn: {
+            /**
+             * Embedding Provider
+             * @enum {string}
+             */
+            embedding_provider: "none" | "ollama" | "openai_compatible";
+            /**
+             * Embedding Model
+             * @default
+             */
+            embedding_model: string;
+            /**
+             * Embedding Url
+             * @description OpenAI-compatible server.
+             * @default
+             */
+            embedding_url: string;
+            /**
+             * Embedding Api Key
+             * @description Null keeps the saved key; empty removes it.
+             */
+            embedding_api_key?: string | null;
+            /**
+             * Llm Provider
+             * @enum {string}
+             */
+            llm_provider: "none" | "ollama" | "anthropic" | "openai_compatible";
+            /**
+             * Llm Model
+             * @default
+             */
+            llm_model: string;
+            /**
+             * Llm Url
+             * @description OpenAI-compatible server.
+             * @default
+             */
+            llm_url: string;
+            /**
+             * Api Key
+             * @description Key for the language model (Claude: the Anthropic API key). Null keeps the saved key; empty removes it.
+             */
+            api_key?: string | null;
+            /**
+             * Ollama Url
+             * @default
+             */
+            ollama_url: string;
+            /** Llm Temperature */
+            llm_temperature?: number | null;
+            /**
+             * Llm Disable Thinking
+             * @default true
+             */
+            llm_disable_thinking: boolean;
+            /**
+             * Llm Classification
+             * @description Let the language model read mail to sort it.
+             * @default false
+             */
+            llm_classification: boolean;
+            /**
+             * Suggest Labels
+             * @default true
+             */
+            suggest_labels: boolean;
+        };
+        /** AIConfigOut */
+        AIConfigOut: {
+            /**
+             * Source
+             * @description app: saved here; file: from the configuration file (or defaults).
+             * @enum {string}
+             */
+            source: "app" | "file";
+            /**
+             * Embedding Provider
+             * @enum {string}
+             */
+            embedding_provider: "none" | "ollama" | "openai_compatible";
+            /** Embedding Model */
+            embedding_model: string;
+            /** Embedding Url */
+            embedding_url: string;
+            /** Has Embedding Api Key */
+            has_embedding_api_key: boolean;
+            /**
+             * Llm Provider
+             * @enum {string}
+             */
+            llm_provider: "none" | "ollama" | "anthropic" | "openai_compatible";
+            /** Llm Model */
+            llm_model: string;
+            /** Llm Url */
+            llm_url: string;
+            /** Has Api Key */
+            has_api_key: boolean;
+            /** Ollama Url */
+            ollama_url: string;
+            /** Llm Temperature */
+            llm_temperature: number | null;
+            /** Llm Disable Thinking */
+            llm_disable_thinking: boolean;
+            /** Llm Classification */
+            llm_classification: boolean;
+            /** Suggest Labels */
+            suggest_labels: boolean;
+            /** Default Claude Model */
+            default_claude_model: string;
+            /**
+             * Messages
+             * @description Your messages.
+             */
+            messages: number;
+            /**
+             * Embedded
+             * @description Of them, embedded with the current embedding model.
+             */
+            embedded: number;
+        };
         /** ActionIn */
         ActionIn: {
             /**
@@ -2512,11 +2687,6 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-        };
-        /** CheckOut */
-        CheckOut: {
-            /** Folders */
-            folders: components["schemas"]["FolderPreview"][];
         };
         /** ChipOut */
         ChipOut: {
@@ -4741,6 +4911,22 @@ export interface components {
             sort?: ("relevance" | "date") | null;
             /** Icon */
             icon?: string | null;
+        };
+        /** CheckOut */
+        ailabox__api__v1__ai__CheckOut: {
+            /** Configured */
+            configured: boolean;
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+            /** Seconds */
+            seconds: number | null;
+        };
+        /** CheckOut */
+        ailabox__api__v1__imports__CheckOut: {
+            /** Folders */
+            folders: components["schemas"]["FolderPreview"][];
         };
         /** ImportIn */
         ailabox__api__v1__imports__ImportIn: {
@@ -8020,6 +8206,112 @@ export interface operations {
             };
         };
     };
+    get_ai_api_v1_admin_ai_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIConfigOut"];
+                };
+            };
+        };
+    };
+    save_ai_api_v1_admin_ai_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIConfigIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIConfigOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_ai_api_v1_admin_ai_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIConfigOut"];
+                };
+            };
+        };
+    };
+    check_ai_api_v1_admin_ai_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIConfigIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AICheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     check_source_api_v1_imports_check_post: {
         parameters: {
             query?: never;
@@ -8039,7 +8331,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CheckOut"];
+                    "application/json": components["schemas"]["ailabox__api__v1__imports__CheckOut"];
                 };
             };
             /** @description Validation Error */

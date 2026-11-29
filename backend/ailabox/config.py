@@ -117,7 +117,11 @@ class StalwartSettings(BaseModel):
 
 
 class AISettings(BaseModel):
-    """Embedding and language-model providers. Everything AI is optional."""
+    """Embedding and language-model providers. Everything AI is optional.
+
+    Usually chosen in the app, under Settings → AI; what's saved there takes precedence
+    over these values, which then only serve as a starting point.
+    """
 
     embedding_provider: Literal["none", "ollama", "openai_compatible"] = Field(
         "none", description="Where embeddings for semantic search come from."

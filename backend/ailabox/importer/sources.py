@@ -24,6 +24,9 @@ from ailabox.importer.folders import decode_mutf7, encode_mutf7, parse_list_line
 from ailabox.safe import clean
 
 Security = Literal["tls", "starttls", "none"]
+# A search answer lists every matching message number on one line: about 1.5 MB for
+# a folder of 200,000 messages, over imaplib's default limit of 1 MB.
+imaplib._MAXLINE = 100_000_000  # type: ignore[attr-defined]
 TIMEOUT = 60
 HEADER_BATCH = 200
 MAX_MESSAGE = 50 * 1024 * 1024

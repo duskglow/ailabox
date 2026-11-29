@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
@@ -33,7 +34,8 @@ _providers: dict[str, tuple[Embedder | None, LLM | None]] = {}
 
 def _ai(ai: AISettings) -> tuple[Embedder | None, LLM | None]:
     """Providers are created once per distinct AI configuration."""
-    key = ai.model_dump_json()
+    secrets = f"{ai.api_key.get_secret_value()}|{ai.embedding_api_key.get_secret_value()}"
+    key = ai.model_dump_json() + hashlib.sha256(secrets.encode()).hexdigest()
     if key not in _providers:
         _providers[key] = (embedder_from_settings(ai), llm_from_settings(ai))
     return _providers[key]

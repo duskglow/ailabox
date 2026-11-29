@@ -7,9 +7,27 @@ Everything works without AI. Two optional kinds of model add features:
 | [Search by meaning](search.md#search-by-meaning) | an embedding model |
 | [Describe it](search.md#describe-it-and-ask) (natural-language search) | a language model |
 | [Ask](search.md#describe-it-and-ask) (answers from your mail) | a language model; an embedding model makes it much better |
+| [Label suggestions](routing.md) and [Sort](routing.md#sorting-the-mail-you-already-have) | an embedding model; a language model optionally |
+| [Sender categories](senders.md#categories-from-the-language-model) | a language model |
 
-Both are configured in the `[ai]` section of `ailabox.toml` and can come from
-different places, for example local embeddings with a cloud language model.
+## Setting them up
+
+Open **Settings → AI** (administrators only). For each kind of model, choose where it
+runs and fill in its address and model name; **Check** tries the settings without
+saving them, by embedding a few invented sentences and asking the language model a short
+question. **Save** applies them within a few seconds, without restarting anything. The
+two can come from different places, for example embeddings on your own hardware and
+Claude as the language model.
+
+The same page decides what AI may do with your mail: suggest labels (embeddings only,
+nothing leaves your server), and whether the language model may read your mail to help
+sort it. API keys are stored encrypted.
+
+The `[ai]` section of `ailabox.toml` (see the [configuration reference](configuration.md))
+still works as a starting point, for example for automated installs. Anything saved in
+Settings → AI takes precedence; **Use the configuration file's settings** goes back to
+it. The examples below show the settings for common setups; the same values go into the
+page's fields.
 
 ## What leaves your server
 

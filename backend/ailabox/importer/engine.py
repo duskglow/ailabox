@@ -24,8 +24,8 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import func, select, text, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import BigInteger, cast, func, select, text, update
+from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from ailabox import keys
@@ -248,21 +248,44 @@ class Importer:
             if row.validity != validity:
                 # The source renumbered this folder: read it all again. Nothing is stored
                 # twice, because every message is matched first.
-                row.validity, row.last_uid = validity, 0
+                row.validity, row.last_uid, row.retry_uids = validity, 0, []
                 await db.commit()
             last = row.last_uid
         uids = await asyncio.to_thread(source.uids_after, last)
-        if not uids:
+        async with self.sessionmaker() as db:
+            row = await db.get(ImportFolder, (self.job_id, plan.name))
+            retry = sorted(set(row.retry_uids or [])) if row is not None else []
+        if not uids and not retry:
             return
         mailbox_id = await targets.resolve(plan)
         role = plan.target if plan.kind == "role" else None
+        # Messages that failed last time come first.
+        for i in range(0, len(retry), BATCH):
+            chunk = retry[i : i + BATCH]
+            async with self.sessionmaker() as db:
+                await self._check_cancel(db)
+                headers = await asyncio.to_thread(source.headers, chunk)
+                stats, failed = await self._batch(db, source, plan, headers, mailbox_id, role)
+                gone = len(chunk) - len(headers)  # deleted at the source since
+                await db.execute(
+                    update(ImportFolder)
+                    .where(ImportFolder.job_id == self.job_id, ImportFolder.name == plan.name)
+                    .values(
+                        imported=ImportFolder.imported + stats["imported"],
+                        linked=ImportFolder.linked + stats["linked"],
+                        skipped=ImportFolder.skipped + stats["skipped"] + gone,
+                        failed=func.greatest(ImportFolder.failed - len(chunk) + len(failed), 0),
+                        retry_uids=sorted(set(retry[i + BATCH :]) | set(failed)),
+                    )
+                )
+                await db.commit()
         done = 0
         for i in range(0, len(uids), BATCH):
             chunk = uids[i : i + BATCH]
             async with self.sessionmaker() as db:
                 await self._check_cancel(db)
                 headers = await asyncio.to_thread(source.headers, chunk)
-                stats = await self._batch(db, source, plan, headers, mailbox_id, role)
+                stats, failed = await self._batch(db, source, plan, headers, mailbox_id, role)
                 await db.execute(
                     update(ImportFolder)
                     .where(ImportFolder.job_id == self.job_id, ImportFolder.name == plan.name)
@@ -272,6 +295,9 @@ class Importer:
                         linked=ImportFolder.linked + stats["linked"],
                         skipped=ImportFolder.skipped + stats["skipped"],
                         failed=ImportFolder.failed + stats["failed"],
+                        retry_uids=func.array_cat(
+                            ImportFolder.retry_uids, cast(failed, ARRAY(BigInteger))
+                        ),
                     )
                 )
                 await db.execute(
@@ -333,8 +359,11 @@ class Importer:
         headers: list[Header],
         mailbox_id: str,
         role: str | None,
-    ) -> dict[str, int]:
+    ) -> tuple[dict[str, int], list[int]]:
+        """Store or label one batch. Returns the counts, and the UIDs that failed."""
         stats = {"imported": 0, "linked": 0, "skipped": 0, "failed": 0}
+        failed_uids: list[int] = []
+        link_info: dict[str, tuple[int, str]] = {}  # JMAP id -> (UID, message key)
         by_key = {message_key(h.message_id): h for h in headers if h.message_id and not h.deleted}
         existing = await self._existing(db, list(by_key))
         links: dict[str, dict[str, bool]] = {}
@@ -345,7 +374,7 @@ class Importer:
                 stats["skipped"] += 1
                 continue
             if h.size > MAX_MESSAGE:
-                stats["failed"] += 1
+                stats["failed"] += 1  # not retried: it won't get smaller
                 await self._problem(db, plan.name, h.uid, f"Too large ({h.size:,} bytes)")
                 continue
             key = message_key(h.message_id) if h.message_id else None
@@ -354,6 +383,7 @@ class Importer:
                     stats["skipped"] += 1
                 else:
                     links[existing[key]] = {f"mailboxIds/{mailbox_id}": True}
+                    link_info[existing[key]] = (h.uid, key)
                     stats["linked"] += 1
                 continue
             if key and key in claimed:  # the same message twice in one folder
@@ -374,12 +404,14 @@ class Importer:
             data = raw.get(h.uid)
             if data is None:
                 stats["failed"] += 1
+                failed_uids.append(h.uid)
                 await self._problem(db, plan.name, h.uid, "The server didn't return it")
                 continue
             key = message_key(h.message_id, data)
             if not h.message_id and key in existing:
                 if plan.kind != "all":
                     links[existing[key]] = {f"mailboxIds/{mailbox_id}": True}
+                    link_info[existing[key]] = (h.uid, key)
                     stats["linked"] += 1
                 else:
                     stats["skipped"] += 1
@@ -388,6 +420,7 @@ class Importer:
                 blob = await self.jmap.upload(self.jmap_account, data, "message/rfc822")
             except Exception as e:
                 stats["failed"] += 1
+                failed_uids.append(h.uid)
                 await self._problem(db, plan.name, h.uid, f"Upload failed: {e}")
                 continue
             cid = f"u{h.uid}"
@@ -409,6 +442,7 @@ class Importer:
             except JmapError as e:
                 for _cid, (_key, h) in pending.items():
                     stats["failed"] += 1
+                    failed_uids.append(h.uid)
                     await self._problem(db, plan.name, h.uid, f"Not stored: {e}")
                 result = {}
             created = result.get("created") or {}
@@ -424,6 +458,7 @@ class Importer:
                 elif result:
                     problem = (result.get("notCreated") or {}).get(cid) or {}
                     stats["failed"] += 1
+                    failed_uids.append(h.uid)
                     await self._problem(
                         db,
                         plan.name,
@@ -431,16 +466,76 @@ class Importer:
                         f"Not stored: {problem.get('description') or problem.get('type')}",
                     )
         if links:
+            again: dict[str, dict[str, bool]] = {}
+            again_info: dict[str, tuple[int, str]] = {}
             result = await self.jmap.call(
                 "Email/set", {"accountId": self.jmap_account, "update": links}
             )
             for jmap_id, problem in (result.get("notUpdated") or {}).items():
+                uid, key = link_info.get(jmap_id, (0, ""))
+                if problem.get("type") == "notFound":
+                    # The mail server changes a message's id when it moves it to another
+                    # conversation; find it again by its Message-ID.
+                    current = await self._refind(db, key, jmap_id)
+                    if current:
+                        again[current] = links[jmap_id]
+                        again_info[current] = (uid, key)
+                        continue
                 stats["linked"] -= 1
                 stats["failed"] += 1
-                await self._problem(
-                    db, plan.name, 0, f"Couldn't label {jmap_id}: {problem.get('description')}"
+                if uid:
+                    failed_uids.append(uid)
+                await self._problem(db, plan.name, uid, f"Couldn't label: {_why(problem)}")
+            if again:
+                result = await self.jmap.call(
+                    "Email/set", {"accountId": self.jmap_account, "update": again}
                 )
-        return stats
+                for jmap_id, problem in (result.get("notUpdated") or {}).items():
+                    uid, _ = again_info.get(jmap_id, (0, ""))
+                    stats["linked"] -= 1
+                    stats["failed"] += 1
+                    if uid:
+                        failed_uids.append(uid)
+                    await self._problem(db, plan.name, uid, f"Couldn't label: {_why(problem)}")
+        return stats, failed_uids
+
+    async def _refind(self, db: AsyncSession, key: str, stale: str) -> str | None:
+        """The current id of a stored message whose id changed, by its Message-ID."""
+        if not key.startswith("mid:"):
+            return None
+        mid = key[4:]
+        current: str | None = await db.scalar(
+            text(
+                """
+                SELECT jmap_id FROM message
+                WHERE account_id = :a AND lower(message_id_header) = :mid AND jmap_id <> :stale
+                ORDER BY received_at LIMIT 1
+                """
+            ),
+            {"a": self.account_id, "mid": mid, "stale": stale},
+        )
+        if current is None:  # not indexed yet: ask the mail server
+            found = await self.jmap.call(
+                "Email/query",
+                {
+                    "accountId": self.jmap_account,
+                    "filter": {"header": ["Message-ID", mid]},
+                    "limit": 1,
+                },
+            )
+            ids = [i for i in found.get("ids") or [] if i != stale]
+            current = ids[0] if ids else None
+        if current:
+            await db.execute(
+                update(ImportSeen)
+                .where(ImportSeen.account_id == self.account_id, ImportSeen.key == key)
+                .values(email_jmap_id=current)
+            )
+        return current
+
+
+def _why(problem: dict[str, Any]) -> str:
+    return str(problem.get("description") or problem.get("type") or "unknown error")
 
 
 async def run_job(

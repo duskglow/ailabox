@@ -4481,6 +4481,130 @@
         }
       }
     },
+    "/api/v1/admin/ai": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Get Ai",
+        "description": "The AI settings in use. API keys are never shown, only whether there is one.",
+        "operationId": "get_ai_api_v1_admin_ai_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIConfigOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Save Ai",
+        "description": "Save the AI settings. They apply within seconds everywhere, without a restart.",
+        "operationId": "save_ai_api_v1_admin_ai_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIConfigIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIConfigOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Reset Ai",
+        "description": "Forget the settings saved here; the configuration file's apply again.",
+        "operationId": "reset_ai_api_v1_admin_ai_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIConfigOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ai/check": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Check Ai",
+        "description": "Try these settings (before saving them): embed a few texts, ask a short question.",
+        "operationId": "check_ai_api_v1_admin_ai_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIConfigIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AICheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/imports/check": {
       "post": {
         "tags": [
@@ -4505,7 +4629,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CheckOut"
+                  "$ref": "#/components/schemas/ailabox__api__v1__imports__CheckOut"
                 }
               }
             }
@@ -5635,6 +5759,260 @@
   },
   "components": {
     "schemas": {
+      "AICheckOut": {
+        "properties": {
+          "embeddings": {
+            "$ref": "#/components/schemas/ailabox__api__v1__ai__CheckOut"
+          },
+          "llm": {
+            "items": {
+              "$ref": "#/components/schemas/ailabox__api__v1__ai__CheckOut"
+            },
+            "type": "array",
+            "title": "Llm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "embeddings",
+          "llm"
+        ],
+        "title": "AICheckOut"
+      },
+      "AIConfigIn": {
+        "properties": {
+          "embedding_provider": {
+            "type": "string",
+            "enum": [
+              "none",
+              "ollama",
+              "openai_compatible"
+            ],
+            "title": "Embedding Provider"
+          },
+          "embedding_model": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Embedding Model",
+            "default": ""
+          },
+          "embedding_url": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Embedding Url",
+            "description": "OpenAI-compatible server.",
+            "default": ""
+          },
+          "embedding_api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedding Api Key",
+            "description": "Null keeps the saved key; empty removes it."
+          },
+          "llm_provider": {
+            "type": "string",
+            "enum": [
+              "none",
+              "ollama",
+              "anthropic",
+              "openai_compatible"
+            ],
+            "title": "Llm Provider"
+          },
+          "llm_model": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Llm Model",
+            "default": ""
+          },
+          "llm_url": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Llm Url",
+            "description": "OpenAI-compatible server.",
+            "default": ""
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key",
+            "description": "Key for the language model (Claude: the Anthropic API key). Null keeps the saved key; empty removes it."
+          },
+          "ollama_url": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Ollama Url",
+            "default": ""
+          },
+          "llm_temperature": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Temperature"
+          },
+          "llm_disable_thinking": {
+            "type": "boolean",
+            "title": "Llm Disable Thinking",
+            "default": true
+          },
+          "llm_classification": {
+            "type": "boolean",
+            "title": "Llm Classification",
+            "description": "Let the language model read mail to sort it.",
+            "default": false
+          },
+          "suggest_labels": {
+            "type": "boolean",
+            "title": "Suggest Labels",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "embedding_provider",
+          "llm_provider"
+        ],
+        "title": "AIConfigIn"
+      },
+      "AIConfigOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "app",
+              "file"
+            ],
+            "title": "Source",
+            "description": "app: saved here; file: from the configuration file (or defaults)."
+          },
+          "embedding_provider": {
+            "type": "string",
+            "enum": [
+              "none",
+              "ollama",
+              "openai_compatible"
+            ],
+            "title": "Embedding Provider"
+          },
+          "embedding_model": {
+            "type": "string",
+            "title": "Embedding Model"
+          },
+          "embedding_url": {
+            "type": "string",
+            "title": "Embedding Url"
+          },
+          "has_embedding_api_key": {
+            "type": "boolean",
+            "title": "Has Embedding Api Key"
+          },
+          "llm_provider": {
+            "type": "string",
+            "enum": [
+              "none",
+              "ollama",
+              "anthropic",
+              "openai_compatible"
+            ],
+            "title": "Llm Provider"
+          },
+          "llm_model": {
+            "type": "string",
+            "title": "Llm Model"
+          },
+          "llm_url": {
+            "type": "string",
+            "title": "Llm Url"
+          },
+          "has_api_key": {
+            "type": "boolean",
+            "title": "Has Api Key"
+          },
+          "ollama_url": {
+            "type": "string",
+            "title": "Ollama Url"
+          },
+          "llm_temperature": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Temperature"
+          },
+          "llm_disable_thinking": {
+            "type": "boolean",
+            "title": "Llm Disable Thinking"
+          },
+          "llm_classification": {
+            "type": "boolean",
+            "title": "Llm Classification"
+          },
+          "suggest_labels": {
+            "type": "boolean",
+            "title": "Suggest Labels"
+          },
+          "default_claude_model": {
+            "type": "string",
+            "title": "Default Claude Model"
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages",
+            "description": "Your messages."
+          },
+          "embedded": {
+            "type": "integer",
+            "title": "Embedded",
+            "description": "Of them, embedded with the current embedding model."
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "embedding_provider",
+          "embedding_model",
+          "embedding_url",
+          "has_embedding_api_key",
+          "llm_provider",
+          "llm_model",
+          "llm_url",
+          "has_api_key",
+          "ollama_url",
+          "llm_temperature",
+          "llm_disable_thinking",
+          "llm_classification",
+          "suggest_labels",
+          "default_claude_model",
+          "messages",
+          "embedded"
+        ],
+        "title": "AIConfigOut"
+      },
       "ActionIn": {
         "properties": {
           "action": {
@@ -6399,22 +6777,6 @@
           "created_at"
         ],
         "title": "CertOut"
-      },
-      "CheckOut": {
-        "properties": {
-          "folders": {
-            "items": {
-              "$ref": "#/components/schemas/FolderPreview"
-            },
-            "type": "array",
-            "title": "Folders"
-          }
-        },
-        "type": "object",
-        "required": [
-          "folders"
-        ],
-        "title": "CheckOut"
       },
       "ChipOut": {
         "properties": {
@@ -11747,6 +12109,57 @@
         },
         "type": "object",
         "title": "ViewPatch"
+      },
+      "ailabox__api__v1__ai__CheckOut": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured",
+          "ok",
+          "message",
+          "seconds"
+        ],
+        "title": "CheckOut"
+      },
+      "ailabox__api__v1__imports__CheckOut": {
+        "properties": {
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/FolderPreview"
+            },
+            "type": "array",
+            "title": "Folders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folders"
+        ],
+        "title": "CheckOut"
       },
       "ailabox__api__v1__imports__ImportIn": {
         "properties": {

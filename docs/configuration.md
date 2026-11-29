@@ -155,6 +155,9 @@ How often the worker checks each mailbox for changes. Changes made in Ailabox it
 
 Embedding and language-model providers. Everything AI is optional.
 
+Usually chosen in the app, under Settings → AI; what's saved there takes precedence
+over these values, which then only serve as a starting point.
+
 
 ### `ai.embedding_provider`
 

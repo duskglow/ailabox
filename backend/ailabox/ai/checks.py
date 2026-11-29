@@ -1,4 +1,7 @@
-"""`ailabox ai-check`: confirm the AI providers work, and how fast they are."""
+"""Checking the AI providers work, and how fast they are.
+
+Used by ``ailabox ai-check`` and by the Check button in Settings → AI.
+"""
 
 from __future__ import annotations
 
@@ -6,9 +9,10 @@ import math
 import secrets
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from ailabox.ai.providers import AIError, embedder_from_settings, llm_from_settings
-from ailabox.config import Settings
+from ailabox.config import AISettings, Settings
 
 CHECK_SCHEMA = {
     "type": "object",
@@ -25,57 +29,64 @@ _FILLER = (
 )
 
 
+@dataclass
+class CheckResult:
+    configured: bool
+    ok: bool
+    message: str
+    seconds: float | None = None
+
+
 def _cosine(a: list[float], b: list[float]) -> float:
     dot = sum(x * y for x, y in zip(a, b, strict=True))
     na, nb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(y * y for y in b))
     return dot / (na * nb) if na and nb else 0.0
 
 
-async def run_checks(settings: Settings, long: bool, echo: Callable[[str], None]) -> bool:
-    ok = True
-    embedder = embedder_from_settings(settings.ai)
+async def check_embeddings(ai: AISettings) -> CheckResult:
+    embedder = embedder_from_settings(ai)
     if embedder is None:
-        echo("Embeddings: not configured (search by meaning is off).")
-    else:
-        try:
-            start = time.perf_counter()
-            vectors = await embedder.embed(
-                ["Your invoice from the plumber is attached.", "Dinner on Saturday?"],
-                "document",
-            )
-            [query] = await embedder.embed(["bill for plumbing work"], "query")
-            took = time.perf_counter() - start
-            related, unrelated = _cosine(query, vectors[0]), _cosine(query, vectors[1])
-            echo(
-                f"Embeddings: OK. Model {embedder.model}, {len(query)} dimensions, "
-                f"{took:.2f}s for 3 texts."
-            )
-            echo(
-                f"  Similarity to a related text {related:.2f}, to an unrelated one "
-                f"{unrelated:.2f}" + ("" if related > unrelated else "  <- unexpected order!")
-            )
-            if related <= unrelated:
-                ok = False
-        except AIError as e:
-            echo(f"Embeddings: FAILED. {e}")
-            ok = False
-        except Exception as e:
-            echo(f"Embeddings: FAILED. {type(e).__name__}: {e}")
-            ok = False
+        return CheckResult(False, True, "Not set up: search by meaning and suggestions are off.")
+    try:
+        start = time.perf_counter()
+        vectors = await embedder.embed(
+            ["Your invoice from the plumber is attached.", "Dinner on Saturday?"], "document"
+        )
+        [query] = await embedder.embed(["bill for plumbing work"], "query")
+        took = time.perf_counter() - start
+    except AIError as e:
+        return CheckResult(True, False, str(e))
+    except Exception as e:  # anything else is still a failed check, not a crash
+        return CheckResult(True, False, f"{type(e).__name__}: {e}")
+    related, unrelated = _cosine(query, vectors[0]), _cosine(query, vectors[1])
+    message = (
+        f"Model {embedder.model}, {len(query)} dimensions, {took:.2f}s for 3 texts. "
+        f"Similarity to a related text {related:.2f}, to an unrelated one {unrelated:.2f}."
+    )
+    if related <= unrelated:
+        return CheckResult(
+            True, False, message + " That's the wrong way round: is it an embedding model?", took
+        )
+    return CheckResult(True, True, message, took)
 
-    llm = llm_from_settings(settings.ai)
+
+async def check_llm(ai: AISettings, long: bool = False) -> list[CheckResult]:
+    llm = llm_from_settings(ai)
     if llm is None:
-        echo("Language model: not configured (Describe it and Ask are off).")
-        return ok
-    where = "cloud" if llm.is_cloud else "your own server"
-    prompts = [("short", "Reply with ok set to true and word set to 'ailabox'.")]
+        return [CheckResult(False, True, "Not set up: Describe it, Ask and AI sorting are off.")]
+    where = "a cloud service" if llm.is_cloud else "your own server"
+    prompts = [("Short prompt", "Reply with ok set to true and word set to 'ailabox'.")]
     if long:
         # A fresh prefix each run, so the server's prompt cache can't hide the real cost.
         nonce = secrets.token_hex(8)
         filler = f"Check {nonce}. " + "".join(_FILLER.format(n=n) for n in range(1, 120))
         prompts.append(
-            ("Ask-sized", filler + "\n\nReply with ok set to true and word set to 'ailabox'.")
+            (
+                "Ask-sized prompt",
+                filler + "\n\nReply with ok set to true and word set to 'ailabox'.",
+            )
         )
+    out: list[CheckResult] = []
     for label, prompt in prompts:
         try:
             start = time.perf_counter()
@@ -83,18 +94,38 @@ async def run_checks(settings: Settings, long: bool, echo: Callable[[str], None]
                 "You are a test endpoint. Answer exactly as asked.", prompt, CHECK_SCHEMA, 200
             )
             took = time.perf_counter() - start
-            good = result.get("ok") is True and str(result.get("word", "")).lower() == "ailabox"
-            echo(
-                f"Language model ({label} prompt): {'OK' if good else 'ANSWERED WRONGLY'}. "
-                f"Model {llm.model or '(server default)'} on {where}, {took:.1f}s."
-            )
-            if not good:
-                echo(f"  Got: {result}")
-                ok = False
         except AIError as e:
-            echo(f"Language model ({label} prompt): FAILED. {e}")
-            ok = False
+            out.append(CheckResult(True, False, f"{label}: {e}"))
+            continue
         except Exception as e:
-            echo(f"Language model ({label} prompt): FAILED. {type(e).__name__}: {e}")
-            ok = False
+            out.append(CheckResult(True, False, f"{label}: {type(e).__name__}: {e}"))
+            continue
+        good = result.get("ok") is True and str(result.get("word", "")).lower() == "ailabox"
+        model = llm.model or "(server default)"
+        out.append(
+            CheckResult(
+                True,
+                good,
+                f"{label}: model {model} on {where}, {took:.1f}s."
+                + ("" if good else f" It answered wrongly: {result}"),
+                took,
+            )
+        )
+    return out
+
+
+async def run_checks(settings: Settings, long: bool, echo: Callable[[str], None]) -> bool:
+    """``ailabox ai-check``: print the results; True if everything works."""
+
+    def state(r: CheckResult) -> str:
+        if not r.configured:
+            return "not configured"
+        return "OK" if r.ok else "FAILED"
+
+    emb = await check_embeddings(settings.ai)
+    echo(f"Embeddings: {state(emb)}. {emb.message}")
+    ok = emb.ok
+    for r in await check_llm(settings.ai, long):
+        echo(f"Language model: {state(r)}. {r.message}")
+        ok = ok and r.ok
     return ok

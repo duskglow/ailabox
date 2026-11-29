@@ -26,7 +26,8 @@ import uuid
 
 from sqlalchemy import select
 
-from ailabox.ai.providers import embedder_from_settings
+from ailabox.ai import runtime as ai_runtime
+from ailabox.ai.providers import embedder_from_settings, llm_from_settings
 from ailabox.config import Settings
 from ailabox.contacts.sync import ContactSync
 from ailabox.db import engine as db_engine
@@ -56,11 +57,18 @@ class Worker:
 
     async def run(self) -> None:
         db_engine.init_engine(self.settings)
+        # AI settings saved in the app win over the configuration file's, and are
+        # followed while the worker runs.
+        ai_runtime.file_settings(self.settings)
+        await ai_runtime.apply(self.settings, db_engine.session_factory())
         self.indexer = Indexer(
             self.jmap,
             db_engine.session_factory(),
             self.settings,
             embedder_from_settings(self.settings.ai),
+        )
+        ai_watch = ai_runtime.start_watching(
+            self.settings, db_engine.session_factory(), self._ai_changed
         )
         push = asyncio.create_task(self._push_loop(), name="push")
         imports = asyncio.create_task(self._import_loop(), name="imports")
@@ -69,12 +77,20 @@ class Worker:
                 await self._start_new_accounts()
                 await asyncio.sleep(ACCOUNT_RESCAN_SECONDS)
         finally:
+            ai_watch.cancel()
             push.cancel()
             imports.cancel()
             for t in [*self.tasks.values(), *self.index_tasks.values()]:
                 t.cancel()
             await self.jmap.aclose()
             await db_engine.dispose_engine()
+
+    def _ai_changed(self) -> None:
+        if self.indexer is not None:
+            self.indexer.embedder = embedder_from_settings(self.settings.ai)
+            self.indexer.llm = llm_from_settings(self.settings.ai)
+        for wake in self.index_wakeups.values():
+            wake.set()  # new models may have work to do (e.g. embedding everything again)
 
     async def _start_new_accounts(self) -> None:
         async with db_engine.session_factory()() as db:

@@ -3191,3 +3191,46 @@ a.link:hover {
     justify-content: flex-start;
   }
 }
+
+/* Settings → AI */
+
+.ai-form .field {
+  margin-top: 0.6rem;
+}
+
+.ai-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0 0.8rem;
+}
+
+.ai-form details {
+  margin-top: 0.6rem;
+}
+
+.ai-form .check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.ai-results {
+  list-style: none;
+  padding: 0.6rem 0.8rem;
+  margin: 0.8rem 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.ai-results li + li {
+  margin-top: 0.3rem;
+}
+
+.ai-results .ai-ok strong {
+  color: var(--ok, #2b8a3e);
+}
+
+.ai-results .ai-bad strong {
+  color: var(--danger, #c92a2a);
+}

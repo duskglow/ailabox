@@ -499,6 +499,10 @@ class ImportFolder(Base):
     linked: Mapped[int] = mapped_column(nullable=False, default=0)  # already there; label added
     skipped: Mapped[int] = mapped_column(nullable=False, default=0)  # duplicates, deleted
     failed: Mapped[int] = mapped_column(nullable=False, default=0)
+    # Source UIDs that failed, tried again first when the import runs again.
+    retry_uids: Mapped[list[int]] = mapped_column(
+        ARRAY(BigInteger), nullable=False, default=list, server_default="{}"
+    )
 
 
 class ImportSeen(Base):

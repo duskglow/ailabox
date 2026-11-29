@@ -24,6 +24,10 @@ use the new name.
   large import while embeddings follow at the model's pace.
 
 ### Added
+- Settings → AI: choose the embedding model and the language model, check them, and
+  decide what AI may do with your mail, all from the app. Saved settings are stored
+  in the database (keys encrypted), take precedence over `ailabox.toml`, and apply
+  within seconds without a restart.
 - Project skeleton: FastAPI backend, React web app, Docker Compose deployment,
   documentation site and CI.
 - Typed configuration from environment variables and `ailabox.toml`.
@@ -81,6 +85,10 @@ use the new name.
   the relay's SPF entry, if it has one, is added to each domain's SPF record. The password is kept by Stalwart. Relay and
   server-name changes reload Stalwart's settings, so they apply at once (before,
   a new server name only reached the DNS records after a restart).
+- Import: each folder remembers the messages that failed, and running the import again
+  retries them first; labelling a message the mail server has since given a new id (it
+  does when it merges conversations) finds it again by its Message-ID; folders of any
+  size can be read; errors say what went wrong.
 - Import: the preview measures how much space the mail will need, from the sizes the
   source reports, and estimates Ailabox's index; a clearer error, form note and guide
   for reaching Proton Mail Bridge, which only listens on its own computer.

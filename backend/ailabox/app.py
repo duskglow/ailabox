@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 from ailabox import __version__
+from ailabox.ai import runtime as ai_runtime
 from ailabox.api.v1 import router as v1_router
 from ailabox.auth.ratelimit import LoginThrottle
 from ailabox.config import Settings, get_settings
@@ -32,6 +33,8 @@ async def _startup(settings: Settings) -> None:
     async with db_engine.session_factory()() as db:
         await load_secret_key(db, settings)
         token = await issue_setup_token(db, settings)
+    # AI settings saved in the app win over the configuration file's.
+    await ai_runtime.apply(settings, db_engine.session_factory())
     if token:
         log.warning(
             "Ailabox needs setup. Open %s and enter this setup token: %s",
@@ -45,11 +48,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        ai_runtime.file_settings(settings)  # before anything saved can replace it
         await _startup(settings)
         app.state.events.start()
+        watcher = ai_runtime.start_watching(settings, db_engine.session_factory())
         try:
             yield
         finally:
+            await ai_runtime.stop_watching(watcher)
             await app.state.events.stop()
             await close_shared_clients()
             await db_engine.dispose_engine()
