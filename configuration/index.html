@@ -1,0 +1,2948 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Self-hosted mail with smart search, views and routing.">
+      
+      
+      
+      
+        <link rel="prev" href="../mobile/">
+      
+      
+        <link rel="next" href="../ai/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Configuration reference - Ailabox</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#configuration-reference" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Ailabox" class="md-header__button md-logo" aria-label="Ailabox" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Ailabox
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Configuration reference
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/duskglow/ailabox" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Ailabox" class="md-nav__button md-logo" aria-label="Ailabox" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Ailabox
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/duskglow/ailabox" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../requirements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requirements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DNS and deliverability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../home-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running at home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrate from Proton or IMAP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Use
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../today/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Today and scam checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../translation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Translation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Views and rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../senders/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Senders
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../later/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Snooze and send later
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../addresses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Addresses and domains
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../calendar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calendar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../encryption/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Encryption (OpenPGP, S/MIME)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mobile/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    On your phone (the app)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operate
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operate
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration reference
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [server]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[server]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#serverhost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server.host
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server.port
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverpublic_url" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server.public_url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#servertrusted_proxies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server.trusted_proxies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverlog_level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server.log_level
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#database" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [database]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[database]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#databaseurl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        database.url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#databasepool_size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        database.pool_size
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#databaseauto_migrate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        database.auto_migrate
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stalwart" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [stalwart]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[stalwart]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stalwarturl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stalwart.url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stalwartadmin_user" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stalwart.admin_user
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stalwartadmin_password" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stalwart.admin_password
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stalwartmail_hostname" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stalwart.mail_hostname
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stalwartsync_poll_seconds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stalwart.sync_poll_seconds
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ai" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [ai]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[ai]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#aiembedding_provider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.embedding_provider
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aiembedding_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.embedding_model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aillm_provider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.llm_provider
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aillm_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.llm_model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aillm_temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.llm_temperature
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aisuggest_labels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.suggest_labels
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aillm_classification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.llm_classification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aitoday_briefing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.today_briefing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aitoday_hide_scams" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.today_hide_scams
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aillm_disable_thinking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.llm_disable_thinking
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aiollama_url" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.ollama_url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aiopenai_compatible_url" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.openai_compatible_url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aiapi_key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.api_key
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aiembedding_url" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.embedding_url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aiembedding_api_key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.embedding_api_key
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [search]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[search]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#searchlanguage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search.language
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#searchembed_batch_size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search.embed_batch_size
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#searchsemantic_max_distance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search.semantic_max_distance
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#searchsemantic_margin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search.semantic_margin
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#searchindex_pause_seconds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search.index_pause_seconds
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [security]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[security]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#securitysession_ttl_hours" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        security.session_ttl_hours
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#securitysecret_key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        security.secret_key
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#securitysetup_token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        security.setup_token
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#securitylogin_max_failures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        security.login_max_failures
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#securitylogin_lockout_seconds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        security.login_lockout_seconds
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#risk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [risk]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[risk]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#risktrusted_authserv_ids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        risk.trusted_authserv_ids
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#riskphone_region" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        risk.phone_region
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#translation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [translation]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[translation]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#translationmodels_dir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        translation.models_dir
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#translationindex_url" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        translation.index_url
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI providers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backup, restore and moving
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Develop
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Develop
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-of-conduct/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code of conduct
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI use policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cla/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributor License Agreement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [server]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[server]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#serverhost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server.host
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server.port
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverpublic_url" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server.public_url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#servertrusted_proxies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server.trusted_proxies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverlog_level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server.log_level
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#database" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [database]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[database]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#databaseurl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        database.url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#databasepool_size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        database.pool_size
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#databaseauto_migrate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        database.auto_migrate
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stalwart" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [stalwart]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[stalwart]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stalwarturl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stalwart.url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stalwartadmin_user" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stalwart.admin_user
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stalwartadmin_password" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stalwart.admin_password
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stalwartmail_hostname" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stalwart.mail_hostname
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stalwartsync_poll_seconds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stalwart.sync_poll_seconds
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ai" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [ai]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[ai]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#aiembedding_provider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.embedding_provider
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aiembedding_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.embedding_model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aillm_provider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.llm_provider
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aillm_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.llm_model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aillm_temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.llm_temperature
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aisuggest_labels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.suggest_labels
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aillm_classification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.llm_classification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aitoday_briefing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.today_briefing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aitoday_hide_scams" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.today_hide_scams
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aillm_disable_thinking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.llm_disable_thinking
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aiollama_url" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.ollama_url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aiopenai_compatible_url" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.openai_compatible_url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aiapi_key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.api_key
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aiembedding_url" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.embedding_url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aiembedding_api_key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.embedding_api_key
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [search]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[search]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#searchlanguage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search.language
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#searchembed_batch_size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search.embed_batch_size
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#searchsemantic_max_distance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search.semantic_max_distance
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#searchsemantic_margin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search.semantic_margin
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#searchindex_pause_seconds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search.index_pause_seconds
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [security]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[security]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#securitysession_ttl_hours" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        security.session_ttl_hours
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#securitysecret_key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        security.secret_key
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#securitysetup_token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        security.setup_token
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#securitylogin_max_failures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        security.login_max_failures
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#securitylogin_lockout_seconds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        security.login_lockout_seconds
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#risk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [risk]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[risk]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#risktrusted_authserv_ids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        risk.trusted_authserv_ids
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#riskphone_region" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        risk.phone_region
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#translation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [translation]
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[translation]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#translationmodels_dir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        translation.models_dir
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#translationindex_url" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        translation.index_url
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="configuration-reference">Configuration reference<a class="headerlink" href="#configuration-reference" title="Permanent link">&para;</a></h1>
+<!-- Generated by `ailabox config-docs`. Do not edit by hand. -->
+
+<p>Ailabox reads its settings from, highest priority first:</p>
+<ol>
+<li>environment variables,</li>
+<li>a <code>.env</code> file in the working directory,</li>
+<li>the TOML file named by <code>AILABOX_CONFIG</code> (default <code>ailabox.toml</code>, then
+   <code>/etc/ailabox/ailabox.toml</code>),</li>
+<li>built-in defaults.</li>
+</ol>
+<p>Each setting below shows its TOML key and its environment variable. In TOML, settings
+are grouped by section:</p>
+<div class="highlight"><pre><span></span><code><span class="k">[database]</span>
+<span class="n">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"postgresql+asyncpg://ailabox:secret@db.example.com:5432/ailabox"</span>
+</code></pre></div>
+<h2 id="server"><code>[server]</code><a class="headerlink" href="#server" title="Permanent link">&para;</a></h2>
+<p>HTTP server for the API.</p>
+<h3 id="serverhost"><code>server.host</code><a class="headerlink" href="#serverhost" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>str</code></li>
+<li>Default: <code>"0.0.0.0"</code></li>
+<li>Environment: <code>AILABOX_SERVER__HOST</code></li>
+</ul>
+<p>Address the API listens on.</p>
+<h3 id="serverport"><code>server.port</code><a class="headerlink" href="#serverport" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>int</code></li>
+<li>Default: <code>8000</code></li>
+<li>Environment: <code>AILABOX_SERVER__PORT</code></li>
+</ul>
+<p>Port the API listens on.</p>
+<h3 id="serverpublic_url"><code>server.public_url</code><a class="headerlink" href="#serverpublic_url" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>str</code></li>
+<li>Default: <code>"http://localhost:8080"</code></li>
+<li>Environment: <code>AILABOX_SERVER__PUBLIC_URL</code></li>
+</ul>
+<p>Public URL of the web app, e.g. <code>https://mail.example.com</code>. Used for cookie security, allowed origins and links in notifications.</p>
+<h3 id="servertrusted_proxies"><code>server.trusted_proxies</code><a class="headerlink" href="#servertrusted_proxies" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>list</code></li>
+<li>Default: <code>['127.0.0.1', '172.16.0.0/12', '10.0.0.0/8']</code></li>
+<li>Environment: <code>AILABOX_SERVER__TRUSTED_PROXIES</code></li>
+</ul>
+<p>Proxy addresses whose X-Forwarded-For header is trusted.</p>
+<h3 id="serverlog_level"><code>server.log_level</code><a class="headerlink" href="#serverlog_level" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>Literal</code></li>
+<li>Default: <code>"info"</code></li>
+<li>Environment: <code>AILABOX_SERVER__LOG_LEVEL</code></li>
+</ul>
+<p>Log verbosity.</p>
+<h2 id="database"><code>[database]</code><a class="headerlink" href="#database" title="Permanent link">&para;</a></h2>
+<p>PostgreSQL connection for Ailabox's own data (index, views, rules, accounts).</p>
+<h3 id="databaseurl"><code>database.url</code><a class="headerlink" href="#databaseurl" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>SecretStr</code></li>
+<li>Default: (secret)</li>
+<li>Environment: <code>AILABOX_DATABASE__URL</code></li>
+</ul>
+<p>SQLAlchemy URL for PostgreSQL 16 or newer, using the asyncpg driver: <code>postgresql+asyncpg://user:password@host:5432/ailabox</code>. The database needs the <code>vector</code> (pgvector) and <code>pg_trgm</code> extensions.</p>
+<h3 id="databasepool_size"><code>database.pool_size</code><a class="headerlink" href="#databasepool_size" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>int</code></li>
+<li>Default: <code>10</code></li>
+<li>Environment: <code>AILABOX_DATABASE__POOL_SIZE</code></li>
+</ul>
+<p>Connections kept open in the pool.</p>
+<h3 id="databaseauto_migrate"><code>database.auto_migrate</code><a class="headerlink" href="#databaseauto_migrate" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>bool</code></li>
+<li>Default: <code>true</code></li>
+<li>Environment: <code>AILABOX_DATABASE__AUTO_MIGRATE</code></li>
+</ul>
+<p>Apply database migrations automatically when the API starts.</p>
+<h2 id="stalwart"><code>[stalwart]</code><a class="headerlink" href="#stalwart" title="Permanent link">&para;</a></h2>
+<p>Connection to the Stalwart mail server.</p>
+<h3 id="stalwarturl"><code>stalwart.url</code><a class="headerlink" href="#stalwarturl" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>str</code></li>
+<li>Default: <code>"http://stalwart:8080"</code></li>
+<li>Environment: <code>AILABOX_STALWART__URL</code></li>
+</ul>
+<p>Internal base URL of Stalwart's HTTP listener (JMAP and management API).</p>
+<h3 id="stalwartadmin_user"><code>stalwart.admin_user</code><a class="headerlink" href="#stalwartadmin_user" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>str</code></li>
+<li>Default: <code>"admin"</code></li>
+<li>Environment: <code>AILABOX_STALWART__ADMIN_USER</code></li>
+</ul>
+<p>Stalwart administrator user name.</p>
+<h3 id="stalwartadmin_password"><code>stalwart.admin_password</code><a class="headerlink" href="#stalwartadmin_password" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>SecretStr</code></li>
+<li>Default: (secret, empty)</li>
+<li>Environment: <code>AILABOX_STALWART__ADMIN_PASSWORD</code></li>
+</ul>
+<p>Stalwart administrator password or API key.</p>
+<h3 id="stalwartmail_hostname"><code>stalwart.mail_hostname</code><a class="headerlink" href="#stalwartmail_hostname" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>str</code></li>
+<li>Default: <code>"mail.example.com"</code></li>
+<li>Environment: <code>AILABOX_STALWART__MAIL_HOSTNAME</code></li>
+</ul>
+<p>Public host name of the mail server (MX target, IMAP and SMTP host).</p>
+<h3 id="stalwartsync_poll_seconds"><code>stalwart.sync_poll_seconds</code><a class="headerlink" href="#stalwartsync_poll_seconds" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>int</code></li>
+<li>Default: <code>15</code></li>
+<li>Environment: <code>AILABOX_STALWART__SYNC_POLL_SECONDS</code></li>
+</ul>
+<p>How often the worker checks each mailbox for changes. Changes made in Ailabox itself show up immediately; this sets the delay for new mail and changes made in other mail apps.</p>
+<h2 id="ai"><code>[ai]</code><a class="headerlink" href="#ai" title="Permanent link">&para;</a></h2>
+<p>Embedding and language-model providers. Everything AI is optional.</p>
+<p>Usually chosen in the app, under Settings → AI; what's saved there takes precedence
+over these values, which then only serve as a starting point.</p>
+<h3 id="aiembedding_provider"><code>ai.embedding_provider</code><a class="headerlink" href="#aiembedding_provider" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>Literal</code></li>
+<li>Default: <code>"none"</code></li>
+<li>Environment: <code>AILABOX_AI__EMBEDDING_PROVIDER</code></li>
+</ul>
+<p>Where embeddings for semantic search come from.</p>
+<h3 id="aiembedding_model"><code>ai.embedding_model</code><a class="headerlink" href="#aiembedding_model" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>str</code></li>
+<li>Default: <code>"nomic-embed-text"</code></li>
+<li>Environment: <code>AILABOX_AI__EMBEDDING_MODEL</code></li>
+</ul>
+<p>Embedding model name at the provider.</p>
+<h3 id="aillm_provider"><code>ai.llm_provider</code><a class="headerlink" href="#aillm_provider" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>Literal</code></li>
+<li>Default: <code>"none"</code></li>
+<li>Environment: <code>AILABOX_AI__LLM_PROVIDER</code></li>
+</ul>
+<p>Language model for natural-language search, Ask mode and routing suggestions. With <code>anthropic</code> or another cloud provider, message content is sent to it.</p>
+<h3 id="aillm_model"><code>ai.llm_model</code><a class="headerlink" href="#aillm_model" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>str</code></li>
+<li>Default: <code>""</code></li>
+<li>Environment: <code>AILABOX_AI__LLM_MODEL</code></li>
+</ul>
+<p>Language model name at the provider. Empty means the provider's default (claude-opus-5-5 for anthropic).</p>
+<h3 id="aillm_temperature"><code>ai.llm_temperature</code><a class="headerlink" href="#aillm_temperature" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>float | None</code></li>
+<li>Default: <code>0.2</code></li>
+<li>Environment: <code>AILABOX_AI__LLM_TEMPERATURE</code></li>
+</ul>
+<p>Sampling temperature sent with each request to Ollama or an OpenAI-compatible server. Low values keep search translation and Ask answers close to the facts. Empty (null) leaves it to the server. Not sent to Claude, which doesn't accept it.</p>
+<h3 id="aisuggest_labels"><code>ai.suggest_labels</code><a class="headerlink" href="#aisuggest_labels" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>bool</code></li>
+<li>Default: <code>true</code></li>
+<li>Environment: <code>AILABOX_AI__SUGGEST_LABELS</code></li>
+</ul>
+<p>Suggest labels for new inbox mail by comparing it with mail you've already labelled. Needs an embedding model; nothing leaves your server.</p>
+<h3 id="aillm_classification"><code>ai.llm_classification</code><a class="headerlink" href="#aillm_classification" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>bool</code></li>
+<li>Default: <code>false</code></li>
+<li>Environment: <code>AILABOX_AI__LLM_CLASSIFICATION</code></li>
+</ul>
+<p>Also ask the language model about each new inbox message: which label fits when similar mail doesn't settle it, and whether it needs a reply (tag:needs-reply). This sends an excerpt of every new message to the model; only enable it with a provider you trust with your mail.</p>
+<h3 id="aitoday_briefing"><code>ai.today_briefing</code><a class="headerlink" href="#aitoday_briefing" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>bool</code></li>
+<li>Default: <code>true</code></li>
+<li>Environment: <code>AILABOX_AI__TODAY_BRIEFING</code></li>
+</ul>
+<p>Write the Today briefing: a short summary of the day's mail. Needs a language model and llm_classification, which writes the one-line notes it's built from.</p>
+<h3 id="aitoday_hide_scams"><code>ai.today_hide_scams</code><a class="headerlink" href="#aitoday_hide_scams" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>bool</code></li>
+<li>Default: <code>true</code></li>
+<li>Environment: <code>AILABOX_AI__TODAY_HIDE_SCAMS</code></li>
+</ul>
+<p>Leave mail that scores as a likely scam out of the Today briefing (it's counted, and still in your mail).</p>
+<h3 id="aillm_disable_thinking"><code>ai.llm_disable_thinking</code><a class="headerlink" href="#aillm_disable_thinking" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>bool</code></li>
+<li>Default: <code>true</code></li>
+<li>Environment: <code>AILABOX_AI__LLM_DISABLE_THINKING</code></li>
+</ul>
+<p>Ask local models with a thinking mode (e.g. Qwen3) not to use it. Ailabox asks for short JSON answers; thinking first makes them much slower and can use up the token limit. Sent as chat_template_kwargs (llama.cpp, vLLM) or think (Ollama); turn off if your server rejects it.</p>
+<h3 id="aiollama_url"><code>ai.ollama_url</code><a class="headerlink" href="#aiollama_url" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>str</code></li>
+<li>Default: <code>"http://ollama:11434"</code></li>
+<li>Environment: <code>AILABOX_AI__OLLAMA_URL</code></li>
+</ul>
+<p>Base URL of an Ollama server.</p>
+<h3 id="aiopenai_compatible_url"><code>ai.openai_compatible_url</code><a class="headerlink" href="#aiopenai_compatible_url" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>str</code></li>
+<li>Default: <code>""</code></li>
+<li>Environment: <code>AILABOX_AI__OPENAI_COMPATIBLE_URL</code></li>
+</ul>
+<p>Base URL of an OpenAI-compatible API (vLLM, llama.cpp, LM Studio...).</p>
+<h3 id="aiapi_key"><code>ai.api_key</code><a class="headerlink" href="#aiapi_key" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>SecretStr</code></li>
+<li>Default: (secret, empty)</li>
+<li>Environment: <code>AILABOX_AI__API_KEY</code></li>
+</ul>
+<p>API key for a cloud or OpenAI-compatible provider.</p>
+<h3 id="aiembedding_url"><code>ai.embedding_url</code><a class="headerlink" href="#aiembedding_url" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>str</code></li>
+<li>Default: <code>""</code></li>
+<li>Environment: <code>AILABOX_AI__EMBEDDING_URL</code></li>
+</ul>
+<p>Base URL of a separate OpenAI-compatible server for embeddings (e.g. a second llama.cpp server started with --embedding). Empty: use openai_compatible_url.</p>
+<h3 id="aiembedding_api_key"><code>ai.embedding_api_key</code><a class="headerlink" href="#aiembedding_api_key" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>SecretStr</code></li>
+<li>Default: (secret, empty)</li>
+<li>Environment: <code>AILABOX_AI__EMBEDDING_API_KEY</code></li>
+</ul>
+<p>API key for embedding_url. Empty: use api_key.</p>
+<h2 id="search"><code>[search]</code><a class="headerlink" href="#search" title="Permanent link">&para;</a></h2>
+<p>Search indexing.</p>
+<h3 id="searchlanguage"><code>search.language</code><a class="headerlink" href="#searchlanguage" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>str</code></li>
+<li>Default: <code>"english"</code></li>
+<li>Environment: <code>AILABOX_SEARCH__LANGUAGE</code></li>
+</ul>
+<p>PostgreSQL text-search configuration used for stemming subjects and bodies (e.g. english, german, french, simple). Changing it applies to newly indexed mail; run <code>ailabox reindex</code> to redo existing mail.</p>
+<h3 id="searchembed_batch_size"><code>search.embed_batch_size</code><a class="headerlink" href="#searchembed_batch_size" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>int</code></li>
+<li>Default: <code>16</code></li>
+<li>Environment: <code>AILABOX_SEARCH__EMBED_BATCH_SIZE</code></li>
+</ul>
+<p>Texts sent to the embedding model per request while indexing.</p>
+<h3 id="searchsemantic_max_distance"><code>search.semantic_max_distance</code><a class="headerlink" href="#searchsemantic_max_distance" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>float</code></li>
+<li>Default: <code>0.5</code></li>
+<li>Environment: <code>AILABOX_SEARCH__SEMANTIC_MAX_DISTANCE</code></li>
+</ul>
+<p>Search by meaning: the furthest (cosine distance) a meaning-only match may be. Model-dependent; the default suits nomic-embed-text.</p>
+<h3 id="searchsemantic_margin"><code>search.semantic_margin</code><a class="headerlink" href="#searchsemantic_margin" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>float</code></li>
+<li>Default: <code>0.08</code></li>
+<li>Environment: <code>AILABOX_SEARCH__SEMANTIC_MARGIN</code></li>
+</ul>
+<p>Search by meaning: how much further than the best match another meaning-only match may be. Larger shows more loosely related mail.</p>
+<h3 id="searchindex_pause_seconds"><code>search.index_pause_seconds</code><a class="headerlink" href="#searchindex_pause_seconds" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>float</code></li>
+<li>Default: <code>0.5</code></li>
+<li>Environment: <code>AILABOX_SEARCH__INDEX_PAUSE_SECONDS</code></li>
+</ul>
+<p>Pause between indexing batches, so a large first index doesn't monopolise a small server.</p>
+<h2 id="security"><code>[security]</code><a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
+<p>Sessions, login protection and first-run setup.</p>
+<h3 id="securitysession_ttl_hours"><code>security.session_ttl_hours</code><a class="headerlink" href="#securitysession_ttl_hours" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>int</code></li>
+<li>Default: <code>336</code></li>
+<li>Environment: <code>AILABOX_SECURITY__SESSION_TTL_HOURS</code></li>
+</ul>
+<p>How long a login session lasts.</p>
+<h3 id="securitysecret_key"><code>security.secret_key</code><a class="headerlink" href="#securitysecret_key" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>SecretStr</code></li>
+<li>Default: (secret, empty)</li>
+<li>Environment: <code>AILABOX_SECURITY__SECRET_KEY</code></li>
+</ul>
+<p>Key that encrypts stored secrets (OpenPGP and S/MIME private keys, import passwords) and signs internal URLs such as image-proxy links. If empty, one is generated on first start and kept in the database. Never change it, or add one to an installation that already has stored secrets: secrets encrypted with the old key can no longer be read.</p>
+<h3 id="securitysetup_token"><code>security.setup_token</code><a class="headerlink" href="#securitysetup_token" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>SecretStr</code></li>
+<li>Default: (secret, empty)</li>
+<li>Environment: <code>AILABOX_SECURITY__SETUP_TOKEN</code></li>
+</ul>
+<p>Token required to create the first administrator in the web setup wizard. If empty, one is generated and printed to the API log while setup is pending.</p>
+<h3 id="securitylogin_max_failures"><code>security.login_max_failures</code><a class="headerlink" href="#securitylogin_max_failures" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>int</code></li>
+<li>Default: <code>5</code></li>
+<li>Environment: <code>AILABOX_SECURITY__LOGIN_MAX_FAILURES</code></li>
+</ul>
+<p>Failed logins per user name and address before a lockout.</p>
+<h3 id="securitylogin_lockout_seconds"><code>security.login_lockout_seconds</code><a class="headerlink" href="#securitylogin_lockout_seconds" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>int</code></li>
+<li>Default: <code>300</code></li>
+<li>Environment: <code>AILABOX_SECURITY__LOGIN_LOCKOUT_SECONDS</code></li>
+</ul>
+<p>Lockout duration after too many failures.</p>
+<h2 id="risk"><code>[risk]</code><a class="headerlink" href="#risk" title="Permanent link">&para;</a></h2>
+<p>Scam and phishing checks. The defaults suit most installations.</p>
+<h3 id="risktrusted_authserv_ids"><code>risk.trusted_authserv_ids</code><a class="headerlink" href="#risktrusted_authserv_ids" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>list</code></li>
+<li>Default: <code>['mail.protonmail.ch', 'mx.google.com']</code></li>
+<li>Environment: <code>AILABOX_RISK__TRUSTED_AUTHSERV_IDS</code></li>
+</ul>
+<p>Servers whose Authentication-Results headers are believed, besides this server's own host name: the providers mail was imported from. Only the topmost such header is read, so a sender can't forge a passing result further down.</p>
+<h3 id="riskphone_region"><code>risk.phone_region</code><a class="headerlink" href="#riskphone_region" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>str</code></li>
+<li>Default: <code>"US"</code></li>
+<li>Environment: <code>AILABOX_RISK__PHONE_REGION</code></li>
+</ul>
+<p>Country (two letters) assumed for phone numbers written without a country code, when checking whether a number a message asks you to call is real.</p>
+<h2 id="translation"><code>[translation]</code><a class="headerlink" href="#translation" title="Permanent link">&para;</a></h2>
+<p>Where translation models are kept. Choosing how to translate is done in the app.</p>
+<h3 id="translationmodels_dir"><code>translation.models_dir</code><a class="headerlink" href="#translationmodels_dir" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>str</code></li>
+<li>Default: <code>"/var/lib/ailabox/models"</code></li>
+<li>Environment: <code>AILABOX_TRANSLATION__MODELS_DIR</code></li>
+</ul>
+<p>Directory for the built-in translator's language packs (downloaded from Settings → Translation). Keep it on a volume so packs survive upgrades.</p>
+<h3 id="translationindex_url"><code>translation.index_url</code><a class="headerlink" href="#translationindex_url" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Type: <code>str</code></li>
+<li>Default: <code>"https://raw.githubusercontent.com/argosopentech/argospm-index/main/index.json"</code></li>
+<li>Environment: <code>AILABOX_TRANSLATION__INDEX_URL</code></li>
+</ul>
+<p>Where the list of downloadable language packs (Argos models) comes from.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
