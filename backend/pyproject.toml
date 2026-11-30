@@ -1,6 +1,6 @@
 [project]
 name = "ailabox"
-version = "0.1.0.dev0"
+version = "0.1.0a1"
 description = "Self-hosted mail with smart search, views and routing. Backend API."
 readme = "README.md"
 license = "AGPL-3.0-or-later"

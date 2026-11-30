@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0-alpha.1] - 2026-11-30
+
+The first public release: an alpha. Ailabox works end to end, but expect bugs, and
+don't rely on it for important mail yet.
+
 The project was developed as "Neutron" and renamed **Ailabox** before its first release.
 Commands, settings (`AILABOX_*`), the config file (`ailabox.toml`), images and cookies
 use the new name.

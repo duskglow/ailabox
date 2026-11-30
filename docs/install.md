@@ -2,6 +2,10 @@
 
 These steps install Ailabox with Docker Compose on one Linux server.
 
+!!! warning "Alpha"
+    Ailabox is alpha software. Try it alongside your current mail provider rather than
+    instead of it, and don't point your domain's mail at it until you're happy with it.
+
 ## 1. Get the deployment files
 
 ```bash
@@ -77,14 +81,16 @@ choose **Use a mailbox that's already on this server** instead.
   [DNS and deliverability](dns.md#sending-through-a-relay).
 - **Settings → Import** copies mail in from Gmail, Proton (through Proton Mail Bridge),
   any IMAP server, or mbox and Maildir files. See [Migrating](migration.md).
+- Running on a machine at home? See [Running at home](home-server.md) for receiving
+  mail through a small VPS and getting a certificate.
 
-You don't need Stalwart's own admin pages for any of this. They're at
-`http://<server>:8080/admin` for anything Ailabox doesn't cover; use them only from the
-server or over an SSH tunnel, and sign in with the `STALWART_RECOVERY_ADMIN`
-credentials from `.env`.
+You shouldn't need Stalwart's own admin pages for any of this. Stalwart keeps its
+settings in its database, and its admin site (port 8080, reachable only from the
+server) is meant for things Ailabox doesn't cover yet; signing in to it from elsewhere,
+such as over an SSH tunnel, may not work.
 
 ## Without Docker
 
-The backend is a normal Python package (`pip install ailabox`, Python 3.12+),
-and the web app is a static build served by any web server that proxies `/api/` to
-the API. See `web/Caddyfile` for the routes and security headers to copy.
+The backend is a normal Python package (Python 3.12+; `pip install ./backend` from a
+checkout), and the web app is a static build served by any web server that proxies
+`/api/` to the API. See `web/Caddyfile` for the routes and security headers to copy.

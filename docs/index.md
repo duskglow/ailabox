@@ -1,27 +1,34 @@
 # Ailabox
 
-Ailabox is self-hosted mail built for finding and organising things. It runs your own
-mail server and adds a fast, keyboard-first web app on top of it:
+Ailabox is self-hosted mail that helps you deal with your mail, not just store it. It
+runs your own mail server and adds a fast, keyboard-first web app on top of it:
 
+- **Today.** A short written summary of the day's mail, what needs a reply or an action,
+  and the day's subscriptions, with every sentence linking to its messages.
 - **Search that understands you.** Field filters (`from:`, `has:attachment`,
-  `before:`), full-text and semantic search together, and plain-language questions
-  ("invoices from the plumber last spring").
-- **Views, not folders.** Saved searches in a sidebar, labels instead of a folder
-  tree, bulk actions on everything that matches.
-- **Routing that learns.** Your rules run first. After that, Ailabox suggests labels
-  and learns from what you accept. Suggestions are applied automatically only when it's
-  confident enough for you.
-- **Unlimited domains and aliases.** Per-site aliases, catch-alls, and burning an alias
-  that leaks.
-- **Standard protocols.** IMAP, SMTP and JMAP for any other client, with DKIM, SPF,
-  DMARC, MTA-STS and DANE handled by the bundled [Stalwart](https://stalw.art) mail
-  server.
+  `before:`), full-text and semantic search together, plain-language questions
+  ("invoices from the plumber last spring"), and **Ask**, which answers from your mail.
+- **Scam checks** on every message, with a warning that says what was found.
+- **Cleaning up a big mailbox.** **Senders** deals with each sender once, for thousands
+  of messages at a time; **Sort** suggests labels for mail you already have.
+- **Views, rules and labels.** Saved searches in a sidebar, labels instead of a folder
+  tree, rules, and label suggestions that learn from how you file mail.
+- **Translation** of mail in languages you don't read, on your own server.
+- **Unlimited domains and aliases**, catch-alls, and an outgoing relay for servers at
+  home.
+- **Standard protocols.** IMAP, SMTP and JMAP for any other mail app, with DKIM, SPF and
+  DMARC handled by the bundled [Stalwart](https://stalw.art) mail server.
 - **A real API.** The web app uses the same documented REST API you can script
   against.
 
-!!! warning "Early development"
-    Ailabox is not ready for daily use yet. The roadmap is in the
-    [architecture](architecture.md) page.
+AI is optional throughout, and can run entirely on your own hardware
+([AI providers](ai.md)).
+
+!!! warning "Alpha"
+    Ailabox works, but it's new: expect bugs and rough edges, and don't rely on it for
+    important mail yet. Keep your current provider running while you try it, and keep
+    backups. Please report problems on
+    [GitHub](https://github.com/duskglow/ailabox/issues).
 
 ## How it fits together
 

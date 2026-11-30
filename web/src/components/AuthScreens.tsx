@@ -137,6 +137,7 @@ export function LoginScreen() {
       >
         <Logo />
         <h1>Sign in</h1>
+        <p className="muted small">Alpha version: expect bugs, and don&apos;t rely on it for important mail yet.</p>
         {!needsCode ? (
           <>
             <Field

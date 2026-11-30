@@ -20,6 +20,9 @@ To receive and send mail directly you need:
 If you can't send on port 25, or your address is on a residential range, send through
 a relay (smarthost). See [DNS and deliverability](dns.md).
 
+None of this is needed on the machine itself: a server at home can receive through a
+small VPS and send through a relay. See [Running at home](home-server.md).
+
 ## Domains
 
 A domain you control with access to its DNS records. Ailabox needs two host names,

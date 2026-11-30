@@ -1,12 +1,34 @@
 # Ailabox
 
-Self-hosted mail built for finding and organising things: hybrid full-text and
-semantic search, saved views instead of folders, rules plus AI routing that learns
-from you, unlimited domains and aliases, and a documented REST API. It runs on the
-[Stalwart](https://stalw.art) mail server, so IMAP, SMTP and JMAP clients keep working.
+Self-hosted mail that helps you deal with your mail, not just store it. Ailabox runs on
+the [Stalwart](https://stalw.art) mail server, so IMAP, SMTP and JMAP clients keep
+working, and adds a web app with search that understands what you mean, a daily
+briefing, scam checks, and tools for clearing a large mailbox. AI is optional, and
+can run entirely on your own hardware.
 
-> **Status: early development.** Not ready for daily use yet. See the
-> [roadmap](docs/architecture.md#roadmap).
+> [!WARNING]
+> **Alpha.** Ailabox works, but it's new: expect bugs and rough edges, and don't rely
+> on it for important mail yet. Keep your current provider running, and keep backups.
+> Please [report problems](https://github.com/duskglow/ailabox/issues).
+
+## What it does
+
+- **Today**: a short written summary of the day's mail, what needs a reply or an
+  action, subscriptions and junk, with every sentence linking to its messages.
+- **Search** by words and by meaning, in plain language ("invoices from the plumber
+  last spring"), plus **Ask**, which answers questions from your mail.
+- **Scam checks** on every message (deceptive links, look-alike domains, failed sender
+  authentication, borrowed names, dangerous attachments), with warnings that say why.
+- **Cleaning up a big mailbox**: **Senders** (decide once per sender, for thousands of
+  messages at a time) and **Sort** (label suggestions for mail you already have).
+- **Rules, saved views and labels**, and label suggestions that learn from how you
+  file mail.
+- **Translation** of mail in languages you don't read, on your own server.
+- **Import** from Proton (through Bridge), Gmail or any IMAP server, and mbox files.
+- Unlimited **domains and aliases**, an outgoing **relay** for home servers,
+  **certificates** from Let's Encrypt, **OpenPGP and S/MIME**, **contacts and
+  calendar**, snooze, send later and undo send, an installable phone app, and a
+  documented **REST API**.
 
 ## Quick start
 
@@ -32,13 +54,14 @@ Then open the web host you chose and follow the setup screen. The full guide is 
 
 ## Documentation
 
-- [Requirements](docs/requirements.md)
-- [Install](docs/install.md)
-- [DNS and deliverability](docs/dns.md)
-- [Configuration reference](docs/configuration.md)
-- [AI providers](docs/ai.md)
-- [API](docs/api.md)
-- [Architecture](docs/architecture.md)
+- [Requirements](docs/requirements.md) and [Install](docs/install.md)
+- [DNS and deliverability](docs/dns.md), and [running at home](docs/home-server.md)
+- [Moving from Proton or another provider](docs/migration.md)
+- [Today and scam checks](docs/today.md), [Senders](docs/senders.md),
+  [Search](docs/search.md), [Translation](docs/translation.md)
+- [AI providers](docs/ai.md) and the [configuration reference](docs/configuration.md)
+- [Backup, restore and moving](docs/backup.md)
+- [API](docs/api.md) and [architecture](docs/architecture.md)
 
 ## Contributing and security
 
