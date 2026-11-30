@@ -91,9 +91,9 @@ async def _mail(account_id: uuid.UUID) -> None:
             add(f"deals{i % 2}@Shop.Example", ["in"], False, list_id="<deals.shop.example>")
         add("orders@shop.example", ["in"], True)
         for _ in range(3):
-            add("friend@gmail.com", ["in"], True)
-        add("other@gmail.com", ["ar"], False)
-        add("me@example.com", ["se"], True, to="friend@gmail.com")  # my own mail
+            add("friend-ailabox-fixture@gmail.com", ["in"], True)
+        add("other-ailabox-fixture@gmail.com", ["ar"], False)
+        add("me@example.com", ["se"], True, to="friend-ailabox-fixture@gmail.com")  # my own mail
         add("spammy@junk.example", ["in"], False)
         await db.commit()
 
@@ -114,13 +114,13 @@ async def test_senders(app_client: AsyncClient, monkeypatch: pytest.MonkeyPatch)
     out = r.json()
     rows = {s["key"]: s for s in out["senders"]}
     assert [s["key"] for s in out["senders"]] == [
-        "shop.example", "friend@gmail.com", "junk.example", "other@gmail.com"
+        "shop.example", "friend-ailabox-fixture@gmail.com", "junk.example", "other-ailabox-fixture@gmail.com"
     ]  # fmt: skip
     assert out["total"] == 4 and out["messages"] == 11  # not my own sent mail
     shop = rows["shop.example"]
     assert (shop["count"], shop["unread"], shop["in_inbox"], shop["addresses"]) == (6, 5, 6, 3)
     assert shop["on_list"] and shop["unsubscribe_message_id"] and not shop["replied"]
-    assert rows["friend@gmail.com"]["replied"] is True
+    assert rows["friend-ailabox-fixture@gmail.com"]["replied"] is True
     by_address = (await c.get("/api/v1/senders", params={"by": "address"})).json()
     assert by_address["total"] == 6
 
@@ -240,12 +240,16 @@ async def test_senders(app_client: AsyncClient, monkeypatch: pytest.MonkeyPatch)
 
     # Categories: requested through the API, filled in by the worker.
     r = await c.post(
-        "/api/v1/senders/categorize", json={"keys": ["friend@gmail.com"]}, headers=_csrf(c)
+        "/api/v1/senders/categorize",
+        json={"keys": ["friend-ailabox-fixture@gmail.com"]},
+        headers=_csrf(c),
     )
     assert r.status_code == 409  # the test settings have no language model
 
     async with sessions() as db:
-        await senders.request_categories(db, account_id, ["friend@gmail.com", "nobody.example"])
+        await senders.request_categories(
+            db, account_id, ["friend-ailabox-fixture@gmail.com", "nobody.example"]
+        )
 
     class FakeLLM:
         def __init__(self) -> None:
@@ -258,13 +262,13 @@ async def test_senders(app_client: AsyncClient, monkeypatch: pytest.MonkeyPatch)
 
     llm: Any = FakeLLM()
     assert await senders.categorize_pending(sessions, llm, account_id) == 2
-    assert len(llm.prompts) == 1 and "friend@gmail.com" in llm.prompts[0]
+    assert len(llm.prompts) == 1 and "friend-ailabox-fixture@gmail.com" in llm.prompts[0]
     async with sessions() as db:
-        row = await db.get(SenderDecision, (account_id, "friend@gmail.com"))
+        row = await db.get(SenderDecision, (account_id, "friend-ailabox-fixture@gmail.com"))
         assert row is not None and row.category == "personal" and not row.category_pending
     friend = next(
         s
         for s in (await c.get("/api/v1/senders")).json()["senders"]
-        if s["key"] == "friend@gmail.com"
+        if s["key"] == "friend-ailabox-fixture@gmail.com"
     )
     assert friend["category"] == "personal" and friend["decision"] is None

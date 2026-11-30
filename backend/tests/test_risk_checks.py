@@ -97,7 +97,9 @@ def test_sender_details() -> None:
     found = checks.sender_findings("Example Bank", "no-reply@exarnple-bank.com", [], KNOWN)
     assert "sender_lookalike" in codes(found)
     # People named like brands are fine; so is a brand writing from its own domain.
-    assert checks.sender_findings("Chase Miller", "chase@gmail.com", [], KNOWN) == []
+    assert (
+        checks.sender_findings("Chase Miller", "chase-ailabox-fixture@gmail.com", [], KNOWN) == []
+    )
     assert checks.sender_findings("PayPal", "service@paypal.com", [], KNOWN) == []
     # A brand's own sub-brand, really from it; and reply-to elsewhere, when authenticated.
     sub_brand = checks.sender_findings("Microsoft Rewards", "x@microsoftrewards.example", [], KNOWN)

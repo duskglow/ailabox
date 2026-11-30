@@ -103,7 +103,7 @@ async def _mail(account_id: uuid.UUID) -> dict[str, uuid.UUID]:
         for i in range(3):
             add(f"new-receipt-{i}", ["in"], f"billing{i}@shop.example", RECEIPT, 10 + i)
         for i in range(2):
-            add(f"friend-trip-{i}", ["in"], "friend@gmail.com", TRAVEL, 20 + i)
+            add(f"friend-trip-{i}", ["in"], "friend-ailabox-fixture@gmail.com", TRAVEL, 20 + i)
         add("archived-receipt", ["ar"], "orders@shop.example", RECEIPT, 30)
         add("my-own", ["se"], "me@example.com", RECEIPT, 5)
         add("not-embedded-yet", ["in"], "someone@else.example", None, 50)
@@ -159,7 +159,10 @@ async def test_sort_existing_mail(app_client: AsyncClient, monkeypatch: pytest.M
     groups = (await c.get("/api/v1/sorting/groups")).json()
     assert groups["pending"] == 5
     summary = [(g["label"], g["sender"], g["count"]) for g in groups["groups"]]
-    assert summary == [("Receipts", "shop.example", 3), ("Travel", "friend@gmail.com", 2)]
+    assert summary == [
+        ("Receipts", "shop.example", 3),
+        ("Travel", "friend-ailabox-fixture@gmail.com", 2),
+    ]
     assert len(groups["groups"][0]["samples"]) == 3
     assert groups["groups"][0]["min_confidence"] >= 0.9
 

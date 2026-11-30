@@ -13,7 +13,7 @@ export function isAddress(s: string): boolean {
   return ADDRESS_RE.test(s.trim())
 }
 
-/** Parse pasted text like `Ann <ann@x.com>, bob@y.org; "C, D" <c@z.net>`. */
+/** Parse pasted text like `Ann <ann@x.example>, bob@y.example; "C, D" <c@z.example>`. */
 export function parseAddresses(text: string): Recipient[] {
   const out: Recipient[] = []
   const re = /(?:"?([^"<,;]*?)"?\s*<([^>]+)>)|([^\s,;<>]+@[^\s,;<>]+)/g
