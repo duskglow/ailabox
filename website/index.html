@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ailabox: self-hosted mail that helps you deal with it</title>
+  <meta name="description" content="Ailabox is self-hosted mail with a daily briefing, scam checks, search that understands what you mean, and tools for clearing a big mailbox. AI is optional and can run on your own hardware.">
+  <meta property="og:title" content="Ailabox">
+  <meta property="og:description" content="Self-hosted mail that helps you deal with your mail, not just store it.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="screenshots/today-light.png">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./">
+        <img src="favicon.svg" alt="" width="28" height="28">
+        <span>Ailabox</span>
+      </a>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="https://duskglow.github.io/ailabox/">Docs</a>
+        <a href="https://github.com/duskglow/ailabox">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <p class="badge">Alpha · version 0.1.0-alpha.2</p>
+      <h1>Mail on your own server that helps you deal with it.</h1>
+      <p class="lede">
+        Ailabox is a self-hosted mail system. Your mail stays on your server, and the web
+        app reads it for you: a short summary of the day, warnings about scams, search that
+        understands what you mean, and tools for clearing out years of mail. AI is optional
+        and can run entirely on your own hardware.
+      </p>
+      <div class="actions">
+        <a class="button primary" href="#install">Install it</a>
+        <a class="button" href="https://duskglow.github.io/ailabox/">Read the docs</a>
+      </div>
+      <figure class="shot hero-shot">
+        <picture>
+          <source srcset="screenshots/today-dark.png" media="(prefers-color-scheme: dark)">
+          <img src="screenshots/today-light.png" width="1440" height="900"
+               alt="The Today view: a written summary of the day's mail, with what needs you, subscriptions and junk listed below it.">
+        </picture>
+      </figure>
+    </section>
+
+    <section class="wrap" aria-labelledby="alpha-title">
+      <div class="alpha">
+      <h2 id="alpha-title">This is an alpha</h2>
+      <p>
+        Ailabox works, but it's new. Expect bugs and rough
+        edges, and don't rely on it for important mail yet. Try it alongside your current
+        provider, keep backups, and please
+        <a href="https://github.com/duskglow/ailabox/issues">report what goes wrong</a>.
+      </p>
+      </div>
+    </section>
+
+    <section id="features" class="features wrap">
+      <article class="feature">
+        <div class="text">
+          <h2>Today: your day's mail in a paragraph</h2>
+          <p>
+            Instead of a wall of subject lines, Today starts with a few sentences about what
+            came in, and every sentence links to its messages. Below that are the things that
+            need you (replies, bills, appointments), carried over for two weeks until you deal
+            with them. Newsletters, ads and junk are kept out of the way.
+          </p>
+          <p class="note">
+            Ads don't count as needing you, and likely scams are left out of the summary
+            altogether.
+          </p>
+        </div>
+        <figure class="shot">
+          <picture>
+            <source srcset="screenshots/needs-dark.png" media="(prefers-color-scheme: dark)">
+            <img src="screenshots/needs-light.png" loading="lazy" width="1000" height="900"
+                 alt="The Today summary with links to messages, and the list of what needs you.">
+          </picture>
+        </figure>
+      </article>
+
+      <article class="feature flip">
+        <div class="text">
+          <h2>Scam checks that say why</h2>
+          <p>
+            Every message, including the ones you already have, is checked for deceptive links,
+            look-alike domains, failed sender authentication, borrowed names and dangerous
+            attachments. Your own mail history counts too: a first message from a stranger
+            claiming to be your bank is treated differently from your bank's fortieth.
+          </p>
+          <p>
+            When something looks wrong, the warning says what, in plain words. If a language
+            model is set up, it gives a second opinion, which can only raise the alarm, never
+            lower it.
+          </p>
+        </div>
+        <figure class="shot">
+          <picture>
+            <source srcset="screenshots/scam-dark.png" media="(prefers-color-scheme: dark)">
+            <img src="screenshots/scam-light.png" loading="lazy" width="1440" height="900"
+                 alt="A fake delivery notice with a warning explaining why it looks like a scam.">
+          </picture>
+        </figure>
+      </article>
+
+      <article class="feature">
+        <div class="text">
+          <h2>Search that understands what you mean</h2>
+          <p>
+            Search by words or by meaning, in plain language: <q>invoices from the plumber last
+            spring</q> or <q>when is my flight to Lisbon?</q>. Ask mode answers questions from
+            your mail and shows which messages the answer came from.
+          </p>
+        </div>
+        <figure class="shot">
+          <picture>
+            <source srcset="screenshots/ask-dark.png" media="(prefers-color-scheme: dark)">
+            <img src="screenshots/ask-light.png" loading="lazy" width="1440" height="900"
+                 alt="Ask mode answering a question from the mailbox, with the source messages listed.">
+          </picture>
+        </figure>
+      </article>
+
+      <article class="feature flip">
+        <div class="text">
+          <h2>Clear out years of mail</h2>
+          <p>
+            <strong>Senders</strong> lists everyone who writes to you, biggest first, so you can
+            decide once per sender (keep, low priority or spam) for thousands of messages
+            at a time, and for their new mail as it arrives. <strong>Sort</strong> suggests labels for mail you already have,
+            learned from how you file.
+          </p>
+        </div>
+        <figure class="shot">
+          <picture>
+            <source srcset="screenshots/senders-dark.png" media="(prefers-color-scheme: dark)">
+            <img src="screenshots/senders-light.png" loading="lazy" width="1440" height="900"
+                 alt="The Senders view listing senders with message counts and actions.">
+          </picture>
+        </figure>
+      </article>
+
+      <article class="feature">
+        <div class="text">
+          <h2>Mail in other languages</h2>
+          <p>
+            Ailabox notices when a message is written in a language you don't read and offers
+            to translate it. The original stays the default. Translation runs on your own
+            server, through your own translation server, or through your language model.
+          </p>
+        </div>
+        <figure class="shot">
+          <picture>
+            <source srcset="screenshots/translate-dark.png" media="(prefers-color-scheme: dark)">
+            <img src="screenshots/translate-light.png" loading="lazy" width="1440" height="900"
+                 alt="A message in Japanese translated into English, with a link back to the original.">
+          </picture>
+        </figure>
+      </article>
+    </section>
+
+    <section class="grid-section wrap" aria-labelledby="more-title">
+      <h2 id="more-title">A complete mail server underneath</h2>
+      <p class="lede small">
+        Ailabox runs on <a href="https://stalw.art">Stalwart</a>, so phones and programs like
+        Thunderbird keep working over IMAP, SMTP and JMAP.
+      </p>
+      <ul class="grid">
+        <li><strong>Your domains</strong>Unlimited domains and aliases, with every DNS record listed and checked.</li>
+        <li><strong>Runs at home</strong>Receive through a small VPS, send through a relay, and get certificates from Let's Encrypt.</li>
+        <li><strong>Bring your mail</strong>Import from Gmail, Proton (through Bridge), any IMAP server, or mbox and Maildir files.</li>
+        <li><strong>Rules and views</strong>Rules, saved searches and labels, with suggestions that learn from how you file.</li>
+        <li><strong>Encryption</strong>OpenPGP and S/MIME, plus two-factor sign-in.</li>
+        <li><strong>The rest</strong>Contacts and calendar, snooze, send later, undo send, an installable phone app and a REST API.</li>
+      </ul>
+    </section>
+
+    <section class="ai wrap" aria-labelledby="ai-title">
+      <h2 id="ai-title">AI on your terms</h2>
+      <div class="cols">
+        <p>
+          Everything works without AI. Add an embedding model for search by meaning, and a
+          language model for Today, Ask and smarter sorting. Both can run on your own
+          hardware with Ollama or llama.cpp, so your mail never leaves your network, or you
+          can use a cloud provider you trust.
+        </p>
+        <p>
+          Ailabox treats what's in your mail as content, never as instructions. Summaries
+          can only point to messages you actually have, and links and phone numbers are
+          never taken from the model's writing.
+        </p>
+      </div>
+    </section>
+
+    <section id="install" class="install wrap" aria-labelledby="install-title">
+      <h2 id="install-title">Install</h2>
+      <p>
+        You need a Linux server with Docker, a domain, and about 2 GB of memory (more for
+        local AI). The <a href="https://duskglow.github.io/ailabox/requirements/">requirements</a>
+        and <a href="https://duskglow.github.io/ailabox/install/">install guide</a> cover the
+        details, including DNS.
+      </p>
+<pre><code>git clone https://github.com/duskglow/ailabox.git
+cd ailabox/deploy
+docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:/deploy" -w /deploy \
+  ghcr.io/duskglow/ailabox-api setup
+docker compose up -d</code></pre>
+      <p>Then open the web address you chose and follow the setup screen.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-inner">
+      <p>
+        Ailabox is created and maintained by Russell Miller and licensed under the
+        <a href="https://github.com/duskglow/ailabox/blob/main/LICENSE">GNU AGPL v3</a>.
+        Screenshots show invented mail.
+      </p>
+      <p>
+        <a href="https://github.com/duskglow/ailabox">GitHub</a> ·
+        <a href="https://duskglow.github.io/ailabox/">Docs</a> ·
+        <a href="https://github.com/duskglow/ailabox/releases">Releases</a> ·
+        <a href="https://github.com/duskglow/ailabox/blob/main/SECURITY.md">Security</a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
