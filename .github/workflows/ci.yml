@@ -26,9 +26,22 @@ jobs:
           --health-cmd "pg_isready -U ailabox" --health-interval 5s --health-timeout 5s
           --health-retries 10
     env:
-      AILABOX_TEST_DATABASE_URL: postgresql+asyncpg://ailabox:ailabox@localhost:5432/ailabox_test
+      # An ordinary role, as in a real installation: the tests reset the database by
+      # dropping everything their role owns, which a superuser can't do.
+      AILABOX_TEST_DATABASE_URL: postgresql+asyncpg://ailabox_test:ailabox_test@localhost:5432/ailabox_test
     steps:
       - uses: actions/checkout@v4
+      - name: Test role, and the extensions only a superuser can create
+        env:
+          PGPASSWORD: ailabox
+        run: |
+          psql -h localhost -U ailabox -d ailabox_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE ailabox_test LOGIN PASSWORD 'ailabox_test';
+          GRANT ALL ON DATABASE ailabox_test TO ailabox_test;
+          GRANT ALL ON SCHEMA public TO ailabox_test;
+          CREATE EXTENSION IF NOT EXISTS vector;
+          CREATE EXTENSION IF NOT EXISTS pg_trgm;
+          SQL
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
