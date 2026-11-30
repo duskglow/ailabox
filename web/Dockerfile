@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # Builds the web app and serves it with Caddy, which is also the stack's TLS edge proxy.
-FROM node:22-alpine AS build
+# The build output is static files, so build on the runner's own platform (no emulation).
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci

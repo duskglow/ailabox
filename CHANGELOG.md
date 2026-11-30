@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0-alpha.3] - 2026-11-30
+
+The same code as 0.1.0-alpha.2, whose release didn't finish: its arm64 web image never
+built, so no GitHub release was made for it.
+
+### Fixed
+- The web image builds its static files on the build machine's own platform instead of
+  under emulation, which crashed for arm64. Image builds now time out after an hour.
+
 ## [0.1.0-alpha.2] - 2026-11-30
 
 ### Fixed
