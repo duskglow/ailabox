@@ -33,6 +33,7 @@ nav:
       - Requirements: requirements.md
       - Install: install.md
       - DNS and deliverability: dns.md
+      - Running at home: home-server.md
       - Migrate from Proton or IMAP: migration.md
   - Use:
       - Today and scam checks: today.md

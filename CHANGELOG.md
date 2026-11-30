@@ -27,6 +27,11 @@ use the new name.
   large import while embeddings follow at the model's pace.
 
 ### Added
+- **Certificates from Let's Encrypt** through Cloudflare DNS, set up in Settings → Domains
+  → Advanced: paste a Cloudflare token and the domain gets a certificate for itself and
+  every name under it, renewed automatically, with no open ports needed. Nothing else in
+  the DNS zone is changed. New guide: running Ailabox at home, receiving mail through a
+  VPS with the PROXY protocol.
 - **Translation**: each message's language is detected (search with lang:). Mail in a
   language you don't read offers "Translate"; the original stays on screen until you
   ask. Translate built in (open Argos models on the server's CPU, language packs

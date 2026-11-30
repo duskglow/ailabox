@@ -3443,3 +3443,28 @@ a.link:hover {
   padding: 0.25rem 0;
   border-bottom: 1px solid var(--border);
 }
+
+/* Domain → Advanced → Certificate */
+
+.domain-advanced {
+  margin: 0.75rem 0 0.25rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--border);
+}
+
+.domain-advanced[open] {
+  border-left-color: var(--accent);
+}
+
+.domain-advanced summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.domain-cert h4 {
+  margin: 0.75rem 0 0.25rem;
+}
+
+.domain-cert .cert-line {
+  display: block;
+}

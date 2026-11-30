@@ -4842,6 +4842,140 @@
         }
       }
     },
+    "/api/v1/admin/domains/{domain_id}/certificate": {
+      "get": {
+        "tags": [
+          "domains"
+        ],
+        "summary": "Get Certificate",
+        "operationId": "get_certificate_api_v1_admin_domains__domain_id__certificate_get",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateStatusOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "domains"
+        ],
+        "summary": "Set Certificate",
+        "description": "Get certificates from Let's Encrypt for the domain and its subdomains, renewed\nautomatically, proving ownership through Cloudflare DNS (no open ports needed).\n\nThe token only adds the temporary records Let's Encrypt checks (and one TLS-reporting\nrecord); nothing else in the zone is changed.",
+        "operationId": "set_certificate_api_v1_admin_domains__domain_id__certificate_put",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CertificateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateStatusOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "domains"
+        ],
+        "summary": "Stop Certificate",
+        "description": "Stop getting certificates (installed ones stay until they expire).",
+        "operationId": "stop_certificate_api_v1_admin_domains__domain_id__certificate_delete",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateStatusOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/ai": {
       "get": {
         "tags": [
@@ -7176,6 +7310,111 @@
           "created_at"
         ],
         "title": "CertOut"
+      },
+      "CertificateIn": {
+        "properties": {
+          "cloudflare_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloudflare Token",
+            "description": "Null keeps the token already saved."
+          }
+        },
+        "type": "object",
+        "title": "CertificateIn"
+      },
+      "CertificateOut": {
+        "properties": {
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Names"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "expires": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires"
+          }
+        },
+        "type": "object",
+        "required": [
+          "names",
+          "issuer",
+          "expires"
+        ],
+        "title": "CertificateOut"
+      },
+      "CertificateStatusOut": {
+        "properties": {
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic",
+            "description": "Certificates come from Let's Encrypt and renew themselves."
+          },
+          "has_token": {
+            "type": "boolean",
+            "title": "Has Token",
+            "description": "A Cloudflare API token is saved."
+          },
+          "certificates": {
+            "items": {
+              "$ref": "#/components/schemas/CertificateOut"
+            },
+            "type": "array",
+            "title": "Certificates",
+            "description": "Installed certificates for the domain."
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem",
+            "description": "Why the last attempt failed, if it did."
+          },
+          "next_try": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Try",
+            "description": "When it will try again."
+          }
+        },
+        "type": "object",
+        "required": [
+          "automatic",
+          "has_token",
+          "certificates"
+        ],
+        "title": "CertificateStatusOut"
       },
       "CheckIn": {
         "properties": {

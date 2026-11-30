@@ -20,11 +20,15 @@ from ailabox.jmap.client import JmapClient, JmapError
 from ailabox.mail import dns
 from ailabox.mail.relay import RelayCheckError, check_relay
 from ailabox.stalwart import (
+    CertificateStatus,
     Relay,
     StalwartDomain,
+    certificate_status,
     create_domain,
     delete_domain,
+    disable_certificates,
     domain_usage,
+    enable_certificates,
     get_relay,
     list_domains,
     remove_relay,
@@ -382,3 +386,82 @@ async def check_relay_settings(body: RelayCheckIn, principal: AdminPrincipal) ->
         ok=True,
         message=f"Signed in to {host}." if body.username else f"Connected to {host}.",
     )
+
+
+# --- certificates ---------------------------------------------------------------------------
+
+
+class CertificateOut(BaseModel):
+    names: list[str]
+    issuer: str
+    expires: str | None
+
+
+class CertificateStatusOut(BaseModel):
+    automatic: bool = Field(
+        description="Certificates come from Let's Encrypt and renew themselves."
+    )
+    has_token: bool = Field(description="A Cloudflare API token is saved.")
+    certificates: list[CertificateOut] = Field(description="Installed certificates for the domain.")
+    problem: str | None = Field(None, description="Why the last attempt failed, if it did.")
+    next_try: str | None = Field(None, description="When it will try again.")
+
+
+class CertificateIn(BaseModel):
+    cloudflare_token: str | None = Field(
+        None, max_length=500, description="Null keeps the token already saved."
+    )
+
+
+def _cert_out(s: CertificateStatus) -> CertificateStatusOut:
+    return CertificateStatusOut(
+        automatic=s.automatic,
+        has_token=s.has_token,
+        certificates=[CertificateOut(names=c.names, issuer=c.issuer, expires=c.not_after)
+                      for c in s.certificates],
+        problem=s.problem,
+        next_try=s.next_try,
+    )  # fmt: skip
+
+
+@router.get("/domains/{domain_id}/certificate", response_model=CertificateStatusOut)
+async def get_certificate(
+    domain_id: str, principal: AdminPrincipal, jmap: Jmap
+) -> CertificateStatusOut:
+    try:
+        return _cert_out(await certificate_status(jmap, domain_id))
+    except JmapError as e:
+        raise _stalwart_error(e) from e
+
+
+@router.put("/domains/{domain_id}/certificate", response_model=CertificateStatusOut)
+async def set_certificate(
+    domain_id: str, body: CertificateIn, principal: AdminPrincipal, jmap: Jmap, db: DB
+) -> CertificateStatusOut:
+    """Get certificates from Let's Encrypt for the domain and its subdomains, renewed
+    automatically, proving ownership through Cloudflare DNS (no open ports needed).
+
+    The token only adds the temporary records Let's Encrypt checks (and one TLS-reporting
+    record); nothing else in the zone is changed.
+    """
+    token = (body.cloudflare_token or "").strip() or None
+    account = await db.get(Account, principal.account_id)
+    domain = await _domain(jmap, domain_id)
+    contact = (account.email_address if account else None) or f"postmaster@{domain.name}"
+    try:
+        await enable_certificates(jmap, domain_id, token, contact)
+        return _cert_out(await certificate_status(jmap, domain_id))
+    except JmapError as e:
+        raise _stalwart_error(e) from e
+
+
+@router.delete("/domains/{domain_id}/certificate", response_model=CertificateStatusOut)
+async def stop_certificate(
+    domain_id: str, principal: AdminPrincipal, jmap: Jmap
+) -> CertificateStatusOut:
+    """Stop getting certificates (installed ones stay until they expire)."""
+    try:
+        await disable_certificates(jmap, domain_id)
+        return _cert_out(await certificate_status(jmap, domain_id))
+    except JmapError as e:
+        raise _stalwart_error(e) from e

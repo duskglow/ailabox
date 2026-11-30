@@ -450,3 +450,140 @@ async def ensure_dav_listener(jmap: JmapClient) -> bool:
         },
     )
     return True
+
+
+# --- certificates (Let's Encrypt through Cloudflare DNS) ------------------------------------
+
+CERT_DNS_SERVER = "ailabox-cloudflare"
+CERT_ACME_PROVIDER = "ailabox-letsencrypt"
+LETS_ENCRYPT = "https://acme-v02.api.letsencrypt.org/directory"
+# Stalwart needs at least one record type published once it manages a domain's DNS. Only
+# the TLS reporting record (_smtp._tls) is: harmless, and nothing else in the zone (MX,
+# SPF, DMARC...) is ever touched.
+CERT_PUBLISH = {
+    "dkim": False, "spf": False, "mx": False, "dmarc": False, "srv": False,
+    "mtaSts": False, "tlsRpt": True, "caa": False, "autoConfig": False,
+    "autoConfigLegacy": False, "autoDiscover": False,
+}  # fmt: skip
+
+
+@dataclass
+class CertificateInfo:
+    names: list[str]
+    issuer: str
+    not_after: str | None
+
+
+@dataclass
+class CertificateStatus:
+    automatic: bool  # the domain gets certificates from Let's Encrypt
+    has_token: bool  # a Cloudflare DNS server is set up
+    certificates: list[CertificateInfo]  # installed ones that cover this domain
+    problem: str | None = None  # why the last attempt to get one failed
+    next_try: str | None = None  # when it will try again
+
+
+def _covers(names: list[str], domain: str) -> bool:
+    return any(n == domain or n.endswith("." + domain) for n in names)
+
+
+async def certificate_status(jmap: JmapClient, domain_id: str) -> CertificateStatus:
+    domains = await _get_all(jmap, "Domain", ["name", "certificateManagement"])
+    domain = next((d for d in domains if d["id"] == domain_id), None)
+    if domain is None:
+        raise JmapError("notFound", "No such domain.", "x:Domain/get")
+    servers = await _get_all(jmap, "DnsServer", ["description"])
+    certs = await _get_all(
+        jmap, "Certificate", ["subjectAlternativeNames", "issuer", "notValidAfter"]
+    )
+    found: list[CertificateInfo] = []
+    for c in certs:
+        sans = c.get("subjectAlternativeNames") or []
+        names = sorted(sans if isinstance(sans, list) else [k for k, v in sans.items() if v])
+        if _covers(names, domain["name"]):
+            found.append(CertificateInfo(names, str(c.get("issuer") or ""), c.get("notValidAfter")))
+    automatic = (domain.get("certificateManagement") or {}).get("@type") == "Automatic"
+    problem = next_try = None
+    if automatic:
+        # Stalwart runs each order as a task; a failed one says why, and retries later.
+        for task in await _get_all(jmap, "Task"):
+            if task.get("@type") != "AcmeRenewal" or task.get("domainId") != domain_id:
+                continue
+            state = task.get("status") or {}
+            reason = state.get("failureReason")
+            if reason:
+                problem = _readable_acme_error(str(reason))
+                next_try = state.get("due") or task.get("due")
+    return CertificateStatus(
+        automatic=automatic,
+        has_token=any(s.get("description") == CERT_DNS_SERVER for s in servers),
+        certificates=found,
+        problem=problem,
+        next_try=next_try,
+    )
+
+
+def _readable_acme_error(reason: str) -> str:
+    """Stalwart's failure text, with a hint for the common Cloudflare token mistakes."""
+    lowered = reason.lower()
+    if "authorization header" in lowered or "invalid api token" in lowered or "10000" in reason:
+        return (
+            "Cloudflare didn't accept the token. Use an API Token (My Profile → API Tokens → "
+            "Create Token, with Zone → DNS → Edit), not the Global API Key, and check it was "
+            f"copied whole. Cloudflare said: {reason[:300]}"
+        )
+    return reason[:500]
+
+
+async def enable_certificates(
+    jmap: JmapClient, domain_id: str, cloudflare_token: str | None, contact: str
+) -> None:
+    """Get (and keep renewing) a Let's Encrypt certificate for the domain and its subdomains.
+
+    Uses the DNS challenge through Cloudflare, so no port needs to be open. A token of
+    None keeps the one already saved.
+    """
+    servers = await _get_all(jmap, "DnsServer", ["description"])
+    server = next((s for s in servers if s.get("description") == CERT_DNS_SERVER), None)
+    secret = {"@type": "Value", "secret": cloudflare_token} if cloudflare_token else None
+    if server is None:
+        if secret is None:
+            raise JmapError("invalidProperties", "Enter a Cloudflare API token.", "x:DnsServer/set")
+        made = await _set(
+            jmap, "DnsServer",
+            {"create": {"d": {"@type": "Cloudflare", "description": CERT_DNS_SERVER,
+                              "secret": secret}}},
+        )  # fmt: skip
+        server_id = made["created"]["d"]["id"]
+    else:
+        server_id = server["id"]
+        if secret is not None:
+            await _set(jmap, "DnsServer", {"update": {server_id: {"secret": secret}}})
+    providers = await _get_all(jmap, "AcmeProvider", ["description"])
+    provider = next((p for p in providers if p.get("description") == CERT_ACME_PROVIDER), None)
+    if provider is None:
+        made = await _set(
+            jmap, "AcmeProvider",
+            {"create": {"a": {"description": CERT_ACME_PROVIDER, "contact": {contact: True},
+                              "directory": LETS_ENCRYPT, "challengeType": "Dns01"}}},
+        )  # fmt: skip
+        provider_id = made["created"]["a"]["id"]
+    else:
+        provider_id = provider["id"]
+    await _set(
+        jmap, "Domain",
+        {"update": {domain_id: {
+            "dnsManagement": {"@type": "Automatic", "dnsServerId": server_id,
+                              "publishRecords": CERT_PUBLISH},
+            "certificateManagement": {"@type": "Automatic", "acmeProviderId": provider_id},
+        }}},
+    )  # fmt: skip
+
+
+async def disable_certificates(jmap: JmapClient, domain_id: str) -> None:
+    """Stop getting certificates for the domain (installed ones stay until they expire)."""
+    await _set(
+        jmap, "Domain",
+        {"update": {domain_id: {"certificateManagement": {"@type": "Manual"},
+                                "dnsManagement": {"@type": "Manual"}}}},
+    )  # fmt: skip

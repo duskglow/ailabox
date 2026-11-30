@@ -1880,6 +1880,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/domains/{domain_id}/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Certificate */
+        get: operations["get_certificate_api_v1_admin_domains__domain_id__certificate_get"];
+        /**
+         * Set Certificate
+         * @description Get certificates from Let's Encrypt for the domain and its subdomains, renewed
+         *     automatically, proving ownership through Cloudflare DNS (no open ports needed).
+         *
+         *     The token only adds the temporary records Let's Encrypt checks (and one TLS-reporting
+         *     record); nothing else in the zone is changed.
+         */
+        put: operations["set_certificate_api_v1_admin_domains__domain_id__certificate_put"];
+        post?: never;
+        /**
+         * Stop Certificate
+         * @description Stop getting certificates (installed ones stay until they expire).
+         */
+        delete: operations["stop_certificate_api_v1_admin_domains__domain_id__certificate_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/ai": {
         parameters: {
             query?: never;
@@ -2884,6 +2913,51 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** CertificateIn */
+        CertificateIn: {
+            /**
+             * Cloudflare Token
+             * @description Null keeps the token already saved.
+             */
+            cloudflare_token?: string | null;
+        };
+        /** CertificateOut */
+        CertificateOut: {
+            /** Names */
+            names: string[];
+            /** Issuer */
+            issuer: string;
+            /** Expires */
+            expires: string | null;
+        };
+        /** CertificateStatusOut */
+        CertificateStatusOut: {
+            /**
+             * Automatic
+             * @description Certificates come from Let's Encrypt and renew themselves.
+             */
+            automatic: boolean;
+            /**
+             * Has Token
+             * @description A Cloudflare API token is saved.
+             */
+            has_token: boolean;
+            /**
+             * Certificates
+             * @description Installed certificates for the domain.
+             */
+            certificates: components["schemas"]["CertificateOut"][];
+            /**
+             * Problem
+             * @description Why the last attempt failed, if it did.
+             */
+            problem?: string | null;
+            /**
+             * Next Try
+             * @description When it will try again.
+             */
+            next_try?: string | null;
         };
         /** CheckIn */
         CheckIn: {
@@ -9057,6 +9131,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RelayCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_certificate_api_v1_admin_domains__domain_id__certificate_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_certificate_api_v1_admin_domains__domain_id__certificate_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_certificate_api_v1_admin_domains__domain_id__certificate_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateStatusOut"];
                 };
             };
             /** @description Validation Error */

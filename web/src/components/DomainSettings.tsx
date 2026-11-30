@@ -198,7 +198,118 @@ function DomainCard({ domain }: { domain: DomainInfo }) {
           )}
         </>
       )}
+      <details className="domain-advanced">
+        <summary className="small">Advanced settings for {d.name}</summary>
+        <CertificateSettings domainId={d.id} domainName={d.name} />
+      </details>
     </section>
+  )
+}
+
+/** Let's Encrypt certificates for the domain, proven through Cloudflare DNS. */
+function CertificateSettings({ domainId, domainName }: { domainId: string; domainName: string }) {
+  const qc = useQueryClient()
+  const [token, setToken] = useState('')
+  const key = ['domain-certificate', domainId]
+  const status = useQuery({
+    queryKey: key,
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/admin/domains/{domain_id}/certificate', { params: { path: { domain_id: domainId } } }),
+      ),
+    // While the first certificate is on its way, look again now and then.
+    refetchInterval: (q) => (q.state.data?.automatic && !q.state.data.certificates.length ? 15_000 : false),
+    // Keep looking while you're away (e.g. making the token in Cloudflare), and when you
+    // come back.
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: true,
+  })
+  const enable = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.PUT('/api/v1/admin/domains/{domain_id}/certificate', {
+          params: { path: { domain_id: domainId } },
+          body: { cloudflare_token: token.trim() || null },
+        }),
+      ),
+    onSuccess: (r) => {
+      qc.setQueryData(key, r)
+      setToken('')
+    },
+  })
+  const disable = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.DELETE('/api/v1/admin/domains/{domain_id}/certificate', { params: { path: { domain_id: domainId } } }),
+      ),
+    onSuccess: (r) => qc.setQueryData(key, r),
+  })
+  const s = status.data
+  const error = status.error ?? enable.error ?? disable.error
+
+  return (
+    <div className="domain-cert">
+      <h4>Certificate</h4>
+      <p className="muted small">
+        Other mail servers and your mail apps expect a trusted certificate for this domain&apos;s mail server. Ailabox can
+        get one from Let&apos;s Encrypt for {domainName} and every name under it, and renew it automatically. It proves
+        the domain is yours through Cloudflare DNS, so nothing needs to be reachable from the internet. Only the
+        temporary records Let&apos;s Encrypt checks, and one TLS-reporting record, are ever written: your other DNS
+        records are left alone.
+      </p>
+      {s && (
+        <p className="small">
+          {s.certificates.length > 0
+            ? s.certificates.map((c) => (
+                <span key={c.names.join(',')} className="cert-line">
+                  ✓ {c.names.join(', ')}
+                  {c.issuer && ` · ${c.issuer}`}
+                  {c.expires && ` · valid until ${new Date(c.expires).toLocaleDateString()}`}
+                </span>
+              ))
+            : s.automatic && !s.problem
+              ? 'Getting a certificate… this usually takes a minute or two.'
+              : 'No certificate yet: mail servers see a self-signed one.'}
+        </p>
+      )}
+      {s?.problem && !s.certificates.length && (
+        <p className="error small" role="alert">
+          The last attempt failed: {s.problem}
+          {s.next_try && ` It will try again at ${new Date(s.next_try).toLocaleTimeString()}.`}
+        </p>
+      )}
+      <form
+        className="inline-fields"
+        onSubmit={(e) => {
+          e.preventDefault()
+          enable.mutate()
+        }}
+      >
+        <label className="field">
+          <span>Cloudflare API token {s?.has_token ? '(saved; enter a new one to replace it)' : ''}</span>
+          <input
+            type="password"
+            autoComplete="off"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            placeholder={s?.has_token ? '••••••••' : 'Zone: DNS Edit for this domain'}
+          />
+        </label>
+        <button type="submit" className="primary" disabled={enable.isPending || (!token.trim() && !s?.has_token)}>
+          {s?.automatic ? 'Save' : 'Get a certificate'}
+        </button>
+        {s?.automatic && (
+          <button type="button" className="link small" onClick={() => disable.mutate()} disabled={disable.isPending}>
+            Stop renewing
+          </button>
+        )}
+      </form>
+      <p className="muted small">
+        Create the token in Cloudflare under My Profile → API Tokens, with the permissions Zone → Zone → Read and Zone →
+        DNS → Edit, limited to {domainName}. Your DNS must be on Cloudflare.
+      </p>
+      {error && <p className="error small">{error.message}</p>}
+    </div>
   )
 }
 
