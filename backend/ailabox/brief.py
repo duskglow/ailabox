@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -245,8 +246,11 @@ async def sections(
     open_sql = (
         ITEM_SQL
         + """ AND CAST(:inbox AS varchar) = ANY(m.mailbox_ids) AND NOT m.is_answered
-              AND (m.ai_tags && CAST(:tags AS varchar[]) OR m.is_flagged)
+              AND (m.is_flagged
+                   OR (m.ai_tags && CAST(:tags AS varchar[]) AND coalesce(r.level, 'ok') = 'ok'))
               AND coalesce(r.level, 'ok') <> 'scam' """
+        # The AI's tags only count on mail the scam checks don't doubt (it may have been
+        # tagged before its score rose); a flag you set yourself always counts.
     )
     open_rows = (
         await db.execute(
@@ -323,7 +327,8 @@ PROSE_SYSTEM = (
     "put what matters most first: things that need the user, then mail from people, then "
     "everything else in a sentence or two. Keep it brief and plain.\n"
     "Every sentence must list in refs the numbers of the notes it is about; a sentence "
-    "about several messages lists them all. Use only what the notes say, and attribute "
+    "about several messages lists them all. Don't put note numbers in the text itself; "
+    "Ailabox shows the references. Use only what the notes say, and attribute "
     'claims to the sender ("Acme says...") rather than stating them as fact. No links, '
     "phone numbers or advice.\n"
     "If some notes are marked STILL OPEN, end with one paragraph whose first sentence "
@@ -369,13 +374,38 @@ def _prompt(chosen: list[Item], carried: list[Item], tz: str | None) -> tuple[st
 
 
 _SENTENCE_LIMIT = 600
+# Note numbers the model wrote into the text despite being asked not to: "(ref 3)",
+# "(refs 1, 2)", "[4]", "(notes 2 and 5)". The references are shown separately.
+_INLINE_REF = re.compile(
+    r"\s*(?:\((?:(?:refs?|notes?)\.?\s*)?\d+(?:\s*(?:,|and|&)\s*\d+)*\)"
+    r"|\[\d+(?:\s*,\s*\d+)*\])",
+    re.IGNORECASE,
+)
+_STILL_WAITING = "still waiting on you"
 
 
-def validate(answer: dict[str, Any], numbered: list[Item]) -> list[dict[str, Any]]:
-    """Keep only sentences that point at real notes; build the references ourselves."""
+def _strip_refs(sentence: str) -> str:
+    return re.sub(r"\s+([.,;:!?])", r"\1", _INLINE_REF.sub("", sentence)).strip()
+
+
+def validate(
+    answer: dict[str, Any], numbered: list[Item], carried: int = 0
+) -> list[dict[str, Any]]:
+    """Keep only sentences that point at real notes; build the references ourselves.
+
+    carried is how many of the numbered notes are still-open mail from earlier days: with
+    none, a "Still waiting on you" paragraph only repeats today's mail, so it's dropped.
+    """
     paragraphs: list[dict[str, Any]] = []
     for p in (answer.get("paragraphs") or [])[:6]:
         if not isinstance(p, dict):
+            continue
+        first = next(iter(p.get("sentences") or []), None)
+        if (
+            not carried
+            and isinstance(first, dict)
+            and str(first.get("text", "")).strip().lower().startswith(_STILL_WAITING)
+        ):
             continue
         sentences = []
         for s in (p.get("sentences") or [])[:12]:
@@ -388,7 +418,7 @@ def validate(answer: dict[str, Any], numbered: list[Item]) -> list[dict[str, Any
                     ref = {"id": str(item.id), "thread_id": item.thread_id}
                     if ref not in refs:
                         refs.append(ref)
-            sentence = clean_digest(s.get("text"))[:_SENTENCE_LIMIT]
+            sentence = _strip_refs(clean_digest(s.get("text")))[:_SENTENCE_LIMIT]
             if refs and sentence:
                 sentences.append({"text": sentence, "refs": refs[:20]})
         if sentences:
@@ -428,7 +458,9 @@ async def refresh(
         source = _source_hash(chosen, carried)
         if row.source_hash == source:
             return 0
-        if row.generated_at and row.content and now - row.generated_at < REFRESH_EVERY:
+        # An empty summary (nothing had notes yet) doesn't hold back the first real one.
+        written = bool(row.content and row.content.get("paragraphs"))
+        if row.generated_at and written and now - row.generated_at < REFRESH_EVERY:
             await db.commit()
             return 0
         if not chosen and not carried:
@@ -450,7 +482,7 @@ async def refresh(
                 await db.commit()
         log.info("Today briefing waits for the language model: %s", e)
         return 0
-    paragraphs = validate(answer, numbered)
+    paragraphs = validate(answer, numbered, len(carried))
     async with sessionmaker() as db:
         row = await db.get(Brief, (account_id, day))
         if row is None:

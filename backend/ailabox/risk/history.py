@@ -53,7 +53,27 @@ async def known_domains(db: AsyncSession, account_id: uuid.UUID) -> Known:
         ),
         {"a": account_id, "n": KNOWN_MIN_MESSAGES, "lim": KNOWN_LIMIT},
     )
-    known = Known.build(registrable(r[0]) for r in rows)
+    regular = [registrable(r[0]) for r in rows]
+    # Your own domains: your address, and the ones you send from. Phishing loves to
+    # imitate them ("your mailbox will be suspended"), and you may get little mail
+    # from them yourself.
+    own = await db.execute(
+        text(
+            """
+            SELECT split_part(a.email_address, '@', 2) FROM account a
+            WHERE a.id = :a AND a.email_address LIKE '%@%'
+            UNION
+            SELECT DISTINCT m.sender_domain FROM message m
+            JOIN mailbox b ON b.account_id = m.account_id AND b.role = 'sent'
+                          AND b.jmap_id = ANY (m.mailbox_ids)
+            WHERE m.account_id = :a AND m.sender_domain <> ''
+            LIMIT 50
+            """
+        ),
+        {"a": account_id},
+    )
+    regular += [registrable(r[0].lower()) for r in own if r[0]]
+    known = Known.build(regular)
     _known[account_id] = (time.monotonic(), known)
     return known
 

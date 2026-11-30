@@ -243,9 +243,19 @@ def is_no_reply(address: str) -> bool:
 
 
 def needs_you(
-    answer: dict[str, Any], sender: str, category: str | None, decision: str | None
+    answer: dict[str, Any],
+    sender: str,
+    category: str | None,
+    decision: str | None,
+    risk_level: str | None = None,
 ) -> tuple[bool, bool]:
-    """(needs a reply, needs an action), after the rules the model doesn't get a say in."""
+    """(needs a reply, needs an action), after the rules the model doesn't get a say in.
+
+    Mail the scam checks doubt never needs you: "verify your account within 12 hours" is
+    exactly what a phish wants on your to-do list.
+    """
+    if risk_level in ("suspicious", "scam"):
+        return False, False
     if str(answer.get("kind", "")).lower() in NEVER_NEEDS_YOU:
         return False, False
     if decision in ("low", "spam") or category in NEVER_NEEDS_YOU_CATEGORIES:
@@ -482,7 +492,9 @@ async def classify_pending(
                         message.ai_digest = clean_digest(answer.get("digest")) or None
                 sender = _sender(message)
                 category, decision = await _sender_view(db, account_id, sender)
-                reply, action = needs_you(answer, sender, category, decision)
+                reply, action = needs_you(
+                    answer, sender, category, decision, risk.level if risk else None
+                )
                 if not likely_scam and reply and not message.list_id:
                     message.ai_tags = sorted({*message.ai_tags, NEEDS_REPLY})
                     message.ai_note = clean_digest(answer.get("needs_reply_reason"))[:500]

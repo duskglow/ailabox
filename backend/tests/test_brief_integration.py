@@ -105,7 +105,23 @@ async def test_today(app_client: AsyncClient) -> None:
             digest="The landlord says the lease renewal must be signed by the 15th.")  # fmt: skip
         add("ancient", age=timedelta(days=30), tags=["needs-reply"], digest="Old question.")
         add("unread", age=timedelta(days=2), seen=False)
+        # Tagged by the model, but the scam checks doubt it: never on Needs you.
+        add("doubtful", tags=["needs-action"], risk="suspicious")
+        # Sent from your own second domain: trusted by the link checks from the start.
+        db.add(Message(
+            id=uuid.uuid4(), account_id=account_id, jmap_id="mine", thread_jmap_id="t-mine",
+            blob_id="mine", mailbox_ids=["se"], keywords=["$seen"], is_seen=True,
+            subject="sent", from_=[{"name": "Me", "email": "me@home.example.org"}], to=[],
+            cc=[], bcc=[], reply_to=[], received_at=now - timedelta(days=3), risk_pending=False,
+        ))  # fmt: skip
         await db.commit()
+
+    from ailabox.risk import history
+
+    async with sessions() as db:
+        known = await history.known_domains(db, account_id)
+    assert {"example.com", "example.org"} <= known.domains
+    assert known.lookalike_of("examp1e.com") == "example.com"
 
     settings = Settings(ai=AISettings(llm_classification=True))  # type: ignore[call-arg]
     llm = LLM(
@@ -132,7 +148,11 @@ async def test_today(app_client: AsyncClient) -> None:
     assert {i["subject"] for i in t["needs_you"]} == {"jo subject", "landlord subject"}
     assert next(i for i in t["needs_you"] if i["subject"] == "landlord subject")["carried"]
     assert t["needs_you_older"] == 1
-    assert {i["subject"] for i in t["mail"]} == {"jo subject", "dentist subject"}
+    assert {i["subject"] for i in t["mail"]} == {
+        "jo subject",
+        "dentist subject",
+        "doubtful subject",
+    }
     assert [s["key"] for s in t["subscriptions"]] == ["example.com"]
     assert (t["junk"], t["scams_hidden"], t["scams"]) == (1, 1, [])
     assert t["earlier_unseen"] == 1

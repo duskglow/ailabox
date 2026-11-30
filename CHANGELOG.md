@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0-alpha.2] - 2026-11-30
+
+### Fixed
+- Scam checks treat your own domains (your address, and the ones you send from) as
+  domains you know, so a link that names your domain but goes somewhere else counts
+  against a message, as it already did for your regular senders and big brands.
+- Mail the scam checks find suspicious is no longer tagged as needing a reply or an
+  action, and doesn't appear under Needs you in Today, even if it was tagged earlier.
+- Today's summary no longer shows the model's note numbers ("(ref 3)") in its text, no
+  longer repeats today's mail in a "Still waiting on you" paragraph when nothing is
+  carried over from earlier days, and an empty first summary no longer holds back the
+  first real one for ten minutes.
+
 ## [0.1.0-alpha.1] - 2026-11-30
 
 The first public release: an alpha. Ailabox works end to end, but expect bugs, and

@@ -91,3 +91,7 @@ def test_what_never_needs_you() -> None:
     assert needs_you(yes, "jo@example.com", None, "low") == (False, False)
     assert needs_you(yes, "jo@example.com", "marketing", None) == (False, False)
     assert needs_you(yes, "jo@example.com", "personal", "keep") == (True, True)
+    # Nor does mail the scam checks doubt.
+    assert needs_you(yes, "jo@example.com", None, None, "ok") == (True, True)
+    for level in ("suspicious", "scam"):
+        assert needs_you(yes, "jo@example.com", None, None, level) == (False, False)
