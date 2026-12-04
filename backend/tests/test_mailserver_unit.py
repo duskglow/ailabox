@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -47,10 +48,13 @@ async def test_problems(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
     )
     lines = [ehlo(n, "::ffff:172.18.0.1") for n in range(8)] + [ehlo(9, "66.211.184.184")]
     lines.append(ehlo(10, "::ffff:172.18.0.1", "ailabox-check-ab.example.com"))  # our own tests
-    lines.append(
-        '2026-12-04T10:00:20Z WARN Proxy protocol error (network.proxy-error) listenerId = "smtp", '
-        'localPort = 25, remoteIp = ::ffff:10.0.0.5, reason = "invalid PROXY header"'
-    )
+    # PROXY errors: one from hours ago (history, left out), one just now.
+    for ago, ip in ((timedelta(hours=7), "10.0.0.6"), (timedelta(minutes=1), "10.0.0.5")):
+        ts = (datetime.now(UTC) - ago).strftime("%Y-%m-%dT%H:%M:%SZ")
+        lines.append(
+            f'{ts} WARN Proxy protocol error (network.proxy-error) listenerId = "smtp", '
+            f'localPort = 25, remoteIp = ::ffff:{ip}, reason = "invalid PROXY header"'
+        )
     (tmp_path / "stalwart.log.2026-12-04").write_text("\n".join(lines) + "\n")
 
     found = await server.problems(None, settings(str(tmp_path)))  # type: ignore[arg-type]
@@ -62,7 +66,7 @@ async def test_problems(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
     relayed = by_code["relayed_without_proxy"]
     assert (relayed.address, relayed.listener_id) == ("172.18.0.1", "l25")
     assert relayed.message.startswith("8 of the last 9 connections on port 25")
-    assert by_code["proxy_error"].address == "10.0.0.5"
+    assert [p.address for p in found if p.code == "proxy_error"] == ["10.0.0.5"]
 
 
 async def test_healthy_and_no_logs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -19,6 +19,7 @@ import asyncio
 import collections
 import time
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urlparse
 
 from ailabox import stalwart
@@ -31,6 +32,8 @@ MAIL_PROTOCOLS = ("smtp", "imap", "pop3", "manageSieve")
 # "mail arrives through something that hides the sender".
 RELAYED_SHARE = 0.6
 RELAYED_MIN = 5
+# PROXY header errors older than this are history (a setting since fixed, a test).
+PROXY_ERROR_WINDOW = timedelta(hours=6)
 SUBMISSION_PORT = stalwart.SUBMISSION_PORT
 
 
@@ -136,7 +139,10 @@ def _log_problems(
                 )
             )
     seen: set[tuple[str, str]] = set()
+    since = (datetime.now(UTC) - PROXY_ERROR_WINDOW).strftime("%Y-%m-%dT%H:%M:%SZ")
     for e in _recent(settings, "network.proxy-error", limit=50):
+        if e.ts < since:
+            break  # newest first: the rest are older still
         ip = serverlog.plain_ip(e.fields.get("remoteIp", ""))
         port = e.fields.get("localPort", "")
         if (ip, port) in seen:
