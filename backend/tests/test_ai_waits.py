@@ -119,6 +119,7 @@ async def test_new_mail_waits_for_the_model(app_client: AsyncClient) -> None:
     async with sessions() as db:
         done = await db.get(Message, ids["embedded"])
         assert done is not None and "needs-reply" in done.ai_tags
+        assert done.ai_kind == "personal"
 
     # A request the model rejects isn't retried forever.
     async with sessions() as db:

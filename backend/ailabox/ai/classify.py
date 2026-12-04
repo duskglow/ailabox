@@ -25,7 +25,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import any_, select, text, update
+from sqlalchemy import any_, literal_column, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -488,6 +488,8 @@ async def classify_pending(
                         db, message.id, scam, str(answer.get("scam_reason", ""))
                     )
                     likely_scam = risk is not None and risk.level == "scam"
+                    kind = str(answer.get("kind", "")).lower()
+                    message.ai_kind = kind if kind in KINDS else None
                     if not likely_scam:
                         message.ai_digest = clean_digest(answer.get("digest")) or None
                 sender = _sender(message)
@@ -526,9 +528,18 @@ async def classify_pending(
                     status="pending",
                     created_at=now,
                 )
-                await db.execute(stmt.on_conflict_do_nothing())
+                created = await db.scalar(
+                    stmt.on_conflict_do_nothing().returning(literal_column("1"))
+                )
                 setting = label_by_id[best.mailbox_id]
-                if setting.auto_apply_at is not None and best.confidence >= setting.auto_apply_at:
+                # Only a new suggestion is applied: one made before was applied then, or
+                # undone or turned down since (mail can come back here to be classified
+                # again).
+                if (
+                    created
+                    and setting.auto_apply_at is not None
+                    and best.confidence >= setting.auto_apply_at
+                ):
                     auto.append((message, best))
             message.ai_pending = False
             done += 1

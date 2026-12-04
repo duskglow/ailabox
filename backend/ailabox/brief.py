@@ -31,7 +31,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from ailabox.ai.classify import NEEDS_ACTION, NEEDS_REPLY, clean_digest
+from ailabox.ai.classify import NEEDS_ACTION, NEEDS_REPLY, NEVER_NEEDS_YOU, clean_digest
 from ailabox.ai.providers import LLM, AIError
 from ailabox.config import Settings
 from ailabox.db.models import Account, Brief, utcnow
@@ -51,6 +51,7 @@ MAX_CARRIED = 30
 MAX_ITEMS = 500  # today's messages considered at most
 REFRESH_EVERY = timedelta(minutes=10)
 SUBSCRIPTION_CATEGORIES = ("newsletter", "marketing")
+BULK_KINDS = NEVER_NEEDS_YOU  # newsletters, marketing and surveys, as the model saw them
 JUNK_CATEGORIES = ("spam",)
 NEEDS_TAGS = [NEEDS_REPLY, NEEDS_ACTION]
 
@@ -112,7 +113,7 @@ ITEM_SQL = """
            m.sender_email, m.sender_domain, m.received_at, m.ai_digest, m.ai_note, m.ai_tags,
            m.is_flagged, m.is_seen, m.is_answered, m.list_id, m.mailbox_ids, m.keywords,
            coalesce(r.level, 'ok') AS risk_level, r.reasons AS risk_reasons,
-           d.decision, d.category
+           m.ai_kind, d.decision, d.category
     FROM message m
     LEFT JOIN message_risk r ON r.message_id = m.id
     LEFT JOIN LATERAL (
@@ -228,7 +229,14 @@ async def sections(
         ):
             junk += 1
             continue
-        if r.list_id or r.category in SUBSCRIPTION_CATEGORIES or r.decision == "low":
+        if (
+            r.list_id
+            or r.category in SUBSCRIPTION_CATEGORIES
+            or r.decision == "low"
+            # Most promotional mail has no List-Id; the model's read of each message
+            # catches it before anyone has sorted its sender in Senders.
+            or (r.ai_kind in BULK_KINDS and r.decision != "keep")
+        ):
             key = _sender_key(r)
             group = subs.setdefault(
                 key,
@@ -327,8 +335,9 @@ PROSE_SYSTEM = (
     "put what matters most first: things that need the user, then mail from people, then "
     "everything else in a sentence or two. Keep it brief and plain.\n"
     "Every sentence must list in refs the numbers of the notes it is about; a sentence "
-    "about several messages lists them all. Don't put note numbers in the text itself; "
-    "Ailabox shows the references. Use only what the notes say, and attribute "
+    "about several messages lists them all. Never mention note or message numbers in the "
+    'text itself ("in message 4"); Ailabox shows the references. '
+    "Use only what the notes say, and attribute "
     'claims to the sender ("Acme says...") rather than stating them as fact. No links, '
     "phone numbers or advice.\n"
     "If some notes are marked STILL OPEN, end with one paragraph whose first sentence "
@@ -375,10 +384,13 @@ def _prompt(chosen: list[Item], carried: list[Item], tz: str | None) -> tuple[st
 
 _SENTENCE_LIMIT = 600
 # Note numbers the model wrote into the text despite being asked not to: "(ref 3)",
-# "(refs 1, 2)", "[4]", "(notes 2 and 5)". The references are shown separately.
+# "(refs 1, 2)", "[4]", "(notes 2 and 5)", "in message 23". The references are shown
+# separately.
+_NUMBERS = r"#?\d+(?:\s*(?:,|and|&)\s*#?\d+)*"
 _INLINE_REF = re.compile(
-    r"\s*(?:\((?:(?:refs?|notes?)\.?\s*)?\d+(?:\s*(?:,|and|&)\s*\d+)*\)"
-    r"|\[\d+(?:\s*,\s*\d+)*\])",
+    rf"\s*(?:\((?:(?:refs?|notes?|messages?)\.?\s*)?{_NUMBERS}\)"
+    r"|\[\d+(?:\s*,\s*\d+)*\]"
+    rf"|\b(?:in|see|per|from)\s+(?:notes?|messages?)\s+{_NUMBERS}\b)",
     re.IGNORECASE,
 )
 _STILL_WAITING = "still waiting on you"

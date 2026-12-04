@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Today's summary leaves out promotions, newsletters and surveys that have no List-Id
+  header. The language model's view of what kind of mail each message is is now kept,
+  and that mail is listed under Subscriptions instead, unless you keep its sender.
+  Mail from the last three days is classified again once, to get its kind.
+- Today's summary no longer names message numbers in its text ("in message 23").
+- Classifying mail again never re-applies a label suggestion made before.
+
 ## [0.1.0-alpha.3] - 2026-11-30
 
 The same code as 0.1.0-alpha.2, whose release didn't finish: its arm64 web image never

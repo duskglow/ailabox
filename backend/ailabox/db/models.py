@@ -229,6 +229,9 @@ class Message(Base):
     # One or two lines from the language model on what the message is about, for the
     # Today briefing. Never written for mail that scores as a likely scam.
     ai_digest: Mapped[str | None] = mapped_column(Text)
+    # What kind of mail the language model took it for (ai/classify.py KINDS), e.g.
+    # "marketing". Today leaves newsletters, marketing and surveys out of its summary.
+    ai_kind: Mapped[str | None] = mapped_column(String(20))
     # The language it's written in (ISO 639-1), if it could be told (ailabox/translate).
     lang: Mapped[str | None] = mapped_column(String(8))
     # Set until its language has been looked at.

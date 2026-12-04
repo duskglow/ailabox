@@ -55,7 +55,7 @@ async def test_today(app_client: AsyncClient) -> None:
     from ailabox import brief
     from ailabox.config import AISettings, Settings
     from ailabox.db import engine as db_engine
-    from ailabox.db.models import Account, Mailbox, Message, MessageRisk
+    from ailabox.db.models import Account, Mailbox, Message, MessageRisk, SenderDecision
 
     c = app_client
     r = await c.post(
@@ -78,13 +78,14 @@ async def test_today(app_client: AsyncClient) -> None:
 
         def add(key: str, *, box: str = "in", age: timedelta = timedelta(minutes=5),
                 digest: str | None = None, tags: list[str] | None = None,
-                list_id: str | None = None, seen: bool = True, risk: str | None = None) -> None:  # fmt: skip
+                list_id: str | None = None, seen: bool = True, risk: str | None = None,
+                kind: str | None = None, domain: str = "example.com") -> None:  # fmt: skip
             m = Message(
                 id=uuid.uuid4(), account_id=account_id, jmap_id=key, thread_jmap_id=f"t-{key}",
                 blob_id=key, mailbox_ids=[box], keywords=["$seen"] if seen else [],
                 is_seen=seen, subject=f"{key} subject",
-                from_=[{"name": key.title(), "email": f"{key}@example.com"}], to=[], cc=[],
-                bcc=[], reply_to=[], received_at=now - age, ai_digest=digest,
+                from_=[{"name": key.title(), "email": f"{key}@{domain}"}], to=[], cc=[],
+                bcc=[], reply_to=[], received_at=now - age, ai_digest=digest, ai_kind=kind,
                 ai_tags=tags or [], list_id=list_id, risk_pending=False,
             )  # fmt: skip
             db.add(m)
@@ -99,6 +100,13 @@ async def test_today(app_client: AsyncClient) -> None:
             tags=["needs-reply"])  # fmt: skip
         add("dentist", digest="The dentist confirms Tuesday's appointment.")
         add("news", list_id="news.example.com", digest="A weekly newsletter.")
+        # Promotions without a List-Id: the model's kind keeps them out of the summary,
+        # unless you keep that sender.
+        add("sale", digest="A shop offers 60% off tonight.", kind="marketing",
+            domain="shop.example.net")  # fmt: skip
+        add("kept", kind="marketing",
+            domain="kept.example.net")  # fmt: skip
+        db.add(SenderDecision(account_id=account_id, key="kept.example.net", decision="keep"))
         add("spammer", box="sp")
         add("phish", risk="scam", digest=None)
         add("landlord", age=timedelta(days=5), tags=["needs-action"],
@@ -152,8 +160,9 @@ async def test_today(app_client: AsyncClient) -> None:
         "jo subject",
         "dentist subject",
         "doubtful subject",
+        "kept subject",
     }
-    assert [s["key"] for s in t["subscriptions"]] == ["example.com"]
+    assert [s["key"] for s in t["subscriptions"]] == ["example.com", "shop.example.net"]
     assert (t["junk"], t["scams_hidden"], t["scams"]) == (1, 1, [])
     assert t["earlier_unseen"] == 1
     assert t["summary"] == []
@@ -162,7 +171,7 @@ async def test_today(app_client: AsyncClient) -> None:
     down = LLM(error=AIError("Couldn't reach it", retryable=True))
     assert await brief.refresh(sessions, settings, down, account_id) == 0
     assert down.prompts and "phish" not in down.prompts[0] and "Old question" not in down.prompts[0]
-    assert "STILL OPEN" in down.prompts[0]
+    assert "STILL OPEN" in down.prompts[0] and "60% off" not in down.prompts[0]
 
     # Back up: only sentences pointing at real notes survive, without links.
     assert await brief.refresh(sessions, settings, llm, account_id) == 1

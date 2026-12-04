@@ -28,12 +28,19 @@ def test_note_numbers_are_taken_out_of_the_text() -> None:
         {"text": "Jo asks about dinner (refs 1, 2) and Al writes too [4].", "refs": [1, 2, 4]},
         {"text": "Bo sends photos (notes 2 and 5), and more.", "refs": [2, 5]},
         {"text": "Train delayed by (about) 20 minutes.", "refs": [1]},
+        {"text": "Acme offers in message 5 a 60% discount.", "refs": [5]},
+        {"text": "Example Cloud declines access in messages 2 and 4 (message 3).",
+         "refs": [2, 3, 4]},
+        {"text": "Bo shares a message 2 days late.", "refs": [2]},
     ]}]}  # fmt: skip
     assert text(validate(answer, numbered)) == [[
         "Example Power wants the bill paid by Friday.",
         "Jo asks about dinner and Al writes too.",
         "Bo sends photos, and more.",
         "Train delayed by (about) 20 minutes.",
+        "Acme offers a 60% discount.",
+        "Example Cloud declines access.",
+        "Bo shares a message 2 days late.",
     ]]  # fmt: skip
     # The references themselves still come from refs.
     assert validate(answer, numbered)[0]["sentences"][0]["refs"] == [
