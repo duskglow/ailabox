@@ -3056,7 +3056,10 @@ export interface components {
         };
         /** Body_import_cert_api_v1_smime_certs_import_post */
         Body_import_cert_api_v1_smime_certs_import_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
             /**
              * Password
@@ -3066,12 +3069,18 @@ export interface components {
         };
         /** Body_import_vcards_api_v1_contacts_import_post */
         Body_import_vcards_api_v1_contacts_import_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_api_v1_uploads_post */
         Body_upload_api_v1_uploads_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** CalendarIn */
