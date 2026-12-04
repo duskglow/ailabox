@@ -87,6 +87,96 @@ def test_authentication_trusts_only_the_first_header_from_known_servers() -> Non
     assert checks.auth_findings(v, "example.com") == []
 
 
+def test_policy_and_helo_results_are_not_verdicts() -> None:
+    # How Stalwart writes it: the policy published by the domain sits in the same part as
+    # the result, and SPF is reported for the HELO name before the envelope sender.
+    header = (
+        "mx.ailabox.test; spf=permerror (mx.ailabox.test: unable to verify; no record) "
+        "smtp.helo=[10.0.0.4]; spf=fail (mx.ailabox.test: domain of a@example-bank.com does "
+        "not designate 192.0.2.7) smtp.mailfrom=a@example-bank.com; iprev=pass "
+        "policy.iprev=192.0.2.7; dmarc=fail (policy not aligned) header.from=example-bank.com "
+        "policy.dmarc=reject"
+    )
+    assert checks.authentication([header], TRUSTED) == {"spf": "fail", "dmarc": "fail"}
+    passing = (
+        "mx.ailabox.test; dkim=pass header.d=example-bank.com; spf=pass smtp.mailfrom="
+        "b@example-bank.com; dmarc=pass header.from=example-bank.com policy.dmarc=quarantine"
+    )
+    assert checks.authentication([passing], TRUSTED) == {
+        "dkim": "pass", "spf": "pass", "dmarc": "pass"
+    }  # fmt: skip
+
+
+def test_mail_pretending_to_be_from_your_own_domain() -> None:
+    own = frozenset({"northwind.example"})
+    found = checks.own_domain_findings({"dmarc": "fail"}, "northwind.example", own)
+    assert codes(found) == {"forged_own_domain"} and found[0].hard
+    assert checks.own_domain_findings({"dmarc": "pass"}, "northwind.example", own) == []
+    assert checks.own_domain_findings({"dmarc": "fail"}, "other.example", own) == []
+
+
+CROWD = [f"person{i}@site{i % 9}.example" for i in range(14)]
+
+
+def test_the_shape_of_a_message() -> None:
+    assert codes(checks.recipient_findings(CROWD, mailing_list=False)) == {"crowd"}
+    assert checks.recipient_findings(CROWD, mailing_list=True) == []
+    family = [f"cousin{i}@mail{i % 3}.example" for i in range(12)]  # few domains
+    assert checks.recipient_findings(family, mailing_list=False) == []
+
+    assert codes(checks.reply_findings("Re: Your order", [], [])) == {"fake_reply"}
+    assert codes(checks.reply_findings("AW: Rechnung", [], [])) == {"fake_reply"}
+    assert checks.reply_findings("Re: lunch", ["<a@example.com>"], []) == []
+    assert checks.reply_findings("Regarding lunch", [], []) == []
+
+    subject = "Re: Thanks for shopping"
+    pic = [("INVOICE.jpg (13).jpeg", "image/jpeg")]
+    found = checks.image_only_findings(subject, subject, pic)
+    assert codes(found) == {"image_only"} and found[0].weight == 20
+    assert checks.image_only_findings("", "", [("cat.png", "image/png")])[0].weight == 15
+    words = "Here are the photos from Saturday, the second one is my favourite."
+    assert checks.image_only_findings(words, "", [("cat.png", "image/png")]) == []
+    assert checks.image_only_findings("", "", [("notes.txt", "text/plain")]) == []
+
+
+INVOICE = (
+    "PayPal Invoice. Your payment of 499.99 USD has been processed. If you did not make "
+    "this purchase, call our support team at +1 (808) 555-0142"
+)
+
+
+def test_brand_invoices_with_a_number_to_call() -> None:
+    # From free mail (even with DMARC passing: anyone can have an iCloud address): decisive.
+    found = checks.commerce_findings("icloud.com", INVOICE, KNOWN, True, "US")
+    assert codes(found) == {"freemail_commerce", "callback_scam"}
+    assert next(f for f in found if f.code == "callback_scam").hard
+    # From a domain we don't know: suspicious, not decisive.
+    found = checks.commerce_findings("cheap-deals.example", INVOICE, KNOWN, False, "US")
+    assert codes(found) == {"callback_scam"} and not found[0].hard
+    # From PayPal itself, or a shop you know that takes PayPal: fine.
+    assert checks.commerce_findings("paypal.com", INVOICE, KNOWN, True, "US") == []
+    assert checks.commerce_findings("shop-example.com", INVOICE, KNOWN, True, "US") == []
+    # Free mail about an order, without a brand or a number: only a little suspicious.
+    found = checks.commerce_findings("gmail.com", "Did your order arrive?", KNOWN, True, "US")
+    assert codes(found) == {"freemail_commerce"}
+    assert checks.commerce_findings("gmail.com", "See you at lunch", KNOWN, True, "US") == []
+
+
+def test_a_picture_invoice_to_a_crowd_is_a_scam() -> None:
+    subject = "Re: Thanks for Shopping - Your Order Is Nearing the Shipping Stage"
+    found = [
+        checks.Finding("first_contact", 10, "first"),
+        *checks.recipient_findings(CROWD, mailing_list=False),
+        *checks.reply_findings(subject, [], []),
+        *checks.image_only_findings(subject, subject, [("INVOICE.jpg", "image/jpeg")]),
+        *checks.commerce_findings("icloud.com", f"{subject}\n{INVOICE}", KNOWN, True, "US"),
+    ]
+    assert combine(found).level == "scam"
+    # Without the picture's text, it's still suspicious, though not a likely scam.
+    without = [f for f in found if f.code != "callback_scam"]
+    assert combine(without).level == "suspicious"
+
+
 def test_sender_details() -> None:
     found = checks.sender_findings(
         "PayPal Service", "alerts@paypa1-support.example", ["collect@other.example"], KNOWN

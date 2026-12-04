@@ -20,7 +20,7 @@ from ailabox.risk.checks import Finding
 
 # Bump when checks change in a way worth re-scoring existing mail for (a migration sets
 # risk_pending again).
-VERSION = 2
+VERSION = 3
 SCAM_AT = 60
 SUSPICIOUS_AT = 30
 MAX_SCORE = 100

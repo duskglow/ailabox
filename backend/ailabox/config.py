@@ -312,6 +312,22 @@ class RiskSettings(BaseModel):
             "code, when checking whether a number a message asks you to call is real."
         ),
     )
+    ocr_languages: str = Field(
+        "eng",
+        description=(
+            "Languages Tesseract reads in pictures attached to mail with almost no text "
+            "(a fake invoice sent as an image), joined with + (eng+deu). Each needs its "
+            "Tesseract language pack in the image. Empty turns reading pictures off."
+        ),
+    )
+    ocr_days: int = Field(
+        30,
+        ge=0,
+        description=(
+            "Pictures are read only in mail received in this many days, so scoring "
+            "imported mail doesn't read years of pictures. 0 turns reading pictures off."
+        ),
+    )
 
 
 class TranslationSettings(BaseModel):

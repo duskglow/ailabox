@@ -296,6 +296,9 @@ class MessageRisk(Base):
     reasons: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
     checks_version: Mapped[int] = mapped_column(nullable=False, default=0)
     model_score: Mapped[float | None] = mapped_column()
+    # Text read from the message's pictures (ailabox/risk/ocr.py), if any: checked like
+    # the body, and shown to the language model.
+    image_text: Mapped[str | None] = mapped_column(Text)
     scored_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )

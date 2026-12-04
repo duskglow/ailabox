@@ -435,6 +435,24 @@ Servers whose Authentication-Results headers are believed, besides this server's
 Country (two letters) assumed for phone numbers written without a country code, when checking whether a number a message asks you to call is real.
 
 
+### `risk.ocr_languages`
+
+- Type: `str`
+- Default: `"eng"`
+- Environment: `AILABOX_RISK__OCR_LANGUAGES`
+
+Languages Tesseract reads in pictures attached to mail with almost no text (a fake invoice sent as an image), joined with + (eng+deu). Each needs its Tesseract language pack in the image. Empty turns reading pictures off.
+
+
+### `risk.ocr_days`
+
+- Type: `int`
+- Default: `30`
+- Environment: `AILABOX_RISK__OCR_DAYS`
+
+Pictures are read only in mail received in this many days, so scoring imported mail doesn't read years of pictures. 0 turns reading pictures off.
+
+
 ## `[translation]`
 
 Where translation models are kept. Choosing how to translate is done in the app.

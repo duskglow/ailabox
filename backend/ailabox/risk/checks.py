@@ -360,7 +360,10 @@ def link_findings(
 
 # --- authentication ---------------------------------------------------------------------
 
-_VERDICT = re.compile(r"\b(dkim|spf|dmarc)\s*=\s*([a-z]+)", re.IGNORECASE)
+# One result: "method=result", at the start of a ;-separated part. Properties in the same
+# part ("policy.dmarc=reject", "header.d=...") are not results.
+_VERDICT = re.compile(r"^\s*(dkim|spf|dmarc)\s*=\s*([a-z]+)", re.IGNORECASE)
+_COMMENT = re.compile(r"\([^()]*\)")
 
 
 def authentication(headers: list[str], trusted: Iterable[str]) -> dict[str, str] | None:
@@ -380,11 +383,23 @@ def authentication(headers: list[str], trusted: Iterable[str]) -> dict[str, str]
     if authserv not in allowed:
         return None
     verdicts: dict[str, str] = {}
-    for kind, value in _VERDICT.findall(first):
-        kind, value = kind.lower(), value.lower()
-        # Several DKIM signatures: one pass is enough.
-        if kind == "dkim" and verdicts.get("dkim") == "pass":
+    spf_from_mailfrom = False
+    # Comments can hold anything, ";" included: drop them (twice, for one level of nesting).
+    body = _COMMENT.sub("", _COMMENT.sub("", first))
+    for part in body.split(";")[1:]:
+        m = _VERDICT.match(part)
+        if not m:
             continue
+        kind, value = m.group(1).lower(), m.group(2).lower()
+        if kind == "dkim" and verdicts.get("dkim") == "pass":
+            continue  # several DKIM signatures: one pass is enough
+        if kind == "spf":
+            # SPF is checked for the HELO name and for the envelope sender; the
+            # envelope sender's result is the one that matters.
+            mailfrom = "smtp.mailfrom" in part.lower()
+            if spf_from_mailfrom and not mailfrom:
+                continue
+            spf_from_mailfrom = spf_from_mailfrom or mailfrom
         verdicts[kind] = value
     return verdicts
 
@@ -404,6 +419,26 @@ def auth_findings(verdicts: dict[str, str] | None, sender_domain: str) -> list[F
         )
         return [Finding("spf_fail", 15, detail)]
     return []
+
+
+def own_domain_findings(
+    verdicts: dict[str, str] | None, sender_domain: str, own_domains: Iterable[str]
+) -> list[Finding]:
+    """Mail claiming to be from your own domain that your domain's own DMARC disowns.
+
+    "Your mailbox is full", "messages failed to deliver": phishing often pretends to come
+    from your own address or your mail server. Mail you really sent passes DMARC.
+    """
+    if not verdicts or verdicts.get("dmarc") != "fail" or not sender_domain:
+        return []
+    reg = registrable(sender_domain)
+    if reg not in {registrable(d) for d in own_domains if d}:
+        return []
+    detail = (
+        f"It claims to be from your own domain ({sender_domain}), but didn't come from "
+        "your mail server."
+    )
+    return [Finding("forged_own_domain", 40, detail, hard=True)]
 
 
 # --- sender -----------------------------------------------------------------------------
@@ -512,14 +547,13 @@ def _looks_like_phone(raw: str) -> bool:
     return sum(c.isdigit() for c in raw) >= 10 and bool(_PHONE_SHAPE.search(raw))
 
 
-def phone_findings(text: str, region: str) -> list[Finding]:
-    """Numbers offered as a number to call that aren't real, or are premium rate."""
+def numbers_to_call(text: str, region: str) -> list[tuple[str, Any]]:
+    """(as written, parsed) for each number the text offers as one to call."""
     import phonenumbers
 
-    out: dict[str, Finding] = {}
+    out: list[tuple[str, Any]] = []
     text = text[:MAX_TEXT]
-    premium = phonenumbers.PhoneNumberType.PREMIUM_RATE
-    with contextlib.suppress(Exception):  # odd text: no finding rather than a failure
+    with contextlib.suppress(Exception):  # odd text: no numbers rather than a failure
         matcher = phonenumbers.PhoneNumberMatcher(
             text, region, leniency=phonenumbers.Leniency.POSSIBLE
         )
@@ -528,13 +562,142 @@ def phone_findings(text: str, region: str) -> list[Finding]:
                 break
             if not _PHONE_CONTEXT.search(text[max(0, match.start - 60) : match.start]):
                 continue
-            shown = match.raw_string[:40]
             if not _looks_like_phone(match.raw_string):
                 continue  # a reference or order number, not one written to be dialled
-            if not phonenumbers.is_valid_number(match.number):
-                detail = f'It asks you to call "{shown}", which isn\'t a real phone number.'
-                out.setdefault("phone_invalid", Finding("phone_invalid", 10, detail))
-            elif phonenumbers.number_type(match.number) == premium:
-                detail = f'It asks you to call a premium-rate number ("{shown}").'
-                out.setdefault("phone_premium", Finding("phone_premium", 20, detail))
+            out.append((match.raw_string[:40], match.number))
+    return out
+
+
+def phone_findings(text: str, region: str) -> list[Finding]:
+    """Numbers offered as a number to call that aren't real, or are premium rate."""
+    import phonenumbers
+
+    out: dict[str, Finding] = {}
+    premium = phonenumbers.PhoneNumberType.PREMIUM_RATE
+    for shown, number in numbers_to_call(text, region):
+        if not phonenumbers.is_valid_number(number):
+            detail = f'It asks you to call "{shown}", which isn\'t a real phone number.'
+            out.setdefault("phone_invalid", Finding("phone_invalid", 10, detail))
+        elif phonenumbers.number_type(number) == premium:
+            detail = f'It asks you to call a premium-rate number ("{shown}").'
+            out.setdefault("phone_premium", Finding("phone_premium", 20, detail))
     return list(out.values())
+
+
+# --- the shape of the message -----------------------------------------------------------
+
+# Free mail services: anyone can get an address there in a minute.
+FREEMAIL = frozenset({
+    "gmail.com", "googlemail.com", "icloud.com", "me.com", "mac.com", "outlook.com",
+    "hotmail.com", "live.com", "msn.com", "yahoo.com", "ymail.com", "rocketmail.com",
+    "aol.com", "gmx.com", "gmx.net", "gmx.de", "mail.com", "proton.me", "protonmail.com",
+    "zoho.com", "yandex.com", "yandex.ru", "mail.ru", "qq.com", "163.com", "126.com",
+    "web.de", "hotmail.co.uk", "yahoo.co.uk", "outlook.fr", "hotmail.fr", "libero.it",
+})  # fmt: skip
+# Words of buying and paying, as a shop or payment service would write them.
+_COMMERCE = re.compile(
+    r"\b(invoice|receipt|your (order|purchase|payment|subscription|account)|order (no|number"
+    r"|#|confirm\w*)|payment (received|pending|confirm\w*|failed|declined|processed)|refund"
+    r"|renewal|auto[- ]?renew\w*|transaction|charged|billing|shipping|shipment)\b",
+    re.IGNORECASE,
+)
+_REPLY_PREFIX = re.compile(r"^\s*(re|aw|sv|antw|rif|vs|odp|ref)\s*(\[\d+\])?\s*:", re.IGNORECASE)
+STRANGERS_MIN = 10  # addressees in To and Cc
+STRANGER_DOMAINS_MIN = 6
+SHORT_TEXT = 40  # characters a message's own text has, besides its subject
+IMAGE_TYPES = frozenset({"image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp",
+                         "image/bmp", "image/tiff"})  # fmt: skip
+_BILLING_NAME = re.compile(r"invoice|receipt|order|payment|bill|statement", re.IGNORECASE)
+
+
+def is_freemail(domain: str) -> bool:
+    return registrable(domain) in FREEMAIL or domain.lower() in FREEMAIL
+
+
+def recipient_findings(addressees: list[str], mailing_list: bool) -> list[Finding]:
+    """Sent openly to a crowd of unrelated people: you're one name in a bought list.
+
+    Mail to a group (family, a club) is usually to a few domains, or comes through a
+    mailing list; a crowd spread over many domains in To and Cc isn't.
+    """
+    if mailing_list:
+        return []
+    addrs = {a.lower() for a in addressees[:500] if "@" in a}
+    domains = {registrable(a.rsplit("@", 1)[1]) for a in addrs} - {""}
+    if len(addrs) < STRANGERS_MIN or len(domains) < STRANGER_DOMAINS_MIN:
+        return []
+    detail = f"It was sent to {len(addrs)} addresses at {len(domains)} unrelated domains."
+    return [Finding("crowd", 20, detail)]
+
+
+def reply_findings(subject: str, in_reply_to: list[str], references: list[str]) -> list[Finding]:
+    """ "Re:" with nothing it replies to: pretends to continue a conversation you had."""
+    if not _REPLY_PREFIX.match(subject or "") or in_reply_to or references:
+        return []
+    detail = "It's titled as a reply, but doesn't reply to any message."
+    return [Finding("fake_reply", 15, detail)]
+
+
+def image_only_findings(
+    own_text: str, subject: str, attachments: list[tuple[str, str]]
+) -> list[Finding]:
+    """Almost no text, and a picture or PDF: the content is kept where checks can't read it.
+
+    attachments: (name, media type).
+    """
+    rest = " ".join(own_text.split())
+    subject = " ".join((subject or "").split())
+    if subject:
+        rest = rest.replace(subject, "")
+    if len(rest.strip()) >= SHORT_TEXT:
+        return []
+    files = [(n, t.lower()) for n, t in attachments[:50] if t]
+    pictures = [n for n, t in files if t in IMAGE_TYPES or t == "application/pdf"]
+    if not pictures:
+        return []
+    named = next((n for n in pictures if _BILLING_NAME.search(n)), None)
+    if named:
+        detail = f'It has almost no text, only an attachment called "{named[:80]}".'
+        return [Finding("image_only", 20, detail)]
+    return [Finding("image_only", 15, "It has almost no text, only a picture or PDF.")]
+
+
+def commerce_findings(
+    sender_domain: str,
+    text: str,
+    known: Known,
+    authenticated: bool,
+    region: str,
+) -> list[Finding]:
+    """Shop and payment talk from where shops and payment services don't write.
+
+    text: subject, the message's text and any text read from its pictures.
+    - free mail talking about orders, invoices or payments;
+    - a brand's invoice or receipt with a number to call, not from that brand: the
+      "call us if you didn't make this purchase" scam. From free mail, that's decisive.
+    """
+    text = text[:MAX_TEXT]
+    if not sender_domain or not _COMMERCE.search(text):
+        return []
+    reg = registrable(sender_domain)
+    free = is_freemail(sender_domain)
+    out: list[Finding] = []
+    if free:
+        detail = f"It's about an order, invoice or payment, but comes from a free {reg} address."
+        out.append(Finding("freemail_commerce", 15, detail))
+    if reg in known.domains and not free:
+        return out  # a sender you know, or a brand writing as itself
+    numbers = numbers_to_call(text, region)
+    if not numbers:
+        return out
+    for brand in sorted(brands_in(text)):
+        own = {registrable(d) for d in BRANDS[brand]}
+        if reg in own or (authenticated and brand in _label(reg)):
+            continue
+        detail = (
+            f"It looks like a {brand.title()} invoice or receipt with a number to call "
+            f'("{numbers[0][0]}"), but it comes from {reg}, not {brand.title()}.'
+        )
+        out.append(Finding("callback_scam", 35, detail, hard=free))
+        break
+    return out

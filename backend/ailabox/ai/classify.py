@@ -462,8 +462,11 @@ async def classify_pending(
                 candidates = await _similar(db, message, model, labels)
             best = candidates[0] if candidates and candidates[0].confidence >= SUGGEST_AT else None
 
-            from_me = any(a.get("email", "").lower() == mine for a in message.from_)
             risk = await db.get(MessageRisk, message.id)
+            # Mail that only claims to be from you (the checks doubt it) isn't yours.
+            from_me = any(a.get("email", "").lower() == mine for a in message.from_) and (
+                risk is None or risk.level == "ok"
+            )
             likely_scam = risk is not None and risk.level == "scam"
             if use_llm and llm is not None and not from_me and not likely_scam:
                 body = await db.scalar(

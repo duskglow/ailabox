@@ -65,8 +65,17 @@ plain code, which a message can't talk its way past:
 - **Authentication**: whether the sender's domain says the message really came from it
   (DMARC, SPF and DKIM), as recorded by this server or by the provider your mail was
   imported from. Only the topmost result counts, so a sender can't forge a passing one.
+  Mail claiming to be from your own domain that your domain's DMARC disowns is a likely
+  scam ("your mailbox is full", "messages failed to deliver").
 - **The sender**: a display name that names a brand or a domain the mail isn't from, and
   replies that would go somewhere else.
+- **The shape of the message**: sent openly to a crowd of addresses at unrelated domains;
+  titled "Re:" without replying to anything; almost no text, only a picture or PDF
+  (especially one called "invoice" or "receipt"); talk of orders, invoices or payments
+  from a free mail address.
+- **Fake invoices with a number to call**: a brand's invoice or receipt ("PayPal: you paid
+  $499, call us if this wasn't you") with a phone number, from somewhere that isn't the
+  brand. From a free mail address, that's a likely scam.
 - **Your own history**: the first message from an address, and a name that has always
   written from one domain suddenly writing from another ("Chase" has written 214 times
   from chase.com; this is the first from somewhere else).
@@ -74,6 +83,12 @@ plain code, which a message can't talk its way past:
   pretending to be documents (`invoice.pdf.exe`).
 - **Phone numbers** a message asks you to call that aren't real numbers, or are premium
   rate.
+- **Text in pictures**: when recent mail has almost no text but has pictures attached,
+  Ailabox reads the text in them (with Tesseract, on your server) and checks it like the
+  message's own text. The language model is shown it too. The Docker image reads
+  English; see `risk.ocr_languages` and `risk.ocr_days` in the
+  [configuration](configuration.md), and [Install](install.md#without-docker) when
+  running without Docker.
 
 For new mail, the language model's view is added too: it's shown what the checks found
 and asked how likely a scam this is. Its opinion can make a message look **more**

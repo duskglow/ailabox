@@ -94,3 +94,11 @@ such as over an SSH tunnel, may not work.
 The backend is a normal Python package (Python 3.12+; `pip install ./backend` from a
 checkout), and the web app is a static build served by any web server that proxies
 `/api/` to the API. See `web/Caddyfile` for the routes and security headers to copy.
+
+Install [Tesseract](https://tesseract-ocr.github.io/) too (`apt install tesseract-ocr`
+on Debian and Ubuntu, `dnf install tesseract` on Fedora), so the scam checks can read
+text in pictures attached to mail. The Docker image already has it. Without it,
+Ailabox works, but a scam sent as a picture (a fake invoice with a number to call) is
+judged on its sender and its shape alone. English comes with the package. For other
+languages, install their packs (`tesseract-ocr-deu`) and list them in
+`risk.ocr_languages` (`eng+deu`).

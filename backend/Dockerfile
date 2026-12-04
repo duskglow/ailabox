@@ -11,6 +11,10 @@ FROM python:3.12-slim
 LABEL org.opencontainers.image.source="https://github.com/duskglow/ailabox" \
       org.opencontainers.image.description="Ailabox mail API" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later"
+# Tesseract reads the text in pictures attached to mail, for the scam checks.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends tesseract-ocr && \
+    rm -rf /var/lib/apt/lists/*
 # The group id is fixed: deploy/compose.yaml gives Stalwart's log folder to it.
 RUN groupadd --system --gid 999 ailabox && \
     useradd --system --uid 10001 --gid 999 --home /nonexistent ailabox && \

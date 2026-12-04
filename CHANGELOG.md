@@ -15,8 +15,19 @@ All notable changes to this project are documented here. The format follows
   blocks an internal address or mail arrives without the senders' addresses.
 - Stalwart writes its log to a volume shared with Ailabox, which keeps 14 days of it
   (`stalwart.log_dir`, `stalwart.log_days`).
+- Scam checks read the text in pictures attached to recent mail that has almost no text
+  of its own (Tesseract, now in the API image; `risk.ocr_languages`, `risk.ocr_days`),
+  and show it to the language model.
+- New scam checks: mail sent openly to a crowd of unrelated addresses, "Re:" that replies
+  to nothing, almost no text besides a picture or PDF, order and payment talk from free
+  mail, and a brand's invoice with a number to call from somewhere that isn't the brand.
+  Mail claiming to be from your own domain that fails its DMARC check is a likely scam.
 
 ### Fixed
+- Scam checks misread DMARC results whenever the sender's domain publishes a DMARC
+  policy, so forged mail wasn't caught and genuine mail wasn't recognised as authentic.
+  Mail claiming to be from your own address wasn't checked at all. All mail is scored
+  again, and mail from the last three days goes back to the language model once.
 - Today's summary leaves out promotions, newsletters and surveys that have no List-Id
   header. The language model's view of what kind of mail each message is is now kept,
   and that mail is listed under Subscriptions instead, unless you keep its sender.

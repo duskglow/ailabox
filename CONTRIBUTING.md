@@ -31,7 +31,8 @@ submit: test it, review it, and keep commit messages factual. See
 ## Setup
 
 You need Python 3.12+, Node 22+ and a PostgreSQL 16+ database with pgvector, for the
-database tests.
+database tests. Tesseract (`apt install tesseract-ocr`) is optional: without it, the
+tests of reading text in pictures are skipped.
 
 ```bash
 # Backend
