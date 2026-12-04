@@ -25,6 +25,8 @@ services:
       - ./ailabox.toml:/etc/ailabox/ailabox.toml:ro
       # Translation language packs downloaded from Settings → Translation.
       - models:/var/lib/ailabox/models
+      # Stalwart's log files, read for Settings → Mail server.
+      - stalwart_logs:/var/log/stalwart:ro
     depends_on:
       db:
         condition: service_healthy
@@ -80,11 +82,24 @@ services:
     volumes:
       - ./stalwart/config.json:/etc/stalwart/config.json:ro
       - stalwart_data:/var/lib/stalwart
+      # Stalwart's default log tracer writes here; the image has no such directory.
+      - stalwart_logs:/var/log/stalwart
     depends_on:
       db:
         condition: service_healthy
         required: false
+      stalwart-logs:
+        condition: service_completed_successfully
     networks: [internal]
+
+  # Gives the log volume to Stalwart's user (a new volume belongs to root), then exits.
+  stalwart-logs:
+    image: stalwartlabs/stalwart:${STALWART_VERSION:-v1.2.0}
+    user: "0:0"
+    entrypoint: ["chown", "2000:2000", "/var/log/stalwart"]
+    volumes:
+      - stalwart_logs:/var/log/stalwart
+    network_mode: none
 
   db:
     profiles: [bundled-db]
@@ -116,6 +131,7 @@ volumes:
   caddy_data:
   caddy_config:
   stalwart_data:
+  stalwart_logs:
   db_data:
   ollama_data:
   models:
