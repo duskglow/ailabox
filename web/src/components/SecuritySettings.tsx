@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import QRCode from 'qrcode'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, unwrap, type User } from '../api/client'
 import { AddressSettings } from './AddressSettings'
 import { AISettings } from './AISettings'
@@ -14,6 +14,11 @@ import { SendingSettings } from './SendingSettings'
 import { TranslationSettings } from './TranslationSettings'
 import type { SettingsTab } from '../lib/settingsTabs'
 
+// Administrators only, and rarely opened: loaded when the tab is.
+const MailServerSettings = lazy(() =>
+  import('./MailServerSettings').then((m) => ({ default: m.MailServerSettings })),
+)
+
 const TABS: { id: SettingsTab; label: string; admin?: boolean }[] = [
   { id: 'mail', label: 'Mail' },
   { id: 'addresses', label: 'Addresses' },
@@ -22,6 +27,7 @@ const TABS: { id: SettingsTab; label: string; admin?: boolean }[] = [
   { id: 'import', label: 'Import', admin: true },
   { id: 'ai', label: 'AI', admin: true },
   { id: 'translation', label: 'Translation', admin: true },
+  { id: 'server', label: 'Mail server', admin: true },
   { id: 'security', label: 'Security' },
 ]
 
@@ -86,6 +92,11 @@ export function SecuritySettings({
           {tab === 'translation' && <TranslationSettings />}
           {tab === 'domains' && user.is_admin && <DomainSettings />}
           {tab === 'import' && user.is_admin && <ImportSettings />}
+          {tab === 'server' && user.is_admin && (
+            <Suspense fallback={<p className="muted">Loading…</p>}>
+              <MailServerSettings />
+            </Suspense>
+          )}
           {tab === 'security' && (
             <>
               <TwoFactor user={user} />

@@ -3,7 +3,7 @@
   "info": {
     "title": "Ailabox API",
     "description": "REST API for Ailabox. Browser clients authenticate with a session cookie and send the `X-CSRF-Token` header on unsafe requests; scripts use `Authorization: Bearer <api token>`.",
-    "version": "0.1.0a3"
+    "version": "0.1.0.dev0"
   },
   "paths": {
     "/api/v1/health": {
@@ -4976,6 +4976,616 @@
         }
       }
     },
+    "/api/v1/admin/mailserver/status": {
+      "get": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Mail Server Status",
+        "description": "What's wrong with the mail server, if anything. Checked at most once a minute\nunless fresh is set.",
+        "operationId": "mail_server_status_api_v1_admin_mailserver_status_get",
+        "parameters": [
+          {
+            "name": "fresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Fresh"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/mailserver/test": {
+      "post": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Test Connections",
+        "description": "Connect to each mail port, from inside and through the public host name: greet,\nswitch to TLS, hang up. Never signs in or sends mail.",
+        "operationId": "test_connections_api_v1_admin_mailserver_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/mailserver/blocked": {
+      "get": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Blocked Addresses",
+        "description": "Addresses Stalwart refuses: banned automatically, or blocked by hand.",
+        "operationId": "blocked_addresses_api_v1_admin_mailserver_blocked_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IpEntryOut"
+                  },
+                  "type": "array",
+                  "title": "Response Blocked Addresses Api V1 Admin Mailserver Blocked Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Block Address",
+        "description": "Refuse every connection from an address or network.",
+        "operationId": "block_address_api_v1_admin_mailserver_blocked_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IpIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IpEntryOut"
+                  },
+                  "type": "array",
+                  "title": "Response Block Address Api V1 Admin Mailserver Blocked Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/mailserver/blocked/remove": {
+      "post": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Unblock Addresses",
+        "description": "Lift blocks. An address banned automatically is banned again if it misbehaves again.",
+        "operationId": "unblock_addresses_api_v1_admin_mailserver_blocked_remove_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IpEntryOut"
+                  },
+                  "type": "array",
+                  "title": "Response Unblock Addresses Api V1 Admin Mailserver Blocked Remove Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/mailserver/allowed": {
+      "get": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Allowed Addresses",
+        "description": "Addresses Stalwart never bans.",
+        "operationId": "allowed_addresses_api_v1_admin_mailserver_allowed_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IpEntryOut"
+                  },
+                  "type": "array",
+                  "title": "Response Allowed Addresses Api V1 Admin Mailserver Allowed Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Allow Address",
+        "description": "Never ban an address or network. Failed sign-ins from it are then never stopped:\nuse it for your own networks, not for a relay (trust the relay instead).",
+        "operationId": "allow_address_api_v1_admin_mailserver_allowed_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IpIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IpEntryOut"
+                  },
+                  "type": "array",
+                  "title": "Response Allow Address Api V1 Admin Mailserver Allowed Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/mailserver/allowed/remove": {
+      "post": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Disallow Addresses",
+        "operationId": "disallow_addresses_api_v1_admin_mailserver_allowed_remove_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IpEntryOut"
+                  },
+                  "type": "array",
+                  "title": "Response Disallow Addresses Api V1 Admin Mailserver Allowed Remove Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/mailserver/ban-rules": {
+      "get": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Get Ban Rules",
+        "description": "When Stalwart bans an address by itself, and for how long.",
+        "operationId": "get_ban_rules_api_v1_admin_mailserver_ban_rules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BanRules"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Put Ban Rules",
+        "operationId": "put_ban_rules_api_v1_admin_mailserver_ban_rules_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BanRules"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BanRules"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/mailserver/listeners": {
+      "get": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Listeners",
+        "description": "Stalwart's ports, and the relays each one trusts.",
+        "operationId": "listeners_api_v1_admin_mailserver_listeners_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListenersOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/mailserver/listeners/{listener_id}/proxies": {
+      "put": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Set Proxies",
+        "description": "Trust PROXY headers from these addresses on one port (a relay in front). Takes\neffect when Stalwart restarts.",
+        "operationId": "set_proxies_api_v1_admin_mailserver_listeners__listener_id__proxies_put",
+        "parameters": [
+          {
+            "name": "listener_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listener Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProxiesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListenersOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/mailserver/listeners/submission": {
+      "post": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Add Submission",
+        "description": "Add mail submission with STARTTLS on port 587. Takes effect when Stalwart restarts.",
+        "operationId": "add_submission_api_v1_admin_mailserver_listeners_submission_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListenersOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/mailserver/logs": {
+      "get": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Logs",
+        "description": "Stalwart's log, newest first.",
+        "operationId": "logs_api_v1_admin_mailserver_logs_get",
+        "parameters": [
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "trace",
+                "debug",
+                "info",
+                "warn",
+                "error"
+              ],
+              "type": "string",
+              "default": "info",
+              "title": "Level"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "security",
+                    "connections",
+                    "delivery"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "ip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ip"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/ai": {
       "get": {
         "tags": [
@@ -7009,6 +7619,80 @@
         ],
         "title": "AvailableOut",
         "description": "Languages that can be installed for the built-in translator."
+      },
+      "BanRule": {
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count",
+            "description": "Events before a ban; never bans if empty."
+          },
+          "per_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Ms",
+            "description": "Counted over this long (ms)."
+          },
+          "ban_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 60000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ban Ms",
+            "description": "How long a ban lasts (ms); forever if empty."
+          }
+        },
+        "type": "object",
+        "title": "BanRule"
+      },
+      "BanRules": {
+        "properties": {
+          "auth": {
+            "$ref": "#/components/schemas/BanRule",
+            "description": "Failed sign-ins."
+          },
+          "abuse": {
+            "$ref": "#/components/schemas/BanRule",
+            "description": "Rejected recipients (guessing addresses)."
+          },
+          "loiter": {
+            "$ref": "#/components/schemas/BanRule",
+            "description": "SMTP sessions that time out."
+          },
+          "scan": {
+            "$ref": "#/components/schemas/BanRule",
+            "description": "Unparsable input and probing for web exploits."
+          }
+        },
+        "type": "object",
+        "required": [
+          "auth",
+          "abuse",
+          "loiter",
+          "scan"
+        ],
+        "title": "BanRules"
       },
       "Body_import_cert_api_v1_smime_certs_import_post": {
         "properties": {
@@ -9075,6 +9759,24 @@
         "type": "object",
         "title": "IdentityPatch"
       },
+      "IdsIn": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "IdsIn"
+      },
       "ImapIn": {
         "properties": {
           "host": {
@@ -9532,6 +10234,108 @@
         ],
         "title": "InvitationOut"
       },
+      "IpEntryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why: authFailure, rcptToFailure, loitering, portScanning, manual, or a note for allowed addresses."
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "internal": {
+            "type": "boolean",
+            "title": "Internal",
+            "description": "A private, loopback or shared address."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "address",
+          "reason",
+          "created_at",
+          "expires_at",
+          "internal"
+        ],
+        "title": "IpEntryOut"
+      },
+      "IpIn": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Address",
+            "description": "An address or a network."
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 8760.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours",
+            "description": "Expires after; never if empty."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address"
+        ],
+        "title": "IpIn"
+      },
       "KeyList": {
         "properties": {
           "own": {
@@ -9736,6 +10540,125 @@
         ],
         "title": "LinkIn"
       },
+      "ListenerOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "protocol": {
+            "type": "string",
+            "title": "Protocol"
+          },
+          "implicit_tls": {
+            "type": "boolean",
+            "title": "Implicit Tls"
+          },
+          "trusted_proxies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Trusted Proxies",
+            "description": "Addresses whose connections must start with a PROXY header naming the real client. Empty: the server-wide list applies."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "port",
+          "protocol",
+          "implicit_tls",
+          "trusted_proxies"
+        ],
+        "title": "ListenerOut"
+      },
+      "ListenersOut": {
+        "properties": {
+          "listeners": {
+            "items": {
+              "$ref": "#/components/schemas/ListenerOut"
+            },
+            "type": "array",
+            "title": "Listeners"
+          },
+          "global_trusted_proxies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Global Trusted Proxies"
+          },
+          "restart_hint": {
+            "type": "string",
+            "title": "Restart Hint",
+            "default": "Stalwart opens and changes ports only when it starts: restart it (docker compose restart stalwart) for this to take effect."
+          }
+        },
+        "type": "object",
+        "required": [
+          "listeners",
+          "global_trusted_proxies"
+        ],
+        "title": "ListenersOut"
+      },
+      "LogEntryOut": {
+        "properties": {
+          "ts": {
+            "type": "string",
+            "title": "Ts"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "event": {
+            "type": "string",
+            "title": "Event"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Fields"
+          },
+          "raw": {
+            "type": "string",
+            "title": "Raw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ts",
+          "level",
+          "event",
+          "text",
+          "fields",
+          "raw"
+        ],
+        "title": "LogEntryOut"
+      },
       "LoginIn": {
         "properties": {
           "username": {
@@ -9769,6 +10692,47 @@
           "password"
         ],
         "title": "LoginIn"
+      },
+      "LogsOut": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LogEntryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor",
+            "description": "Pass as before= for older entries."
+          },
+          "scanned_all": {
+            "type": "boolean",
+            "title": "Scanned All",
+            "description": "False if the search stopped at its size limit."
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "Whether any log files were found."
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries",
+          "cursor",
+          "scanned_all",
+          "available"
+        ],
+        "title": "LogsOut"
       },
       "LookupIn": {
         "properties": {
@@ -10598,6 +11562,93 @@
           "error"
         ],
         "title": "Problem"
+      },
+      "ProblemOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "blocked_internal",
+              "relayed_without_proxy",
+              "proxy_error",
+              "no_submission",
+              "no_logs"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ids",
+            "description": "Blocked entries that Unblock removes."
+          },
+          "listener_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listener Id"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "address",
+          "ids",
+          "listener_id",
+          "port"
+        ],
+        "title": "ProblemOut"
+      },
+      "ProxiesIn": {
+        "properties": {
+          "networks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Networks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "networks"
+        ],
+        "title": "ProxiesIn"
       },
       "PushKey": {
         "properties": {
@@ -12345,6 +13396,22 @@
         ],
         "title": "SnoozeIn"
       },
+      "StatusOut": {
+        "properties": {
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemOut"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "problems"
+        ],
+        "title": "StatusOut"
+      },
       "SubscriptionIn": {
         "properties": {
           "endpoint": {
@@ -12575,6 +13642,45 @@
         ],
         "title": "SuggestionOut"
       },
+      "TestIn": {
+        "properties": {
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port",
+            "description": "Test one port; all mail ports if empty."
+          }
+        },
+        "type": "object",
+        "title": "TestIn"
+      },
+      "TestOut": {
+        "properties": {
+          "public_host": {
+            "type": "string",
+            "title": "Public Host"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/TestResultOut"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "public_host",
+          "results"
+        ],
+        "title": "TestOut"
+      },
       "TestResult": {
         "properties": {
           "sent": {
@@ -12592,6 +13698,86 @@
           "failed"
         ],
         "title": "TestResult"
+      },
+      "TestResultOut": {
+        "properties": {
+          "port": {
+            "type": "integer",
+            "title": "Port"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "where": {
+            "type": "string",
+            "enum": [
+              "inside",
+              "outside"
+            ],
+            "title": "Where"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "seen_as": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen As",
+            "description": "The address Stalwart logged for the connection."
+          },
+          "elapsed_ms": {
+            "type": "integer",
+            "title": "Elapsed Ms"
+          },
+          "cert_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cert Names"
+          },
+          "cert_expires": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cert Expires"
+          }
+        },
+        "type": "object",
+        "required": [
+          "port",
+          "name",
+          "where",
+          "host",
+          "ok",
+          "message",
+          "seen_as",
+          "elapsed_ms",
+          "cert_names",
+          "cert_expires"
+        ],
+        "title": "TestResultOut"
       },
       "TodayItem": {
         "properties": {

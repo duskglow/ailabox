@@ -11,7 +11,9 @@ FROM python:3.12-slim
 LABEL org.opencontainers.image.source="https://github.com/duskglow/ailabox" \
       org.opencontainers.image.description="Ailabox mail API" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later"
-RUN useradd --system --uid 10001 --home /nonexistent ailabox && \
+# The group id is fixed: deploy/compose.yaml gives Stalwart's log folder to it.
+RUN groupadd --system --gid 999 ailabox && \
+    useradd --system --uid 10001 --gid 999 --home /nonexistent ailabox && \
     mkdir -p /var/lib/ailabox/models && chown -R ailabox /var/lib/ailabox
 COPY --from=build /opt/ailabox /opt/ailabox
 ENV PATH="/opt/ailabox/bin:$PATH" \

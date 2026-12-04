@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Settings → Mail server, for administrators: problems with the mail server and their
+  fixes, a test of every mail port (straight to the mail server and through its public
+  name, showing the address the mail server saw), relay trust (PROXY protocol) for each
+  port, adding port 587, blocked and never-banned addresses, when to ban and for how
+  long, and the mail server's log. A banner warns administrators when the mail server
+  blocks an internal address or mail arrives without the senders' addresses.
+- Stalwart writes its log to a volume shared with Ailabox, which keeps 14 days of it
+  (`stalwart.log_dir`, `stalwart.log_days`).
+
 ### Fixed
 - Today's summary leaves out promotions, newsletters and surveys that have no List-Id
   header. The language model's view of what kind of mail each message is is now kept,

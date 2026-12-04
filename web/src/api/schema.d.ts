@@ -1909,6 +1909,236 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/mailserver/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mail Server Status
+         * @description What's wrong with the mail server, if anything. Checked at most once a minute
+         *     unless fresh is set.
+         */
+        get: operations["mail_server_status_api_v1_admin_mailserver_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mailserver/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Connections
+         * @description Connect to each mail port, from inside and through the public host name: greet,
+         *     switch to TLS, hang up. Never signs in or sends mail.
+         */
+        post: operations["test_connections_api_v1_admin_mailserver_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mailserver/blocked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Blocked Addresses
+         * @description Addresses Stalwart refuses: banned automatically, or blocked by hand.
+         */
+        get: operations["blocked_addresses_api_v1_admin_mailserver_blocked_get"];
+        put?: never;
+        /**
+         * Block Address
+         * @description Refuse every connection from an address or network.
+         */
+        post: operations["block_address_api_v1_admin_mailserver_blocked_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mailserver/blocked/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unblock Addresses
+         * @description Lift blocks. An address banned automatically is banned again if it misbehaves again.
+         */
+        post: operations["unblock_addresses_api_v1_admin_mailserver_blocked_remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mailserver/allowed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Allowed Addresses
+         * @description Addresses Stalwart never bans.
+         */
+        get: operations["allowed_addresses_api_v1_admin_mailserver_allowed_get"];
+        put?: never;
+        /**
+         * Allow Address
+         * @description Never ban an address or network. Failed sign-ins from it are then never stopped:
+         *     use it for your own networks, not for a relay (trust the relay instead).
+         */
+        post: operations["allow_address_api_v1_admin_mailserver_allowed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mailserver/allowed/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disallow Addresses */
+        post: operations["disallow_addresses_api_v1_admin_mailserver_allowed_remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mailserver/ban-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Ban Rules
+         * @description When Stalwart bans an address by itself, and for how long.
+         */
+        get: operations["get_ban_rules_api_v1_admin_mailserver_ban_rules_get"];
+        /** Put Ban Rules */
+        put: operations["put_ban_rules_api_v1_admin_mailserver_ban_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mailserver/listeners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listeners
+         * @description Stalwart's ports, and the relays each one trusts.
+         */
+        get: operations["listeners_api_v1_admin_mailserver_listeners_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mailserver/listeners/{listener_id}/proxies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Proxies
+         * @description Trust PROXY headers from these addresses on one port (a relay in front). Takes
+         *     effect when Stalwart restarts.
+         */
+        put: operations["set_proxies_api_v1_admin_mailserver_listeners__listener_id__proxies_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mailserver/listeners/submission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Submission
+         * @description Add mail submission with STARTTLS on port 587. Takes effect when Stalwart restarts.
+         */
+        post: operations["add_submission_api_v1_admin_mailserver_listeners_submission_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mailserver/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Logs
+         * @description Stalwart's log, newest first.
+         */
+        get: operations["logs_api_v1_admin_mailserver_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/ai": {
         parameters: {
             query?: never;
@@ -2794,6 +3024,35 @@ export interface components {
              * @description One entry per language you can translate from.
              */
             languages: components["schemas"]["PackOut"][];
+        };
+        /** BanRule */
+        BanRule: {
+            /**
+             * Count
+             * @description Events before a ban; never bans if empty.
+             */
+            count?: number | null;
+            /**
+             * Per Ms
+             * @description Counted over this long (ms).
+             */
+            per_ms?: number | null;
+            /**
+             * Ban Ms
+             * @description How long a ban lasts (ms); forever if empty.
+             */
+            ban_ms?: number | null;
+        };
+        /** BanRules */
+        BanRules: {
+            /** @description Failed sign-ins. */
+            auth: components["schemas"]["BanRule"];
+            /** @description Rejected recipients (guessing addresses). */
+            abuse: components["schemas"]["BanRule"];
+            /** @description SMTP sessions that time out. */
+            loiter: components["schemas"]["BanRule"];
+            /** @description Unparsable input and probing for web exploits. */
+            scan: components["schemas"]["BanRule"];
         };
         /** Body_import_cert_api_v1_smime_certs_import_post */
         Body_import_cert_api_v1_smime_certs_import_post: {
@@ -3682,6 +3941,11 @@ export interface components {
             /** Html Signature */
             html_signature?: string | null;
         };
+        /** IdsIn */
+        IdsIn: {
+            /** Ids */
+            ids: string[];
+        };
         /** ImapIn */
         ImapIn: {
             /** Host */
@@ -3872,6 +4136,42 @@ export interface components {
             /** Can Respond */
             can_respond: boolean;
         };
+        /** IpEntryOut */
+        IpEntryOut: {
+            /** Id */
+            id: string;
+            /** Address */
+            address: string;
+            /**
+             * Reason
+             * @description Why: authFailure, rcptToFailure, loitering, portScanning, manual, or a note for allowed addresses.
+             */
+            reason: string | null;
+            /** Created At */
+            created_at: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Internal
+             * @description A private, loopback or shared address.
+             */
+            internal: boolean;
+        };
+        /** IpIn */
+        IpIn: {
+            /**
+             * Address
+             * @description An address or a network.
+             */
+            address: string;
+            /**
+             * Hours
+             * @description Expires after; never if empty.
+             */
+            hours?: number | null;
+            /** Note */
+            note?: string | null;
+        };
         /** KeyList */
         KeyList: {
             /** Own */
@@ -3957,6 +4257,53 @@ export interface components {
             /** Address */
             address: string;
         };
+        /** ListenerOut */
+        ListenerOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Port */
+            port: number | null;
+            /** Protocol */
+            protocol: string;
+            /** Implicit Tls */
+            implicit_tls: boolean;
+            /**
+             * Trusted Proxies
+             * @description Addresses whose connections must start with a PROXY header naming the real client. Empty: the server-wide list applies.
+             */
+            trusted_proxies: string[];
+        };
+        /** ListenersOut */
+        ListenersOut: {
+            /** Listeners */
+            listeners: components["schemas"]["ListenerOut"][];
+            /** Global Trusted Proxies */
+            global_trusted_proxies: string[];
+            /**
+             * Restart Hint
+             * @default Stalwart opens and changes ports only when it starts: restart it (docker compose restart stalwart) for this to take effect.
+             */
+            restart_hint: string;
+        };
+        /** LogEntryOut */
+        LogEntryOut: {
+            /** Ts */
+            ts: string;
+            /** Level */
+            level: string;
+            /** Event */
+            event: string;
+            /** Text */
+            text: string;
+            /** Fields */
+            fields: {
+                [key: string]: string;
+            };
+            /** Raw */
+            raw: string;
+        };
         /** LoginIn */
         LoginIn: {
             /** Username */
@@ -3965,6 +4312,26 @@ export interface components {
             password: string;
             /** Totp Code */
             totp_code?: string | null;
+        };
+        /** LogsOut */
+        LogsOut: {
+            /** Entries */
+            entries: components["schemas"]["LogEntryOut"][];
+            /**
+             * Cursor
+             * @description Pass as before= for older entries.
+             */
+            cursor: string | null;
+            /**
+             * Scanned All
+             * @description False if the search stopped at its size limit.
+             */
+            scanned_all: boolean;
+            /**
+             * Available
+             * @description Whether any log files were found.
+             */
+            available: boolean;
         };
         /** LookupIn */
         LookupIn: {
@@ -4286,6 +4653,32 @@ export interface components {
             uid: number;
             /** Error */
             error: string;
+        };
+        /** ProblemOut */
+        ProblemOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "blocked_internal" | "relayed_without_proxy" | "proxy_error" | "no_submission" | "no_logs";
+            /** Message */
+            message: string;
+            /** Address */
+            address: string | null;
+            /**
+             * Ids
+             * @description Blocked entries that Unblock removes.
+             */
+            ids: string[];
+            /** Listener Id */
+            listener_id: string | null;
+            /** Port */
+            port: number | null;
+        };
+        /** ProxiesIn */
+        ProxiesIn: {
+            /** Networks */
+            networks: string[];
         };
         /** PushKey */
         PushKey: {
@@ -5044,6 +5437,11 @@ export interface components {
              */
             until: string;
         };
+        /** StatusOut */
+        StatusOut: {
+            /** Problems */
+            problems: components["schemas"]["ProblemOut"][];
+        };
         /** SubscriptionIn */
         SubscriptionIn: {
             /** Endpoint */
@@ -5155,12 +5553,56 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** TestIn */
+        TestIn: {
+            /**
+             * Port
+             * @description Test one port; all mail ports if empty.
+             */
+            port?: number | null;
+        };
+        /** TestOut */
+        TestOut: {
+            /** Public Host */
+            public_host: string;
+            /** Results */
+            results: components["schemas"]["TestResultOut"][];
+        };
         /** TestResult */
         TestResult: {
             /** Sent */
             sent: number;
             /** Failed */
             failed: number;
+        };
+        /** TestResultOut */
+        TestResultOut: {
+            /** Port */
+            port: number;
+            /** Name */
+            name: string;
+            /**
+             * Where
+             * @enum {string}
+             */
+            where: "inside" | "outside";
+            /** Host */
+            host: string;
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+            /**
+             * Seen As
+             * @description The address Stalwart logged for the connection.
+             */
+            seen_as: string | null;
+            /** Elapsed Ms */
+            elapsed_ms: number;
+            /** Cert Names */
+            cert_names: string[];
+            /** Cert Expires */
+            cert_expires: string | null;
         };
         /** TodayItem */
         TodayItem: {
@@ -9228,6 +9670,406 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CertificateStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mail_server_status_api_v1_admin_mailserver_status_get: {
+        parameters: {
+            query?: {
+                fresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_connections_api_v1_admin_mailserver_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    blocked_addresses_api_v1_admin_mailserver_blocked_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IpEntryOut"][];
+                };
+            };
+        };
+    };
+    block_address_api_v1_admin_mailserver_blocked_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IpIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IpEntryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unblock_addresses_api_v1_admin_mailserver_blocked_remove_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IpEntryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    allowed_addresses_api_v1_admin_mailserver_allowed_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IpEntryOut"][];
+                };
+            };
+        };
+    };
+    allow_address_api_v1_admin_mailserver_allowed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IpIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IpEntryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disallow_addresses_api_v1_admin_mailserver_allowed_remove_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IpEntryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ban_rules_api_v1_admin_mailserver_ban_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BanRules"];
+                };
+            };
+        };
+    };
+    put_ban_rules_api_v1_admin_mailserver_ban_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BanRules"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BanRules"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listeners_api_v1_admin_mailserver_listeners_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListenersOut"];
+                };
+            };
+        };
+    };
+    set_proxies_api_v1_admin_mailserver_listeners__listener_id__proxies_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listener_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProxiesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListenersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_submission_api_v1_admin_mailserver_listeners_submission_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListenersOut"];
+                };
+            };
+        };
+    };
+    logs_api_v1_admin_mailserver_logs_get: {
+        parameters: {
+            query?: {
+                level?: "trace" | "debug" | "info" | "warn" | "error";
+                kind?: ("security" | "connections" | "delivery") | null;
+                ip?: string | null;
+                q?: string | null;
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogsOut"];
                 };
             };
             /** @description Validation Error */

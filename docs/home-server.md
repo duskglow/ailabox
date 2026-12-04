@@ -16,13 +16,16 @@ WireGuard.
 
 1. **Tunnel.** Connect the VPS and the Ailabox machine (Tailscale, WireGuard...).
    From the VPS, `telnet <ailabox tunnel address> 25` should show Stalwart's
-   greeting.
+   greeting. (Once step 2 is done, a plain telnet from the VPS is refused: Stalwart
+   then expects every connection from the VPS to start with a PROXY header.)
 2. **Tell Stalwart to trust the VPS.** A plain port forward makes every message look as
-   if it came from the VPS, which breaks spam checks and SPF. Instead, the VPS sends the
-   real sender's address with the PROXY protocol, and Stalwart believes it from the VPS
-   only. Add the VPS's tunnel address to the `smtp` listener's
-   `overrideProxyTrustedNetworks` in Stalwart, then restart Stalwart. Other servers
-   connecting directly are unaffected.
+   if it came from the VPS, which breaks spam checks and SPF, and one ban on the VPS
+   shuts everyone out. Instead, the VPS sends the real sender's address with the PROXY
+   protocol, and Stalwart believes it from the VPS only. In **Settings → Mail server →
+   Relay in front**, add the address the VPS's connections arrive from to port 25 (and
+   to any other port it forwards), then restart Stalwart (`docker compose restart
+   stalwart`). Other servers connecting directly are unaffected. That address isn't
+   always the VPS's tunnel address: see [The address Stalwart sees](mail-server.md#the-address-stalwart-sees).
 3. **Forward port 25 on the VPS** with the PROXY protocol on. With nginx (the `stream`
    module, at the top level of `nginx.conf`, not inside `http`):
 

@@ -25,8 +25,8 @@ services:
       - ./ailabox.toml:/etc/ailabox/ailabox.toml:ro
       # Translation language packs downloaded from Settings → Translation.
       - models:/var/lib/ailabox/models
-      # Stalwart's log files, read for Settings → Mail server.
-      - stalwart_logs:/var/log/stalwart:ro
+      # Stalwart's log files: read for Settings → Mail server, old ones deleted.
+      - stalwart_logs:/var/log/stalwart
     depends_on:
       db:
         condition: service_healthy
@@ -92,11 +92,12 @@ services:
         condition: service_completed_successfully
     networks: [internal]
 
-  # Gives the log volume to Stalwart's user (a new volume belongs to root), then exits.
+  # Sets up the log volume's owner (a new volume belongs to root), then exits.
   stalwart-logs:
     image: stalwartlabs/stalwart:${STALWART_VERSION:-v1.2.0}
     user: "0:0"
-    entrypoint: ["chown", "2000:2000", "/var/log/stalwart"]
+    # Stalwart's user (2000) writes; Ailabox's group (999) may delete old files.
+    entrypoint: ["sh", "-c", "chown 2000:999 /var/log/stalwart && chmod 2775 /var/log/stalwart"]
     volumes:
       - stalwart_logs:/var/log/stalwart
     network_mode: none

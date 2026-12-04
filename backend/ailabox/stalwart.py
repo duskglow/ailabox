@@ -587,3 +587,202 @@ async def disable_certificates(jmap: JmapClient, domain_id: str) -> None:
         {"update": {domain_id: {"certificateManagement": {"@type": "Manual"},
                                 "dnsManagement": {"@type": "Manual"}}}},
     )  # fmt: skip
+
+
+# --- blocked and allowed addresses, ban rules ------------------------------------------
+#
+# Stalwart bans addresses by itself (auto-ban): too many failed logins, rejected
+# recipients, timed-out SMTP sessions or unparsable input in a day, and the address is
+# refused on every port, before any greeting. Bans last forever unless a ban period is set.
+
+
+@dataclass
+class IpEntry:
+    id: str
+    address: str  # an address or a network, e.g. 203.0.113.0/24
+    reason: str | None
+    created_at: str | None
+    expires_at: str | None
+
+
+def _ip_entry(item: dict[str, Any]) -> IpEntry:
+    return IpEntry(
+        id=str(item["id"]),
+        address=str(item.get("address", "")),
+        reason=item.get("reason"),
+        created_at=item.get("createdAt"),
+        expires_at=item.get("expiresAt"),
+    )
+
+
+async def _action(jmap: JmapClient, action: str) -> None:
+    await _set(jmap, "Action", {"create": {"a": {"@type": action}}})
+
+
+async def list_blocked(jmap: JmapClient) -> list[IpEntry]:
+    return [_ip_entry(i) for i in await _get_all(jmap, "BlockedIp")]
+
+
+async def block(jmap: JmapClient, address: str, expires_at: str | None = None) -> str:
+    """Refuse connections from an address or network."""
+    made = await _set(
+        jmap,
+        "BlockedIp",
+        {"create": {"b": {"address": address, "reason": "manual", "expiresAt": expires_at}}},
+    )
+    await _action(jmap, "ReloadBlockedIps")
+    return str(made["created"]["b"]["id"])
+
+
+async def unblock(jmap: JmapClient, ids: list[str]) -> None:
+    await _set(jmap, "BlockedIp", {"destroy": ids})
+    await _action(jmap, "ReloadBlockedIps")
+
+
+async def list_allowed(jmap: JmapClient) -> list[IpEntry]:
+    return [_ip_entry(i) for i in await _get_all(jmap, "AllowedIp")]
+
+
+async def allow(
+    jmap: JmapClient, address: str, reason: str | None = None, expires_at: str | None = None
+) -> str:
+    """Never ban an address or network."""
+    made = await _set(
+        jmap,
+        "AllowedIp",
+        {"create": {"a": {"address": address, "reason": reason, "expiresAt": expires_at}}},
+    )
+    await reload_settings(jmap)
+    return str(made["created"]["a"]["id"])
+
+
+async def disallow(jmap: JmapClient, ids: list[str]) -> None:
+    await _set(jmap, "AllowedIp", {"destroy": ids})
+    await reload_settings(jmap)
+
+
+# Ban categories: Stalwart's Security fields are {name}BanRate ({count, period in ms},
+# or null for never) and {name}BanPeriod (ms, or null for forever).
+BAN_KINDS = ("auth", "abuse", "loiter", "scan")
+
+
+async def ban_rules(jmap: JmapClient) -> dict[str, dict[str, Any]]:
+    """{kind: {"count": n | None, "per_ms": ms | None, "ban_ms": ms | None}}."""
+    admin = await admin_account_id(jmap)
+    result = await jmap.call(
+        "x:Security/get", {"accountId": admin, "ids": ["singleton"]}, ADMIN_USING
+    )
+    sec = (result.get("list") or [{}])[0]
+    rules = {}
+    for kind in BAN_KINDS:
+        rate = sec.get(f"{kind}BanRate") or {}
+        rules[kind] = {
+            "count": rate.get("count"),
+            "per_ms": rate.get("period"),
+            "ban_ms": sec.get(f"{kind}BanPeriod"),
+        }
+    return rules
+
+
+async def set_ban_rules(jmap: JmapClient, rules: dict[str, dict[str, Any]]) -> None:
+    patch: dict[str, Any] = {}
+    for kind, rule in rules.items():
+        if kind not in BAN_KINDS:
+            raise ValueError(kind)
+        count, per = rule.get("count"), rule.get("per_ms")
+        patch[f"{kind}BanRate"] = {"count": count, "period": per} if count and per else None
+        patch[f"{kind}BanPeriod"] = rule.get("ban_ms") or None
+    await _set(jmap, "Security", {"update": {"singleton": patch}})
+    await reload_settings(jmap)
+
+
+# --- listeners and PROXY trust ----------------------------------------------------------
+#
+# A relay in front of the mail server (nginx stream, HAProxy) opens its own connections,
+# so without the PROXY protocol Stalwart sees the relay's address instead of the
+# sender's: SPF and DMARC are checked against the wrong address, and one ban on it shuts
+# out everyone. With `proxy_protocol on` in the relay and the relay's address trusted on
+# the listener, Stalwart reads the sender's address from the PROXY header. A trusted
+# address must send the header on that port; any other address must not.
+
+
+@dataclass
+class Listener:
+    id: str
+    name: str
+    port: int | None
+    protocol: str
+    implicit_tls: bool
+    trusted_proxies: list[str]  # this listener's own list; empty means the global one
+
+
+def _port(binds: dict[str, Any]) -> int | None:
+    for bind in binds or {}:
+        tail = str(bind).rsplit(":", 1)[-1]
+        if tail.isdigit():
+            return int(tail)
+    return None
+
+
+async def list_listeners(jmap: JmapClient) -> list[Listener]:
+    items = await _get_all(jmap, "NetworkListener")
+    return sorted(
+        (
+            Listener(
+                id=str(i["id"]),
+                name=str(i.get("name", "")),
+                port=_port(i.get("bind") or {}),
+                protocol=str(i.get("protocol", "")),
+                implicit_tls=bool(i.get("implicitTls")),
+                trusted_proxies=sorted(i.get("overrideProxyTrustedNetworks") or {}),
+            )
+            for i in items
+        ),
+        key=lambda x: (x.port or 0, x.name),
+    )
+
+
+async def global_trusted_proxies(jmap: JmapClient) -> list[str]:
+    return sorted(await _system_setting(jmap, "proxyTrustedNetworks") or {})
+
+
+async def set_listener_proxies(jmap: JmapClient, listener_id: str, networks: list[str]) -> None:
+    """Trust PROXY headers from these addresses on one listener. Stalwart applies it when
+    it next starts."""
+    await _set(
+        jmap,
+        "NetworkListener",
+        {"update": {listener_id: {"overrideProxyTrustedNetworks": {n: True for n in networks}}}},
+    )
+
+
+SUBMISSION_PORT = 587
+
+
+async def ensure_submission_listener(jmap: JmapClient) -> bool:
+    """Add mail submission with STARTTLS on 587 (Stalwart's first setup has 465 only, and
+    Ailabox's Compose file publishes 587). It trusts the same relays as port 25. Returns
+    False if there is one already. Stalwart opens it when it next starts."""
+    listeners = await list_listeners(jmap)
+    if any(x.port == SUBMISSION_PORT for x in listeners):
+        return False
+    smtp = next((x for x in listeners if x.port == 25), None)
+    await _set(
+        jmap,
+        "NetworkListener",
+        {
+            "create": {
+                "l": {
+                    "name": "submission",
+                    "bind": {f"[::]:{SUBMISSION_PORT}": True},
+                    "protocol": "smtp",
+                    "useTls": True,
+                    "implicitTls": False,
+                    "overrideProxyTrustedNetworks": {
+                        n: True for n in (smtp.trusted_proxies if smtp else [])
+                    },
+                }
+            }
+        },
+    )
+    return True

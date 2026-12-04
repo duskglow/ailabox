@@ -50,6 +50,7 @@ nav:
       - On your phone (the app): mobile.md
   - Operate:
       - Configuration reference: configuration.md
+      - The mail server: mail-server.md
       - AI providers: ai.md
       - Backup, restore and moving: backup.md
       - Upgrading: upgrading.md

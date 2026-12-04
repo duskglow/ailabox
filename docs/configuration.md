@@ -151,6 +151,24 @@ Public host name of the mail server (MX target, IMAP and SMTP host).
 How often the worker checks each mailbox for changes. Changes made in Ailabox itself show up immediately; this sets the delay for new mail and changes made in other mail apps.
 
 
+### `stalwart.log_dir`
+
+- Type: `str`
+- Default: `"/var/log/stalwart"`
+- Environment: `AILABOX_STALWART__LOG_DIR`
+
+Where Stalwart writes its log files (stalwart.log.YYYY-MM-DD), shared with Ailabox for Settings → Mail server. Empty turns the log view off.
+
+
+### `stalwart.log_days`
+
+- Type: `int`
+- Default: `14`
+- Environment: `AILABOX_STALWART__LOG_DAYS`
+
+How many days of Stalwart's log files to keep. 0 keeps them all.
+
+
 ## `[ai]`
 
 Embedding and language-model providers. Everything AI is optional.

@@ -11,6 +11,7 @@ from ailabox.api.v1 import (
     imports,
     later,
     mail,
+    mailserver,
     onboarding,
     pgp,
     push,
@@ -46,6 +47,7 @@ router.include_router(sorting.router)
 router.include_router(later.router)
 router.include_router(addresses.router)
 router.include_router(domains.router)
+router.include_router(mailserver.router)
 router.include_router(ai.router)
 router.include_router(imports.router)
 router.include_router(pgp.router)

@@ -44,6 +44,7 @@ import { ConversationList } from './ConversationList'
 import { Logo } from './Logo'
 import { SecuritySettings } from './SecuritySettings'
 import { SETTINGS_TABS, type SettingsTab } from '../lib/settingsTabs'
+import { MailServerBanner } from './MailServerBanner'
 import { RulesDialog } from './RulesDialog'
 import { SendersDialog } from './SendersDialog'
 import { SortDialog } from './SortDialog'
@@ -537,6 +538,7 @@ export function Shell({ user }: { user: User }) {
       ? [
           { id: 'domains', label: 'Domains and DNS', group: 'Account', run: () => setSettingsTab('domains') },
           { id: 'import', label: 'Import mail from another provider', group: 'Account', run: () => setSettingsTab('import') },
+          { id: 'server', label: 'Mail server: ports, bans and log', group: 'Account', run: () => setSettingsTab('server') },
         ]
       : []),
     { id: 'logout', label: 'Sign out', group: 'Account', run: () => logout.mutate() },
@@ -570,6 +572,7 @@ export function Shell({ user }: { user: User }) {
           You're offline. Ailabox will catch up when you're connected again.
         </div>
       )}
+      {online && user.is_admin && <MailServerBanner onOpen={() => setSettingsTab('server')} />}
       <nav className="rail" aria-label="Mailboxes">
         <div className="rail-head">
           <Logo />

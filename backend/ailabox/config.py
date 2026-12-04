@@ -114,6 +114,17 @@ class StalwartSettings(BaseModel):
             "changes made in other mail apps."
         ),
     )
+    log_dir: str = Field(
+        "/var/log/stalwart",
+        description=(
+            "Where Stalwart writes its log files (stalwart.log.YYYY-MM-DD), shared with "
+            "Ailabox for Settings → Mail server. Empty turns the log view off."
+        ),
+    )
+    log_days: int = Field(
+        14,
+        description="How many days of Stalwart's log files to keep. 0 keeps them all.",
+    )
 
 
 class AISettings(BaseModel):
