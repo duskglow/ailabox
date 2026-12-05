@@ -63,3 +63,38 @@ and why. Change a decision by adding a new entry that replaces it, not by editin
 
 17. **Fixtures are invented.** The sample day is rebuilt with `.example` domains and
     made-up hosts and amounts, never copied from real mail.
+
+## 2026-12-05: phase 0, trying Laya
+
+Laya (convaiinnovations/laya, the three encoder checkpoints, on natsumi's GPU) and the
+local language model (Qwen3-14B) on the invented sample day (19 messages, notes to
+yourself left out) and 97 recent real inbox messages, read-only. Three wordings of the
+kind question.
+
+| | Laya, best wording | Qwen3-14B |
+|---|---|---|
+| Kind, invented day | 8 / 19 | 19 / 19 |
+| Kind, real mail, agreeing with the local model's earlier kinds | 61% | (the reference) |
+| Needs you, invented day | 3 / 19 | 12 / 19 (all 4 real ones found; says yes too often) |
+| Time per message | 0.17 s for 5 questions | about 1 s |
+
+Laya without teaching calls saved-search matches promotional, misses security notices,
+and is unsure of nearly everything (almost every answer below 0.6). A line naming the
+recipient at the top of the message made it answer "self" for most mail; whether a
+message is from yourself is decided in code instead. The longer, described wording did
+worse than the short one: wording matters, and not always in the expected direction.
+
+18. **The language model is the default judge.** It already classifies kinds well
+    enough. Its weakness is saying "needs you" too often, which is for the question
+    catalogue to fix (sharper criteria, examples, a score instead of yes or no).
+
+19. **Laya stays a possible backend, not used for now.** Its strength is supposed to be
+    learning from examples; once Reclassify gives us corrections, test it again taught
+    with them. Its server here only answers questions; teaching it needs the library.
+
+20. **"Self" is decided in code**: From is one of your own addresses and the message
+    wasn't received from outside. Questions don't name the recipient.
+
+21. **The evaluation is kept, not the data.** The scripts belong in the repository as a
+    tool (with the invented day); results from real mail are summarised here and never
+    stored.
