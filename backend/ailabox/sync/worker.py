@@ -45,6 +45,11 @@ ACCOUNT_RESCAN_SECONDS = 5
 IMPORT_POLL_SECONDS = 5
 
 
+def stale(running: dict[uuid.UUID, str], wanted: dict[uuid.UUID, str]) -> list[uuid.UUID]:
+    """Accounts whose tasks run for a mailbox they no longer have."""
+    return [a for a, jmap_id in running.items() if wanted.get(a) != jmap_id]
+
+
 class Worker:
     def __init__(self, settings: Settings):
         self.settings = settings
@@ -53,6 +58,7 @@ class Worker:
         self.tasks: dict[uuid.UUID, asyncio.Task[None]] = {}
         self.index_tasks: dict[uuid.UUID, asyncio.Task[None]] = {}
         self.index_wakeups: dict[uuid.UUID, asyncio.Event] = {}
+        self.running_for: dict[uuid.UUID, str] = {}  # the mailbox each account's tasks use
         self.indexer: Indexer | None = None
 
     async def run(self) -> None:
@@ -101,9 +107,18 @@ class Worker:
                     )
                 )
             ).all()
-        for account_id, jmap_id in rows:
-            if jmap_id is None:
-                continue
+        wanted = {account_id: jmap_id for account_id, jmap_id in rows if jmap_id is not None}
+        # Removed, unlinked, or linked to another mailbox: stop what runs for the old one.
+        for account_id in stale(self.running_for, wanted):
+            log.info("Account %s: mailbox removed or changed; stopping its sync", account_id)
+            for tasks in (self.tasks, self.index_tasks):
+                task = tasks.pop(account_id, None)
+                if task is not None:
+                    task.cancel()
+            self.index_wakeups.pop(account_id, None)
+            self.running_for.pop(account_id, None)
+        for account_id, jmap_id in wanted.items():
+            self.running_for[account_id] = jmap_id
             task = self.tasks.get(account_id)
             if task is None or task.done():
                 self.wakeups.setdefault(jmap_id, asyncio.Event())

@@ -64,7 +64,9 @@ async def list_tokens(principal: SessionPrincipal, db: DB) -> list[TokenOut]:
 
 @router.post("", response_model=TokenCreated, status_code=status.HTTP_201_CREATED)
 async def create_token(body: TokenIn, principal: SessionPrincipal, db: DB) -> TokenCreated:
-    if not await policy.allowed(db, "security.api_tokens", is_admin=principal.user.is_admin):
+    if not await policy.allowed(
+        db, "security.api_tokens", is_admin=principal.user.is_admin, account_id=principal.account_id
+    ):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, detail="Your administrator has turned off API tokens."
         )

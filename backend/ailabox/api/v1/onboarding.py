@@ -7,6 +7,8 @@ from another provider is brought in afterwards with an import.
 
 from __future__ import annotations
 
+import uuid
+
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -15,8 +17,9 @@ from ailabox.api.v1.addresses import LOCAL_RE
 from ailabox.api.v1.domains import add_domain_with_keys, normalise_host
 from ailabox.api.v1.mail import Jmap, MailboxLink, link_found
 from ailabox.auth.sessions import DB, AdminPrincipal, AppSettings
+from ailabox.config import Settings
 from ailabox.db.models import Account
-from ailabox.jmap.client import JmapError
+from ailabox.jmap.client import JmapClient, JmapError
 from ailabox.stalwart import (
     StalwartAccount,
     create_account,
@@ -101,7 +104,19 @@ async def create_mailbox(
     assert account is not None
     if account.jmap_account_id:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="You already have a mailbox.")
-    local, at, domain_part = body.address.strip().lower().rpartition("@")
+    return await create_and_link(db, jmap, settings, account.id, body.address, body.password)
+
+
+async def create_and_link(
+    db: DB,
+    jmap: JmapClient,
+    settings: Settings,
+    account_id: uuid.UUID,
+    address_in: str,
+    password: str,
+) -> MailboxCreated:
+    """Create a mailbox (adding its domain if new) and link it to account_id."""
+    local, at, domain_part = address_in.strip().lower().rpartition("@")
     if not at or not LOCAL_RE.match(local):
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -121,7 +136,7 @@ async def create_mailbox(
             hostname = settings.stalwart.mail_hostname
             if hostname and hostname != DEFAULT_MAIL_HOSTNAME and not await server_hostname(jmap):
                 await set_server_hostname(jmap, hostname, default_domain_id=domain.id)
-            jmap_id = await create_account(jmap, local, domain.id, body.password)
+            jmap_id = await create_account(jmap, local, domain.id, password)
         except JmapError:
             if added:  # don't leave behind a domain nobody asked for in the end
                 await delete_domain(jmap, domain.id)
@@ -140,5 +155,5 @@ async def create_mailbox(
             ) from e
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=f"Stalwart error: {e}") from e
     found = StalwartAccount(id=jmap_id, name=local, email_address=address, addresses=[address])
-    link = await link_found(db, jmap, principal.account_id, found)
+    link = await link_found(db, jmap, account_id, found)
     return MailboxCreated(link=link, domain=host, domain_added=added)

@@ -2546,6 +2546,192 @@ export interface paths {
         patch: operations["choose_api_v1_me_settings_patch"];
         trace?: never;
     };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List People
+         * @description Everyone with an account on this server.
+         */
+        get: operations["list_people_api_v1_admin_users_get"];
+        put?: never;
+        /**
+         * Add Person
+         * @description Add a person with a temporary password, and a new or existing mailbox.
+         */
+        post: operations["add_person_api_v1_admin_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Person */
+        get: operations["get_person_api_v1_admin_users__user_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove Person
+         * @description Remove a person from Ailabox: their settings, index, sessions and tokens.
+         */
+        delete: operations["remove_person_api_v1_admin_users__user_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Person
+         * @description Rename someone, or make or stop them being an administrator.
+         */
+        patch: operations["change_person_api_v1_admin_users__user_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description A new temporary password: signs them out everywhere; they choose their own next.
+         */
+        post: operations["reset_password_api_v1_admin_users__user_id__password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/two-factor/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Two Factor
+         * @description Turn their two-step sign-in off (a lost phone). If it's required, they set it up again.
+         */
+        post: operations["reset_two_factor_api_v1_admin_users__user_id__two_factor_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/mail-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Mail Password
+         * @description Change the password their mail apps sign in with (IMAP, SMTP).
+         */
+        post: operations["set_mail_password_api_v1_admin_users__user_id__mail_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disable Person
+         * @description They can't sign in, and their sessions and tokens stop working. Mail still arrives.
+         */
+        post: operations["disable_person_api_v1_admin_users__user_id__disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enable Person */
+        post: operations["enable_person_api_v1_admin_users__user_id__enable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Person Policies
+         * @description Everyone's policies, and this person's exceptions to them.
+         */
+        get: operations["person_policies_api_v1_admin_users__user_id__policies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/policies/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Person Policy
+         * @description Make an exception for this person (null: the same as everyone).
+         */
+        put: operations["set_person_policy_api_v1_admin_users__user_id__policies__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/smime/certs": {
         parameters: {
             query?: never;
@@ -3843,6 +4029,63 @@ export interface components {
              */
             utc_end: string;
         };
+        /** ExceptionIn */
+        ExceptionIn: {
+            /** Exception */
+            exception: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** ExceptionOut */
+        ExceptionOut: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "preference" | "permission";
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "bool" | "languages" | "domains";
+            /** Group */
+            group: string;
+            /** Label */
+            label: string;
+            /** Help */
+            help: string;
+            /**
+             * Built In
+             * @description The value when no administrator has set a policy.
+             */
+            built_in: unknown;
+            /**
+             * Policy
+             * @description None: the built-in default applies. Preferences: {"mode": "user", "default": v} (each user chooses) or {"mode": "set", "value": v} (locked for everyone). Permissions: {"allowed": bool}, or {"domains": "all" | [names]} for aliases. For security.require_2fa, "allowed" means required.
+             */
+            policy: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Exception
+             * @description This person's exception; None: the same as everyone (policy).
+             */
+            exception: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** ExistingMailbox */
+        ExistingMailbox: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "existing";
+            /** Address */
+            address: string;
+        };
         /** ExportIn */
         ExportIn: {
             /**
@@ -4391,6 +4634,11 @@ export interface components {
             /** Email */
             email: string;
         };
+        /** MailPasswordIn */
+        MailPasswordIn: {
+            /** Password */
+            password: string;
+        };
         /** MailboxCreateIn */
         MailboxCreateIn: {
             /** Address */
@@ -4626,6 +4874,21 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** NewMailbox */
+        NewMailbox: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "new";
+            /** Address */
+            address: string;
+            /**
+             * Mail Password
+             * @description The password their mail apps (phones, Thunderbird) sign in with.
+             */
+            mail_password: string;
+        };
         /** Offer */
         Offer: {
             /** Lang */
@@ -4682,10 +4945,88 @@ export interface components {
         };
         /** PasswordChangeIn */
         PasswordChangeIn: {
-            /** Current Password */
+            /**
+             * Current Password
+             * @description Not needed while you have a temporary password from an administrator.
+             * @default
+             */
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** PasswordIn */
+        PasswordIn: {
+            /** Password */
+            password: string;
+        };
+        /** PersonIn */
+        PersonIn: {
+            /** Name */
+            name: string;
+            /** Username */
+            username: string;
+            /**
+             * Password
+             * @description A temporary password: they choose their own at their first sign-in.
+             */
+            password: string;
+            /**
+             * Is Admin
+             * @default false
+             */
+            is_admin: boolean;
+            /**
+             * Mailbox
+             * @description A new mailbox, one already on the server, or none yet.
+             */
+            mailbox?: (components["schemas"]["NewMailbox"] | components["schemas"]["ExistingMailbox"]) | null;
+        };
+        /** PersonOut */
+        PersonOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Name */
+            name: string;
+            /** Username */
+            username: string;
+            /** Email Address */
+            email_address: string | null;
+            /** Is Admin */
+            is_admin: boolean;
+            /** Totp Enabled */
+            totp_enabled: boolean;
+            /** Disabled */
+            disabled: boolean;
+            /**
+             * Must Change Password
+             * @description Still has a temporary password.
+             */
+            must_change_password: boolean;
+            /**
+             * Last Active
+             * @description Last request from any of their sessions.
+             */
+            last_active: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** PersonPatch */
+        PersonPatch: {
+            /** Name */
+            name?: string | null;
+            /** Is Admin */
+            is_admin?: boolean | null;
         };
         /** PgpSettings */
         PgpSettings: {
@@ -6086,6 +6427,12 @@ export interface components {
             is_admin: boolean;
             /** Totp Enabled */
             totp_enabled: boolean;
+            /**
+             * Must Change Password
+             * @description Signed in with a temporary password from an administrator: until a new one is chosen, only changing it (and signing out) works.
+             * @default false
+             */
+            must_change_password: boolean;
             /**
              * Must Set Up 2Fa
              * @description Two-step sign-in is required and not set up yet: until it is, only setting it up (and signing out) works.
@@ -10387,7 +10734,10 @@ export interface operations {
     };
     list_imports_api_v1_imports_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Administrators: the account to import into, instead of your own. */
+                for_account?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10403,11 +10753,23 @@ export interface operations {
                     "application/json": components["schemas"]["ImportOut"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     start_import_api_v1_imports_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Administrators: the account to import into, instead of your own. */
+                for_account?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10990,6 +11352,387 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MySettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_people_api_v1_admin_users_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"][];
+                };
+            };
+        };
+    };
+    add_person_api_v1_admin_users_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_person_api_v1_admin_users__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_person_api_v1_admin_users__user_id__delete: {
+        parameters: {
+            query: {
+                /** @description keep: the mail stays on the mail server and can be linked again. delete: the mailbox and all its mail are deleted, with no undo. */
+                mailbox: "keep" | "delete";
+                /** @description Their sign-in name, typed again. */
+                confirm: string;
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_person_api_v1_admin_users__user_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_api_v1_admin_users__user_id__password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_two_factor_api_v1_admin_users__user_id__two_factor_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_mail_password_api_v1_admin_users__user_id__mail_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailPasswordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_person_api_v1_admin_users__user_id__disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enable_person_api_v1_admin_users__user_id__enable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    person_policies_api_v1_admin_users__user_id__policies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_person_policy_api_v1_admin_users__user_id__policies__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExceptionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionOut"][];
                 };
             };
             /** @description Validation Error */

@@ -151,25 +151,37 @@ TWO_FACTOR_SETUP_PATHS = frozenset({
     "/api/v1/auth/logout",
 })  # fmt: skip
 TWO_FACTOR_REQUIRED = "two_factor_required"
+# While someone has a temporary password from an administrator, they can only do this.
+PASSWORD_CHANGE_PATHS = frozenset(
+    {"/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/logout"}
+)
+PASSWORD_CHANGE_REQUIRED = "password_change_required"  # noqa: S105 - a reason, not a password
 
 
 async def _check_policies(db: AsyncSession, request: Request, principal: Principal) -> None:
-    """What administrators decided about tokens and two-step sign-in (ailabox/policy.py)."""
+    """What administrators decided: disabled people, temporary passwords, tokens and
+    two-step sign-in (ailabox/policy.py)."""
     user = principal.user
+    if user.disabled_at is not None:
+        raise _UNAUTHENTICATED
+    if user.must_change_password and (
+        principal.via == "token" or request.url.path not in PASSWORD_CHANGE_PATHS
+    ):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=PASSWORD_CHANGE_REQUIRED)
     if principal.via == "token" and not await policy.allowed(
-        db, "security.api_tokens", is_admin=user.is_admin
+        db, "security.api_tokens", is_admin=user.is_admin, account_id=principal.account_id
     ):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, detail="Your administrator has turned off API tokens."
         )
-    if user.totp_enabled or not await policy.required_2fa(db):
+    if user.totp_enabled or not await policy.required_2fa(db, principal.account_id):
         return
     if principal.via == "token" or request.url.path not in TWO_FACTOR_SETUP_PATHS:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail=TWO_FACTOR_REQUIRED)
 
 
 async def must_set_up_2fa(db: AsyncSession, user: User) -> bool:
-    return not user.totp_enabled and await policy.required_2fa(db)
+    return not user.totp_enabled and await policy.required_2fa(db, user.account_id)
 
 
 async def current_principal(

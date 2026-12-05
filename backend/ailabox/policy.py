@@ -36,6 +36,7 @@ Kind = Literal["preference", "permission"]
 ValueType = Literal["bool", "languages", "domains"]
 CACHE_SECONDS = 10.0
 SCOPE_ALL = "all"
+SCOPE_ACCOUNT = "account"  # one person's exceptions (scope_id: their account)
 MANAGED = "managed"  # the key in Account.preferences holding a user's own choices
 MAX_LANGUAGES = 50
 
@@ -49,20 +50,30 @@ class Definition:
     label: str
     help: str
 
-    def code_default(self, settings: Settings) -> Any:
+    def code_default(self, settings: Settings | None = None) -> Any:
         """The value before any administrator or user has chosen one."""
+        if self.key in FIXED_DEFAULTS:
+            return FIXED_DEFAULTS[self.key]
+        assert settings is not None, self.key  # the AI switches come from [ai]
         ai = settings.ai
         return {
             "ai.read_mail": ai.llm_classification,
             "ai.suggest_labels": ai.suggest_labels,
             "ai.today_briefing": ai.today_briefing,
             "ai.today_hide_scams": ai.today_hide_scams,
-            "translate.read_languages": ["en"],
-            "import.own_mail": True,
-            "aliases.create": "all",
-            "security.api_tokens": True,
-            "security.require_2fa": False,
         }[self.key]
+
+
+FIXED_DEFAULTS: dict[str, Any] = {
+    "translate.read_languages": ["en"],
+    "import.own_mail": True,
+    # The server makes the connection: an address on its own network could be a service
+    # that should only be reachable from the server. Allowed per person as an exception.
+    "import.local_network": False,
+    "aliases.create": "all",
+    "security.api_tokens": True,
+    "security.require_2fa": False,
+}
 
 
 DEFINITIONS: tuple[Definition, ...] = (
@@ -97,6 +108,13 @@ DEFINITIONS: tuple[Definition, ...] = (
         "import.own_mail", "permission", "bool", "Mail",
         "Import their own mail",
         "From Gmail, IMAP servers and mbox or Maildir files, into their own mailbox.",
+    ),
+    Definition(
+        "import.local_network", "permission", "bool", "Mail",
+        "Import from the server's own network",
+        "For example from Proton Mail Bridge on another computer at home. The server makes "
+        "the connection, so this also reaches services only the server should. Off unless "
+        "you allow it; administrators always may.",
     ),
     Definition(
         "aliases.create", "permission", "domains", "Mail",
@@ -171,7 +189,9 @@ def check_policy(defn: Definition, policy: Any) -> dict[str, Any]:
 
 # --- policies ----------------------------------------------------------------------------
 
-_cache: tuple[float, dict[str, dict[str, Any]]] | None = None
+# (when read, everyone's policies by key, each account's exceptions by account and key)
+_Cache = tuple[float, dict[str, dict[str, Any]], dict[uuid.UUID, dict[str, dict[str, Any]]]]
+_cache: _Cache | None = None
 
 
 def forget() -> None:
@@ -179,47 +199,107 @@ def forget() -> None:
     _cache = None
 
 
-async def policies(db: AsyncSession) -> dict[str, dict[str, Any]]:
-    """Everyone's policies, by key (cached for a few seconds per process)."""
+async def _load(db: AsyncSession) -> _Cache:
     global _cache
     if _cache is not None and time.monotonic() - _cache[0] < CACHE_SECONDS:
-        return _cache[1]
+        return _cache
     rows = await db.execute(
-        select(Policy.key, Policy.value).where(Policy.scope == SCOPE_ALL, Policy.key.in_(BY_KEY))
+        select(Policy.key, Policy.scope, Policy.scope_id, Policy.value).where(
+            Policy.key.in_(BY_KEY), Policy.scope.in_([SCOPE_ALL, SCOPE_ACCOUNT])
+        )
     )
-    found: dict[str, dict[str, Any]] = {}
-    for key, value in rows:
+    everyone: dict[str, dict[str, Any]] = {}
+    accounts: dict[uuid.UUID, dict[str, dict[str, Any]]] = {}
+    for key, scope, scope_id, value in rows:
         try:
-            found[key] = check_policy(BY_KEY[key], value)
+            checked = check_policy(BY_KEY[key], value)
         except PolicyError:
             continue  # unreadable: as if not set
-    _cache = (time.monotonic(), found)
-    return found
+        if scope == SCOPE_ALL:
+            everyone[key] = checked
+        elif scope_id is not None:
+            accounts.setdefault(scope_id, {})[key] = checked
+    _cache = (time.monotonic(), everyone, accounts)
+    return _cache
+
+
+async def policies(db: AsyncSession) -> dict[str, dict[str, Any]]:
+    """Everyone's policies, by key (cached for a few seconds per process)."""
+    return (await _load(db))[1]
+
+
+async def exceptions(db: AsyncSession, account_id: uuid.UUID) -> dict[str, dict[str, Any]]:
+    """One account's exceptions to everyone's policies, by key."""
+    return (await _load(db))[2].get(account_id, {})
+
+
+async def _policy_for(
+    db: AsyncSession, account_id: uuid.UUID | None, key: str
+) -> dict[str, Any] | None:
+    """The policy that applies to an account: its exception, or everyone's."""
+    _, everyone, accounts = await _load(db)
+    if account_id is not None and key in accounts.get(account_id, {}):
+        return accounts[account_id][key]
+    return everyone.get(key)
+
+
+async def _upsert(
+    db: AsyncSession,
+    key: str,
+    scope: str,
+    scope_id: uuid.UUID | None,
+    policy: dict[str, Any] | None,
+    user_id: uuid.UUID | None,
+) -> None:
+    defn = BY_KEY.get(key)
+    if defn is None:
+        raise PolicyError(f"There's no setting {key!r}.")
+    same = [Policy.key == key, Policy.scope == scope]
+    same.append(Policy.scope_id.is_(None) if scope_id is None else Policy.scope_id == scope_id)
+    if policy is None:
+        await db.execute(delete(Policy).where(*same))
+    else:
+        value = check_policy(defn, policy)
+        stmt = insert(Policy).values(
+            key=key, scope=scope, scope_id=scope_id, value=value, updated_at=utcnow(),
+            updated_by=user_id,
+        )  # fmt: skip
+        await db.execute(
+            stmt.on_conflict_do_update(
+                index_elements=["key", "scope"] + ([] if scope_id is None else ["scope_id"]),
+                index_where=(
+                    Policy.scope_id.is_(None) if scope_id is None else Policy.scope_id.isnot(None)
+                ),
+                set_={"value": value, "updated_at": utcnow(), "updated_by": user_id},
+            )
+        )
+    await db.commit()
+    forget()
 
 
 async def set_policy(
     db: AsyncSession, key: str, policy: dict[str, Any] | None, user_id: uuid.UUID | None
 ) -> None:
-    """Set everyone's policy for ``key`` (None: back to the built-in default). Commits."""
-    defn = BY_KEY.get(key)
-    if defn is None:
-        raise PolicyError(f"There's no setting {key!r}.")
-    if policy is None:
-        await db.execute(delete(Policy).where(Policy.key == key, Policy.scope == SCOPE_ALL))
-    else:
-        value = check_policy(defn, policy)
-        stmt = insert(Policy).values(
-            key=key, scope=SCOPE_ALL, scope_id=None, value=value, updated_at=utcnow(),
-            updated_by=user_id,
-        )  # fmt: skip
-        await db.execute(
-            stmt.on_conflict_do_update(
-                index_elements=["key", "scope"],
-                index_where=Policy.scope_id.is_(None),
-                set_={"value": value, "updated_at": utcnow(), "updated_by": user_id},
-            )
-        )
-    await db.commit()
+    """Set everyone's policy for key (None: back to the built-in default). Commits."""
+    await _upsert(db, key, SCOPE_ALL, None, policy, user_id)
+
+
+async def set_exception(
+    db: AsyncSession,
+    account_id: uuid.UUID,
+    key: str,
+    policy: dict[str, Any] | None,
+    user_id: uuid.UUID | None,
+) -> None:
+    """Set one account's exception for key (None: the same as everyone). Commits."""
+    await _upsert(db, key, SCOPE_ACCOUNT, account_id, policy, user_id)
+
+
+async def forget_account(db: AsyncSession, account_id: uuid.UUID) -> None:
+    """Remove an account's exceptions (the account is being removed). Doesn't commit."""
+    await db.execute(
+        delete(Policy).where(Policy.scope == SCOPE_ACCOUNT, Policy.scope_id == account_id)
+    )
     forget()
 
 
@@ -230,7 +310,7 @@ async def set_policy(
 class Effective:
     key: str
     value: Any
-    locked: bool  # set by an administrator for everyone
+    locked: bool  # set by an administrator, for everyone or for this person
     default: Any  # what applies when the user hasn't chosen
     chosen: bool  # the user has made their own choice
 
@@ -244,7 +324,10 @@ def _own(account: Account | None) -> dict[str, Any]:
 def resolve(
     defn: Definition, policy: dict[str, Any] | None, own: dict[str, Any], settings: Settings
 ) -> Effective:
-    """A preference's value: locked policy, then the user's choice, then the default."""
+    """A preference's value: locked policy, then the user's choice, then the default.
+
+    policy is the one that applies to this person: their exception, or everyone's.
+    """
     code = defn.code_default(settings)
     if policy and policy.get("mode") == "set":
         return Effective(defn.key, policy["value"], True, policy["value"], False)
@@ -261,10 +344,9 @@ async def preferences(
     db: AsyncSession, account_id: uuid.UUID, settings: Settings
 ) -> dict[str, Effective]:
     """Every managed preference as it applies to the account."""
-    found = await policies(db)
     own = _own(await db.get(Account, account_id))
     return {
-        d.key: resolve(d, found.get(d.key), own, settings)
+        d.key: resolve(d, await _policy_for(db, account_id, d.key), own, settings)
         for d in DEFINITIONS
         if d.kind == "preference"
     }
@@ -275,15 +357,14 @@ async def value(db: AsyncSession, account_id: uuid.UUID, key: str, settings: Set
     defn = BY_KEY[key]
     if defn.kind != "preference":
         raise KeyError(key)
-    found = await policies(db)
-    return resolve(defn, found.get(key), _own(await db.get(Account, account_id)), settings).value
+    policy = await _policy_for(db, account_id, key)
+    return resolve(defn, policy, _own(await db.get(Account, account_id)), settings).value
 
 
 async def choose(
     db: AsyncSession, account_id: uuid.UUID, choices: dict[str, Any], settings: Settings
 ) -> None:
     """Save a user's own choices (None forgets one). Locked keys raise PolicyError."""
-    found = await policies(db)
     account = await db.get(Account, account_id)
     if account is None:
         raise PolicyError("No such account.")
@@ -292,7 +373,7 @@ async def choose(
         defn = BY_KEY.get(key)
         if defn is None or defn.kind != "preference":
             raise PolicyError(f"There's no setting {key!r} to choose.")
-        if resolve(defn, found.get(key), own, settings).locked:
+        if resolve(defn, await _policy_for(db, account_id, key), own, settings).locked:
             raise PolicyError(f"{defn.label} is set by your administrator.")
         if chosen is None:
             own.pop(key, None)
@@ -312,8 +393,11 @@ async def may_use_llm(db: AsyncSession, account_id: uuid.UUID, settings: Setting
 # --- permissions -------------------------------------------------------------------------
 
 
-async def allowed(db: AsyncSession, key: str, *, is_admin: bool) -> bool:
-    """Whether a user may do ``key``. Administrators always may."""
+async def allowed(
+    db: AsyncSession, key: str, *, is_admin: bool, account_id: uuid.UUID | None = None
+) -> bool:
+    """Whether a user may do key: their exception, or everyone's policy, or the
+    built-in default. Administrators always may."""
     defn = BY_KEY[key]
     if defn.kind != "permission" or defn.type != "bool":
         raise KeyError(key)
@@ -321,20 +405,22 @@ async def allowed(db: AsyncSession, key: str, *, is_admin: bool) -> bool:
         raise KeyError(key)  # a requirement, not a permission: see required_2fa()
     if is_admin:
         return True
-    policy = (await policies(db)).get(key)
-    return bool(policy["allowed"]) if policy else True
+    policy = await _policy_for(db, account_id, key)
+    return bool(policy["allowed"]) if policy else bool(defn.code_default())
 
 
-async def alias_domains(db: AsyncSession, *, is_admin: bool) -> Literal["all"] | list[str]:
+async def alias_domains(
+    db: AsyncSession, *, is_admin: bool, account_id: uuid.UUID | None = None
+) -> Literal["all"] | list[str]:
     """The domains a user may create addresses on: "all", or a list (maybe empty)."""
     if is_admin:
         return "all"
-    policy = (await policies(db)).get("aliases.create")
+    policy = await _policy_for(db, account_id, "aliases.create")
     domains = policy["domains"] if policy else "all"
     return "all" if domains == "all" else list(domains)
 
 
-async def required_2fa(db: AsyncSession) -> bool:
-    """Whether everyone must use two-step sign-in."""
-    policy = (await policies(db)).get("security.require_2fa")
+async def required_2fa(db: AsyncSession, account_id: uuid.UUID | None = None) -> bool:
+    """Whether this person (or everyone) must use two-step sign-in."""
+    policy = await _policy_for(db, account_id, "security.require_2fa")
     return bool(policy["allowed"]) if policy else False

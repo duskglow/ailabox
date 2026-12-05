@@ -25,6 +25,7 @@ from ailabox.api.v1 import (
     today,
     tokens,
     translate,
+    users,
     views,
 )
 
@@ -53,5 +54,6 @@ router.include_router(ai.router)
 router.include_router(imports.router)
 router.include_router(pgp.router)
 router.include_router(policies.router)
+router.include_router(users.router)
 router.include_router(smime.router)
 router.include_router(push.router)

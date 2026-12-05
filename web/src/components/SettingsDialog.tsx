@@ -21,6 +21,7 @@ import { isAdminTab, type SettingsTab } from '../lib/settingsTabs'
 const MailServerSettings = lazy(() =>
   import('./MailServerSettings').then((m) => ({ default: m.MailServerSettings })),
 )
+const PeopleSettings = lazy(() => import('./PeopleSettings').then((m) => ({ default: m.PeopleSettings })))
 
 // Your own account's settings, and the server's (administrators only). Each opens as its
 // own dialog, from the account menu or the administration menu in the top bar.
@@ -31,6 +32,7 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'my-ai', label: 'AI and translation' },
   { id: 'import', label: 'Import' },
   { id: 'security', label: 'Sign-in and security' },
+  { id: 'people', label: 'People' },
   { id: 'domains', label: 'Domains' },
   { id: 'server', label: 'Mail server' },
   { id: 'ai', label: 'AI' },
@@ -107,6 +109,11 @@ export function SettingsDialog({
             <p className="muted">Your administrator has turned off importing mail.</p>
           )}
           {tab === 'policies' && user.is_admin && <PolicySettings />}
+          {tab === 'people' && user.is_admin && (
+            <Suspense fallback={<p className="muted">Loading…</p>}>
+              <PeopleSettings me={user} />
+            </Suspense>
+          )}
           {tab === 'server' && user.is_admin && (
             <Suspense fallback={<p className="muted">Loading…</p>}>
               <MailServerSettings />

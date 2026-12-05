@@ -79,6 +79,7 @@ function AdminMenu({ onSettings }: { onSettings: (tab: SettingsTab) => void }) {
   const problems = status.data?.problems.length ?? 0
   const entries: MenuEntry[] = [
     { kind: 'heading', label: 'Administration' },
+    { kind: 'item', label: 'People', onSelect: () => onSettings('people') },
     { kind: 'item', label: 'Domains and DNS', onSelect: () => onSettings('domains') },
     {
       kind: 'item',

@@ -115,7 +115,7 @@ async def test_permissions(app_client: AsyncClient) -> None:
     await _login(c, "robin")
     local = {**imap, "host": "127.0.0.1"}
     r = await c.post("/api/v1/imports/check", json=local, headers=_csrf(c))
-    assert r.status_code == 403 and "private network" in r.json()["detail"]
+    assert r.status_code == 403 and "own network" in r.json()["detail"]
     r = await c.post("/api/v1/tokens", json={"name": "script"}, headers=_csrf(c))
     assert r.status_code == 201, r.text
     token = r.json()["token"]

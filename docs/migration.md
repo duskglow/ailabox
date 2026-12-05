@@ -6,8 +6,10 @@ original dates. The other provider is only read, never changed.
 
 Open **Import mail** in your account menu (your initial, top right), or **Settings →
 Import**. Anyone can import their own mail unless an administrator turned it off (see
-[Administration](administration.md)); only administrators can import from an address on
-the server's own network, such as Proton Mail Bridge on another computer. Mail is imported into your
+[Administration](administration.md)). Importing from an address on the server's own
+network, such as Proton Mail Bridge on another computer, needs an administrator, or their
+permission. Administrators can also import into someone else's mailbox from
+**Administration → People**. Mail is imported into your
 Ailabox mailbox, so [create it](install.md#5-create-your-mailbox) first.
 
 ## Proton Mail

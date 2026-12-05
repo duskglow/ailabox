@@ -105,6 +105,31 @@ async def create_account(jmap: JmapClient, local_part: str, domain_id: str, pass
     return created
 
 
+async def set_account_password(jmap: JmapClient, account_id: str, password: str) -> None:
+    """Change the password mail apps sign in with. Other credentials are left alone."""
+    admin = await admin_account_id(jmap)
+    result = await jmap.call(
+        "x:Account/get",
+        {"accountId": admin, "ids": [account_id], "properties": ["credentials"]},
+        ADMIN_USING,
+    )
+    if not result.get("list"):
+        raise JmapError("notFound", "The Stalwart account no longer exists.", "x:Account/get")
+    credentials = result["list"][0].get("credentials") or {}
+    key = next((k for k, c in credentials.items() if c.get("@type") == "Password"), None)
+    if key is None:  # no password yet: add one
+        key = str(max((int(k) for k in credentials if k.isdigit()), default=-1) + 1)
+        patch: dict[str, Any] = {f"credentials/{key}": {"@type": "Password", "secret": password}}
+    else:
+        patch = {f"credentials/{key}/secret": password}
+    await _set(jmap, "Account", {"update": {account_id: patch}})
+
+
+async def delete_account(jmap: JmapClient, account_id: str) -> None:
+    """Delete a Stalwart account and all its mail. There's no undo."""
+    await _set(jmap, "Account", {"destroy": [account_id]})
+
+
 async def find_account(jmap: JmapClient, address: str) -> StalwartAccount | None:
     wanted = address.strip().lower()
     for account in await list_accounts(jmap):

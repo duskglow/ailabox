@@ -16,10 +16,16 @@ All notable changes to this project are documented here. The format follows
   summary, hiding likely scams) and the languages you read are each person's own choice
   now, in Settings → AI and translation. Values saved before become everyone's default.
 - Anyone can import their own mail and create their own addresses, unless an
-  administrator turns that off. Only administrators can import from addresses on the
-  server's own network, or take role addresses such as `postmaster@`.
+  administrator turns that off. Importing from addresses on the server's own network
+  needs an administrator or their permission, and role addresses such as `postmaster@`
+  are kept for administrators.
 
 ### Added
+- Administration → People: add people with a new or existing mailbox and a temporary
+  password (they choose their own at their first sign-in), make or remove
+  administrators, reset passwords, two-step sign-in and mail-app passwords, disable and
+  enable people, make exceptions to policies for one person, import mail into someone's
+  mailbox, and remove people, keeping their mailbox or deleting it.
 - Administration → Policies: for each personal choice, leave it to each person (with a
   default) or set it for everyone; and turn importing, creating addresses (per domain)
   and API tokens on or off. Two-step sign-in can be required for everyone: people

@@ -545,6 +545,7 @@ export function Shell({ user }: { user: User }) {
     { id: 'security', label: 'Sign-in and security: two-step sign-in, API tokens', group: 'Account', run: () => setSettingsTab('security') },
     ...(user.is_admin
       ? [
+          { id: 'people', label: 'People: add and manage people on this server', group: 'Administration', run: () => setSettingsTab('people') },
           { id: 'domains', label: 'Domains and DNS', group: 'Administration', run: () => setSettingsTab('domains') },
           { id: 'server', label: 'Mail server: ports, bans and log', group: 'Administration', run: () => setSettingsTab('server') },
           { id: 'ai', label: 'AI: language and embedding models', group: 'Administration', run: () => setSettingsTab('ai') },

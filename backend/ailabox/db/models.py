@@ -85,6 +85,12 @@ class User(TimestampMixin, Base):
     totp_secret: Mapped[str | None] = mapped_column(String(64))
     totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     totp_last_counter: Mapped[int | None] = mapped_column()
+    # Set by an administrator: can't sign in, and sessions and tokens stop working.
+    disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # A temporary password from an administrator: choose your own before anything else.
+    must_change_password: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
 
     account: Mapped[Account] = relationship(back_populates="users")
 

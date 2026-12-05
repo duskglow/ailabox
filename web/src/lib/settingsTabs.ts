@@ -6,6 +6,7 @@ export const SETTINGS_TABS = [
   'my-ai',
   'import',
   'security',
+  'people',
   'domains',
   'server',
   'ai',
@@ -15,7 +16,7 @@ export const SETTINGS_TABS = [
 export type SettingsTab = (typeof SETTINGS_TABS)[number]
 
 /** Tabs about the whole server, for administrators: they open as Administration. */
-const ADMIN_TABS: readonly SettingsTab[] = ['domains', 'server', 'ai', 'translation', 'policies']
+const ADMIN_TABS: readonly SettingsTab[] = ['people', 'domains', 'server', 'ai', 'translation', 'policies']
 
 export function isAdminTab(tab: SettingsTab): boolean {
   return ADMIN_TABS.includes(tab)

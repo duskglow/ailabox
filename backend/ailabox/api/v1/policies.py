@@ -111,6 +111,7 @@ async def set_policy(
 async def _mine(principal: ReadPrincipal, db: DB, settings: AppSettings) -> MySettingsOut:
     prefs = await policy.preferences(db, principal.account_id, settings)
     admin = principal.user.is_admin
+    mine = principal.account_id
     return MySettingsOut(
         settings=[
             SettingOut(
@@ -128,9 +129,13 @@ async def _mine(principal: ReadPrincipal, db: DB, settings: AppSettings) -> MySe
             if d.kind == "preference"
         ],
         can=AbilitiesOut(
-            import_mail=await policy.allowed(db, "import.own_mail", is_admin=admin),
-            api_tokens=await policy.allowed(db, "security.api_tokens", is_admin=admin),
-            alias_domains=await policy.alias_domains(db, is_admin=admin),
+            import_mail=await policy.allowed(
+                db, "import.own_mail", is_admin=admin, account_id=mine
+            ),
+            api_tokens=await policy.allowed(
+                db, "security.api_tokens", is_admin=admin, account_id=mine
+            ),
+            alias_domains=await policy.alias_domains(db, is_admin=admin, account_id=mine),
         ),
         llm_configured=settings.ai.llm_provider != "none",
         languages=NAMES,

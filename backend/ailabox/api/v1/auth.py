@@ -50,7 +50,11 @@ class LoginIn(BaseModel):
 
 
 class PasswordChangeIn(BaseModel):
-    current_password: str = Field(min_length=1, max_length=1024)
+    current_password: str = Field(
+        "",
+        max_length=1024,
+        description="Not needed while you have a temporary password from an administrator.",
+    )
     new_password: str = Field(min_length=1, max_length=1024)
 
 
@@ -95,7 +99,11 @@ async def login(
         raise _too_many(wait)
 
     user = await db.scalar(select(User).where(func.lower(User.username) == body.username.lower()))
-    if not verify_password(user.password_hash if user else None, body.password) or user is None:
+    if (
+        not verify_password(user.password_hash if user else None, body.password)
+        or user is None
+        or user.disabled_at is not None  # the same answer: no telling who's disabled
+    ):
         throttle.failure(body.username, ip)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Incorrect user name or password.")
 
@@ -141,12 +149,20 @@ async def change_password(
     ip = client_ip(request)
     if wait := throttle.retry_after(user.username, ip):
         raise _too_many(wait)
-    if not verify_password(user.password_hash, body.current_password):
+    if not user.must_change_password and not verify_password(
+        user.password_hash, body.current_password
+    ):
         throttle.failure(user.username, ip)
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Current password is incorrect.")
     if problem := validate_password_strength(body.new_password):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=problem)
+    if user.must_change_password and verify_password(user.password_hash, body.new_password):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Choose a password of your own, not the temporary one.",
+        )
     user.password_hash = hash_password(body.new_password)
+    user.must_change_password = False
     await db.execute(
         delete(Session).where(Session.user_id == user.id, Session.id != principal.session_id)
     )
@@ -196,7 +212,7 @@ async def totp_disable(
         raise _too_many(wait)
     if not user.totp_enabled or not user.totp_secret:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Two-factor is not on.")
-    if await policy.required_2fa(db):
+    if await policy.required_2fa(db, user.account_id):
         raise HTTPException(
             status.HTTP_409_CONFLICT, detail="Your administrator requires two-step sign-in."
         )

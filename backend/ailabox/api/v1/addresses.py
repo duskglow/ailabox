@@ -106,7 +106,9 @@ async def _load(
 
 
 async def _may_use(db: DB, principal: Principal, domain: str) -> bool:
-    allowed = await policy.alias_domains(db, is_admin=principal.user.is_admin)
+    allowed = await policy.alias_domains(
+        db, is_admin=principal.user.is_admin, account_id=principal.account_id
+    )
     return allowed == "all" or domain.lower() in allowed
 
 

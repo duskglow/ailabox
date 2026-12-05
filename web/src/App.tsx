@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { ApiError, api, unwrap, type User } from './api/client'
 import { LoginScreen, SetupScreen } from './components/AuthScreens'
 import { Logo } from './components/Logo'
@@ -44,8 +45,74 @@ export default function App() {
   }
   if (setup.data.needs_setup) return <SetupScreen />
   if (!me.data) return <LoginScreen />
+  if (me.data.must_change_password) return <ChoosePassword user={me.data} />
   if (me.data.must_set_up_2fa) return <TwoFactorRequired user={me.data} />
   return <SignedIn user={me.data} />
+}
+
+/** Signed in with a temporary password from an administrator: choose your own first. */
+function ChoosePassword({ user }: { user: User }) {
+  const qc = useQueryClient()
+  const [password, setPassword] = useState('')
+  const [again, setAgain] = useState('')
+  const change = useMutation({
+    mutationFn: async () =>
+      unwrap(await api.POST('/api/v1/auth/password', { body: { current_password: '', new_password: password } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['me'] }),
+  })
+  const signOut = useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/v1/auth/logout')),
+    onSettled: () => qc.setQueryData(['me'], null),
+  })
+  const mismatch = again !== '' && again !== password
+  return (
+    <main className="center-screen">
+      <form
+        className="card"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!mismatch) change.mutate()
+        }}
+      >
+        <Logo />
+        <h1>Choose your password</h1>
+        <p className="muted">
+          Welcome, {user.username}. You signed in with a temporary password; choose one of your own (at least 12
+          characters) to continue.
+        </p>
+        <label className="field">
+          <span>New password</span>
+          <input
+            type="password"
+            autoComplete="new-password"
+            minLength={12}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoFocus
+          />
+        </label>
+        <label className="field">
+          <span>Again</span>
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={again}
+            onChange={(e) => setAgain(e.target.value)}
+            required
+          />
+        </label>
+        {mismatch && <p className="error small">The two don't match.</p>}
+        {change.error && <p className="error small">{change.error.message}</p>}
+        <button type="submit" className="primary" disabled={change.isPending || mismatch}>
+          Save and continue
+        </button>
+        <button type="button" className="link" onClick={() => signOut.mutate()}>
+          Sign out
+        </button>
+      </form>
+    </main>
+  )
 }
 
 /** Two-step sign-in is required and not set up yet: that's all this account can do. */

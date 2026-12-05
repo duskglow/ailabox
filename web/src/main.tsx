@@ -11,7 +11,16 @@ registerServiceWorker()
 // An administrator required two-step sign-in while this person is signed in: ask the
 // server again who they are, which shows the setup screen.
 const onError = (e: Error) => {
-  if (e instanceof ApiError && e.status === 403 && e.message === 'two_factor_required') {
+  // Signed out elsewhere (disabled, a password reset): back to the sign-in screen.
+  if (e instanceof ApiError && e.status === 401) {
+    void queryClient.invalidateQueries({ queryKey: ['me'] })
+    return
+  }
+  if (
+    e instanceof ApiError &&
+    e.status === 403 &&
+    (e.message === 'two_factor_required' || e.message === 'password_change_required')
+  ) {
     void queryClient.invalidateQueries({ queryKey: ['me'] })
   }
 }

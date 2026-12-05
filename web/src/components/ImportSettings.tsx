@@ -31,17 +31,19 @@ function goesTo(f: FolderPreview): string {
   return `Label: ${f.target}`
 }
 
-/** Import mail from another provider over IMAP, Proton Mail Bridge included. */
-export function ImportSettings() {
+/** Import mail from another provider over IMAP, Proton Mail Bridge included.
+ * forAccount: administrators importing into someone else's mailbox. */
+export function ImportSettings({ forAccount }: { forAccount?: string }) {
+  const query = forAccount ? { for_account: forAccount } : {}
   const imports = useQuery({
-    queryKey: ['imports'],
-    queryFn: async () => unwrap(await api.GET('/api/v1/imports')),
+    queryKey: ['imports', forAccount ?? 'mine'],
+    queryFn: async () => unwrap(await api.GET('/api/v1/imports', { params: { query } })),
     refetchInterval: (q) =>
       q.state.data?.some((i) => i.status === 'queued' || i.status === 'running') ? 3000 : false,
   })
   return (
     <>
-      <NewImport />
+      <NewImport forAccount={forAccount} />
       {imports.data && imports.data.length > 0 && (
         <section className="settings-section">
           <h3>Imports</h3>
@@ -54,7 +56,7 @@ export function ImportSettings() {
   )
 }
 
-function NewImport() {
+function NewImport({ forAccount }: { forAccount?: string }) {
   const qc = useQueryClient()
   const [preset, setPreset] = useState<'bridge' | 'imap'>('bridge')
   const [form, setForm] = useState<ImapIn>({
@@ -85,7 +87,13 @@ function NewImport() {
     },
   })
   const start = useMutation({
-    mutationFn: async () => unwrap(await api.POST('/api/v1/imports', { body: { ...form, name: '' } })),
+    mutationFn: async () =>
+      unwrap(
+        await api.POST('/api/v1/imports', {
+          params: { query: forAccount ? { for_account: forAccount } : {} },
+          body: { ...form, name: '' },
+        }),
+      ),
     onSuccess: () => {
       setPreview(null)
       setForm((f) => ({ ...f, password: '' }))

@@ -53,8 +53,9 @@ docker compose logs api | grep "setup token"
 ```
 
 Open `https://<web host>`, enter the setup token from the log, and create your
-administrator account. Then turn on two-factor authentication under
-**Security** (press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type "security").
+administrator account. Then turn on two-step sign-in in your account menu (your initial,
+top right) under **Sign-in and security**. Other people get their accounts from
+**Administration → People** (see [Administration](administration.md)).
 
 ## 5. Create your mailbox
 

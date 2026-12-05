@@ -16,7 +16,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -36,7 +36,9 @@ async def _may_import(
     principal: Annotated[Principal, Depends(require_scope("mail:write"))], db: DB
 ) -> Principal:
     """Anyone may import into their own mailbox, unless an administrator turned it off."""
-    if not await policy.allowed(db, "import.own_mail", is_admin=principal.user.is_admin):
+    if not await policy.allowed(
+        db, "import.own_mail", is_admin=principal.user.is_admin, account_id=principal.account_id
+    ):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, detail="Your administrator has turned off importing mail."
         )
@@ -147,14 +149,18 @@ class ImportDetail(ImportOut):
     problems: list[Problem]
 
 
-async def _source_allowed(body: ImapIn, principal: Principal) -> None:
-    """People who aren't administrators import only from servers on the internet.
+async def _source_allowed(body: ImapIn, principal: Principal, db: DB) -> None:
+    """Import from servers on the internet, unless allowed the server's own network.
 
     The server makes the connection, so an address on its own network (a database, an
     admin page, the mail server's management port) would be reachable through it.
-    Administrators can import from their network (Proton Mail Bridge on another computer).
+    Administrators always may (Proton Mail Bridge on another computer); others only as an
+    exception (policy import.local_network).
     """
-    if principal.user.is_admin:
+    if await policy.allowed(
+        db, "import.local_network", is_admin=principal.user.is_admin,
+        account_id=principal.account_id,
+    ):  # fmt: skip
         return
     try:
         infos = await asyncio.get_running_loop().getaddrinfo(
@@ -167,8 +173,9 @@ async def _source_allowed(body: ImapIn, principal: Principal) -> None:
     if not infos or not all(is_public(str(info[4][0])) for info in infos):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
-            detail=f"{body.host} is on a private network. Only an administrator can import "
-            "from there (for example from Proton Mail Bridge on another computer).",
+            detail=f"{body.host} is on the server's own network. Importing from there needs "
+            "an administrator's permission (for example for Proton Mail Bridge on another "
+            "computer).",
         )
 
 
@@ -206,17 +213,33 @@ async def _out(db: DB, job: ImportJob) -> ImportOut:
     )
 
 
+def _target(principal: Principal, for_account: uuid.UUID | None) -> uuid.UUID:
+    """Whose mailbox: your own, or (administrators) someone else's."""
+    if for_account is None or for_account == principal.account_id:
+        return principal.account_id
+    if not principal.user.is_admin:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, detail="Only administrators import for someone else."
+        )
+    return for_account
+
+
+FOR_ACCOUNT = Query(
+    None, description="Administrators: the account to import into, instead of your own."
+)
+
+
 async def _job(db: DB, principal: ImportPrincipal, job_id: uuid.UUID) -> ImportJob:
     job = await db.get(ImportJob, job_id)
-    if job is None or job.account_id != principal.account_id:
+    if job is None or (job.account_id != principal.account_id and not principal.user.is_admin):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No such import.")
     return job
 
 
 @router.post("/check", response_model=CheckOut)
-async def check_source(body: ImapIn, principal: ImportPrincipal) -> CheckOut:
+async def check_source(body: ImapIn, principal: ImportPrincipal, db: DB) -> CheckOut:
     """Sign in to the source and show where each folder's mail would go. Changes nothing."""
-    await _source_allowed(body, principal)
+    await _source_allowed(body, principal, db)
 
     def look() -> CheckOut:
         src = ImapSource(_settings(body))
@@ -246,11 +269,15 @@ async def check_source(body: ImapIn, principal: ImportPrincipal) -> CheckOut:
 
 @router.post("", response_model=ImportOut, status_code=status.HTTP_201_CREATED)
 async def start_import(
-    body: ImportIn, principal: ImportPrincipal, db: DB, settings: AppSettings
+    body: ImportIn,
+    principal: ImportPrincipal,
+    db: DB,
+    settings: AppSettings,
+    for_account: uuid.UUID | None = FOR_ACCOUNT,
 ) -> ImportOut:
     """Start importing. The worker begins within a few seconds."""
-    await _source_allowed(body, principal)
-    account = await db.get(Account, principal.account_id)
+    await _source_allowed(body, principal, db)
+    account = await db.get(Account, _target(principal, for_account))
     if account is None or not account.jmap_account_id:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Link a mailbox first.")
     await keys.load_secret_key(db, settings)
@@ -277,10 +304,12 @@ async def start_import(
 
 
 @router.get("", response_model=list[ImportOut])
-async def list_imports(principal: ImportPrincipal, db: DB) -> list[ImportOut]:
+async def list_imports(
+    principal: ImportPrincipal, db: DB, for_account: uuid.UUID | None = FOR_ACCOUNT
+) -> list[ImportOut]:
     jobs = await db.scalars(
         select(ImportJob)
-        .where(ImportJob.account_id == principal.account_id)
+        .where(ImportJob.account_id == _target(principal, for_account))
         .order_by(ImportJob.created_at.desc())
     )
     return [await _out(db, j) for j in jobs]
@@ -360,7 +389,7 @@ async def measure_source(
     body: ImapIn, principal: ImportPrincipal, db: DB, settings: AppSettings
 ) -> SizeOut:
     """How much mail the source holds, from the sizes it reports. Nothing is downloaded."""
-    await _source_allowed(body, principal)
+    await _source_allowed(body, principal, db)
 
     def measure() -> tuple[int, int, bool, list[str]]:
         src = ImapSource(_settings(body))
