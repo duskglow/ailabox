@@ -33,7 +33,7 @@ A dot marks mail that arrived since you last opened Today.
 
 ## How the summary is written
 
-The summary needs a language model that's allowed to read your mail (**Settings → AI**,
+The summary needs a language model that's allowed to read your mail (**Administration → AI**,
 "Let the language model read my mail"). As each new message arrives, the model writes a
 one- or two-line note about it, crediting claims to the sender ("Acme says the invoice
 is overdue"). The summary is written from those notes, never from the mail itself:
@@ -50,7 +50,7 @@ minutes). If the model is unavailable, Today still shows everything else and say
 summary is waiting.
 
 Turn the summary off, or choose to show likely scams in Today instead of leaving them
-out, under **Settings → AI**.
+out, under **Administration → AI**.
 
 ## Scam checks
 

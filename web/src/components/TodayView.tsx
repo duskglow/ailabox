@@ -169,9 +169,9 @@ export function TodayView({ openThreadId, onOpen, onSearch, onSenders }: Props) 
           ) : (
             <p className="muted">
               {t.summary_status === 'off'
-                ? 'The written summary is turned off (Settings → AI).'
+                ? 'The written summary is turned off (Administration → AI).'
                 : t.summary_status === 'no_model'
-                  ? 'A written summary needs a language model that may read your mail (Settings → AI).'
+                  ? 'A written summary needs a language model that may read your mail (Administration → AI).'
                   : t.summary_status === 'waiting'
                     ? 'The language model is unavailable right now; the summary will be written when it is back.'
                     : t.summary_status === 'writing'

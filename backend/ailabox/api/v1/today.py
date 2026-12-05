@@ -68,7 +68,7 @@ class TodayOut(BaseModel):
     disclaimer: str
     summary_status: Literal["ready", "writing", "waiting", "off", "no_model"] = Field(
         description="ready: written; writing: being written; waiting: the model is "
-        "unavailable; off: turned off in Settings → AI; no_model: needs a language model "
+        "unavailable; off: turned off in Administration → AI; no_model: needs a language model "
         "allowed to read mail."
     )
     summary: list[TodayParagraph]

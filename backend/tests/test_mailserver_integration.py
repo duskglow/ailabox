@@ -1,4 +1,4 @@
-"""Settings → Mail server through the API, against the test Stalwart.
+"""Administration → Mail server through the API, against the test Stalwart.
 
 Blocks and allows documentation addresses only, and puts everything it changes back.
 """

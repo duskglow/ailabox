@@ -1,4 +1,4 @@
-"""Translating a message on request, and Settings → Translation (see ailabox/translate)."""
+"""Translating a message on request, and Administration → Translation (see ailabox/translate)."""
 
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ async def translate_message(
     )  # fmt: skip
 
 
-# --- Settings → Translation ------------------------------------------------------------------
+# --- Administration → Translation ---------------------------------------------------
 
 admin = APIRouter(prefix="/admin/translation", tags=["translate"])
 
@@ -105,7 +105,7 @@ class ConfigOut(BaseModel):
     target: str
     read_languages: list[str]
     llm_languages: list[str]
-    llm_available: bool = Field(description="A language model may read mail (Settings → AI).")
+    llm_available: bool = Field(description="A language model may read mail (Administration → AI).")
     installed: list[PackOut]
     languages: dict[str, str] = Field(description="Language names by code.")
 
@@ -276,7 +276,9 @@ async def check(
             if engine is None:
                 return CheckOut(
                     ok=False,
-                    message="Set up a language model that may read mail first (Settings → AI).",
+                    message=(
+                        "Set up a language model that may read mail first (Administration → AI)."
+                    ),
                 )
             sample = await engine.translate("Guten Morgen, wie geht es dir?", "de", "en")
             return CheckOut(ok=True, message=f"Works: “{sample}”")

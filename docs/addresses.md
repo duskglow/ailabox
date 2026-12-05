@@ -31,7 +31,7 @@ on the whole mail server.
 
 ## Domains
 
-**Settings → Domains** (administrators only):
+**Administration → Domains** (administrators only):
 
 - **Add a domain** to receive and send mail for it. Ailabox creates its DKIM signing
   keys and lists the DNS records to publish. See [DNS and deliverability](dns.md) for

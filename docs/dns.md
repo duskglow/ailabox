@@ -17,7 +17,7 @@ Mail from a new server is judged by its DNS. Set all of these before sending rea
 | TLS-RPT | `_smtp._tls.example.com TXT "v=TLSRPTv1; rua=mailto:..."` | TLS failure reports |
 
 Stalwart produces the full set for each domain (a BIND-style zone). Ailabox's
-**Settings → Domains** lists it and checks what's published; see
+**Administration → Domains** lists it and checks what's published; see
 [Addresses and domains](addresses.md).
 
 Start DMARC at `p=none` while you check reports, then move to `quarantine` or
@@ -30,7 +30,7 @@ and cloud ranges usually do), send through a relay: an SMTP relay service, your 
 smarthost, or a server of your own. Your mail is still signed with your domain's DKIM
 key, so it stays recognisably yours.
 
-Set it up in **Settings → Domains → Sending through a relay**:
+Set it up in **Administration → Domains → Sending through a relay**:
 
 1. Choose the provider, or **Another provider** and fill in its server and port.
    Cloudflare Email Service, Amazon SES, SMTP2GO and Forward Email are filled in for you.

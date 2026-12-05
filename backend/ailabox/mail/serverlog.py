@@ -1,4 +1,4 @@
-"""Reading Stalwart's log files, for Settings → Mail server.
+"""Reading Stalwart's log files, for Administration → Mail server.
 
 Stalwart's log tracer writes one file a day (``stalwart.log.2026-12-04``), one event per
 line::

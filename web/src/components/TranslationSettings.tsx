@@ -18,7 +18,7 @@ function mb(bytes: number): string {
   return `${Math.round(bytes / 1_000_000)} MB`
 }
 
-/** Settings → Translation: how messages in other languages are translated. */
+/** Administration → Translation: how messages in other languages are translated. */
 export function TranslationSettings() {
   const config = useQuery({
     queryKey: ['translation-config'],

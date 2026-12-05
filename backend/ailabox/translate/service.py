@@ -1,4 +1,4 @@
-"""Settings → Translation, and translating a message (once; the result is kept)."""
+"""Administration → Translation, and translating a message (once; the result is kept)."""
 
 from __future__ import annotations
 

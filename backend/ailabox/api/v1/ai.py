@@ -1,4 +1,4 @@
-"""Settings → AI: which models Ailabox uses, checked and saved from the app.
+"""Administration → AI: which models Ailabox uses, checked and saved from the app.
 
 Administrators only. What's saved here is stored in the database and wins over the
 configuration file (ailabox/ai/runtime.py); every process picks it up within seconds.

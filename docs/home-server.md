@@ -21,7 +21,7 @@ WireGuard.
 2. **Tell Stalwart to trust the VPS.** A plain port forward makes every message look as
    if it came from the VPS, which breaks spam checks and SPF, and one ban on the VPS
    shuts everyone out. Instead, the VPS sends the real sender's address with the PROXY
-   protocol, and Stalwart believes it from the VPS only. In **Settings → Mail server →
+   protocol, and Stalwart believes it from the VPS only. In **Administration → Mail server →
    Relay in front**, add the address the VPS's connections arrive from to port 25 (and
    to any other port it forwards), then restart Stalwart (`docker compose restart
    stalwart`). Other servers connecting directly are unaffected. That address isn't
@@ -45,11 +45,11 @@ WireGuard.
    With HAProxy, use `mode tcp` and `send-proxy-v2` on the server line.
 4. **DNS.** Add an A (and AAAA) record such as `mx.example.com` for the VPS's public
    address. On Cloudflare, leave it **DNS only** (grey cloud): Cloudflare's proxy
-   doesn't carry mail. Then set the mail server name in **Settings → Domains** to that
+   doesn't carry mail. Then set the mail server name in **Administration → Domains** to that
    name, so Stalwart greets other servers with it.
 5. **Check from outside**: `telnet mx.example.com 25` from another network should show
    `220 mx.example.com ...`.
-6. **Switch the MX** records (shown in Settings → Domains) to the new name when you're
+6. **Switch the MX** records (shown in Administration → Domains) to the new name when you're
    ready. Mail from before keeps arriving at the old provider; import it from there.
 
 For sending, use a relay (see [DNS and deliverability](dns.md)): home addresses are
@@ -63,7 +63,7 @@ Cloudflare, and mail doesn't pass through Cloudflare's proxy), and a home server
 usually can't answer Let's Encrypt's web challenge.
 
 If your domain's DNS is on Cloudflare, Ailabox can get a Let's Encrypt certificate
-through DNS instead: **Settings → Domains → your domain → Advanced → Certificate**.
+through DNS instead: **Administration → Domains → your domain → Advanced → Certificate**.
 Paste a Cloudflare API token with **Zone → Zone → Read** and **Zone → DNS → Edit**,
 limited to that domain. The certificate covers the domain and every name under it
 (`*.example.com`), so it includes your mail server's name, and it renews itself.

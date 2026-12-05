@@ -3333,7 +3333,7 @@ export interface components {
             llm_languages: string[];
             /**
              * Llm Available
-             * @description A language model may read mail (Settings → AI).
+             * @description A language model may read mail (Administration → AI).
              */
             llm_available: boolean;
             /** Installed */
@@ -5681,7 +5681,7 @@ export interface components {
             disclaimer: string;
             /**
              * Summary Status
-             * @description ready: written; writing: being written; waiting: the model is unavailable; off: turned off in Settings → AI; no_model: needs a language model allowed to read mail.
+             * @description ready: written; writing: being written; waiting: the model is unavailable; off: turned off in Administration → AI; no_model: needs a language model allowed to read mail.
              * @enum {string}
              */
             summary_status: "ready" | "writing" | "waiting" | "off" | "no_model";

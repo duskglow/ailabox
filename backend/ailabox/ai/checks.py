@@ -1,6 +1,6 @@
 """Checking the AI providers work, and how fast they are.
 
-Used by ``ailabox ai-check`` and by the Check button in Settings → AI.
+Used by ``ailabox ai-check`` and by the Check button in Administration → AI.
 """
 
 from __future__ import annotations

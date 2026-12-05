@@ -20,7 +20,7 @@ const LLM_PROVIDERS: [ConfigIn['llm_provider'], string][] = [
   ['anthropic', 'Claude (Anthropic, a cloud service)'],
 ]
 
-/** Settings → AI: where embeddings and the language model run, and what the model may read. */
+/** Administration → AI: where embeddings and the language model run, and what the model may read. */
 export function AISettings() {
   const config = useQuery({
     queryKey: ['ai-config'],

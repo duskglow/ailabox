@@ -1,7 +1,7 @@
 """AI settings chosen in the app, stored in the database.
 
 The ``[ai]`` section of ailabox.toml (or AILABOX_AI__* variables) is only a starting
-point: what an administrator saves in Settings → AI is stored here and wins. Every
+point: what an administrator saves in Administration → AI is stored here and wins. Every
 process (the API, the worker) checks for changes every few seconds and switches over
 without a restart. API keys are stored encrypted with the instance secret key.
 """

@@ -27,7 +27,7 @@ function when(iso: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString()
 }
 
-/** Settings → Mail server: problems, port tests, relay trust, bans and Stalwart's log. */
+/** Administration → Mail server: problems, port tests, relay trust, bans and Stalwart's log. */
 export function MailServerSettings() {
   const [logIp, setLogIp] = useState('')
   return (

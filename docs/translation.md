@@ -14,12 +14,12 @@ Search with `lang:`, e.g. `lang:tr` or `lang:turkish`.
 
 ## Choosing how to translate
 
-**Settings → Translation** (administrators). Choose one:
+**Administration → Translation** (administrators). Choose one:
 
 | Choice | Runs where | Notes |
 |---|---|---|
 | **Built in** (the default) | this server's processor | Nothing to install by hand: add the languages you need in the settings. Mail never leaves the server. |
-| **The language model** | wherever Settings → AI points | No extra setup. Slower and less literal; only offered when a language model may read mail. |
+| **The language model** | wherever Administration → AI points | No extra setup. Slower and less literal; only offered when a language model may read mail. |
 | **Another server** | a LibreTranslate server you run | Fastest with a GPU. The message text is sent to that server. |
 | **Off** | | No translations are offered. |
 
@@ -30,7 +30,7 @@ those is never offered a translation.
 
 The small translation models that Built in and LibreTranslate use do badly with some
 languages, Japanese, Korean and Chinese especially: they garble sentences and names. So
-when a language model may read mail (Settings → AI), messages in the languages under
+when a language model may read mail (Administration → AI), messages in the languages under
 **Use the language model instead for** (Japanese, Korean and Chinese to start with) are
 translated by the language model, whichever choice is made above. It's slower but much
 better at them. Its translations say so, with a warning that a language model can get
@@ -62,7 +62,7 @@ for is rejected.
 If you run llama.cpp (or Ollama) on a GPU machine, there are two ways to use it for
 translation:
 
-- **The language model**: choose it in Settings → Translation, with no extra setup.
+- **The language model**: choose it in Administration → Translation, with no extra setup.
   It uses the model you already have, so it's slower than a dedicated translator and
   translates more freely.
 - **LibreTranslate on the same machine**: llama.cpp can't load translation models
@@ -95,7 +95,7 @@ volumes:
   lt_models:
 ```
 
-Then choose **Another server** in Settings → Translation, enter its address (for
+Then choose **Another server** in Administration → Translation, enter its address (for
 example `http://gpu-box.lan:5000`) and an API key if you set one up, and press
 **Check**.
 

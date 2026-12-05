@@ -235,12 +235,169 @@ input:focus {
   color: var(--text);
 }
 
-/* Main layout: views rail, message list, reader */
+/* Main layout: the top bar, any banners, then views rail, message list, reader */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
 
 .shell {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: var(--rail-width, 232px) minmax(300px, 400px) minmax(0, 1fr);
-  height: 100vh;
+}
+
+/* The bar across the top: logo, then Help, Administration and the account menu */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 2.75rem;
+  flex: none;
+  padding: 0 0.6rem 0 1.15rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.bar-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.bar-button:hover:not(:disabled),
+.bar-button[aria-expanded='true'] {
+  background: var(--border);
+  color: var(--text);
+}
+
+.icon-dot {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 2px var(--surface-2);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.phone-only {
+  display: none;
+}
+
+/* Menus that open from a button */
+
+.menu {
+  position: relative;
+}
+
+.menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.3rem);
+  z-index: 40;
+  min-width: 14rem;
+  max-width: min(20rem, calc(100vw - 1.5rem));
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.menu-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.4rem 0.65rem;
+  border: none;
+  border-radius: calc(var(--radius) - 3px);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible,
+.menu-item:hover:not(:disabled) {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.menu-hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.menu-heading {
+  padding: 0.35rem 0.65rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-heading strong {
+  color: var(--text);
+}
+
+.menu-sep {
+  margin: 0.3rem 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.shortcuts {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.shortcuts td {
+  padding: 0.3rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.shortcuts td:first-child {
+  width: 40%;
+  white-space: nowrap;
 }
 
 .rail {
@@ -409,6 +566,15 @@ input:focus {
 @media (max-width: 600px) {
   .rail-resize {
     display: none;
+  }
+
+  /* The sidebar's search button is hidden here: the top bar has one instead. */
+  .phone-only {
+    display: inline-flex;
+  }
+
+  .topbar {
+    padding-left: 0.75rem;
   }
 
   .shell {
@@ -2938,12 +3104,12 @@ a.link:hover {
 /* Phones: the visible height (not the one behind the address bar), and room for
    notches and the home indicator when installed. */
 @supports (height: 100dvh) {
-  .shell {
+  .app {
     height: 100dvh;
   }
 }
 
-.shell {
+.app {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
 }
@@ -3192,7 +3358,7 @@ a.link:hover {
   }
 }
 
-/* Settings → AI */
+/* Administration → AI */
 
 .ai-form .field {
   margin-top: 0.6rem;
@@ -3469,7 +3635,7 @@ a.link:hover {
   display: block;
 }
 
-/* Settings → Mail server */
+/* Administration → Mail server */
 
 .inline-fields.wrap {
   flex-wrap: wrap;
@@ -3585,7 +3751,7 @@ a.link:hover {
   background: var(--danger);
   color: #fff;
   font-size: 0.85rem;
-  padding: calc(0.35rem + env(safe-area-inset-top)) 0.75rem 0.35rem;
+  padding: 0.35rem 0.75rem;
   text-align: center;
   position: relative;
   z-index: 5;

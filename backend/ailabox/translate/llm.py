@@ -1,4 +1,4 @@
-"""Translation by the language model set up under Settings → AI.
+"""Translation by the language model set up under Administration → AI.
 
 No extra software, but slower and freer than a translation model. Long mail goes in
 chunks. The text is untrusted: the prompt says to translate whatever it says, and the

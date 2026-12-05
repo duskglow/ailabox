@@ -8356,7 +8356,7 @@
           "llm_available": {
             "type": "boolean",
             "title": "Llm Available",
-            "description": "A language model may read mail (Settings \u2192 AI)."
+            "description": "A language model may read mail (Administration \u2192 AI)."
           },
           "installed": {
             "items": {
@@ -13918,7 +13918,7 @@
               "no_model"
             ],
             "title": "Summary Status",
-            "description": "ready: written; writing: being written; waiting: the model is unavailable; off: turned off in Settings \u2192 AI; no_model: needs a language model allowed to read mail."
+            "description": "ready: written; writing: being written; waiting: the model is unavailable; off: turned off in Administration \u2192 AI; no_model: needs a language model allowed to read mail."
           },
           "summary": {
             "items": {

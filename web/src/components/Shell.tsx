@@ -41,9 +41,9 @@ import { CommandBar, type Command } from './CommandBar'
 import { ContactsDialog, type ContactSeed } from './ContactsDialog'
 import type { SentInfo } from './Composer'
 import { ConversationList } from './ConversationList'
-import { Logo } from './Logo'
-import { SecuritySettings } from './SecuritySettings'
-import { SETTINGS_TABS, type SettingsTab } from '../lib/settingsTabs'
+import { ShortcutsDialog, TopBar } from './TopBar'
+import { SettingsDialog } from './SettingsDialog'
+import { isAdminTab, SETTINGS_TABS, type SettingsTab } from '../lib/settingsTabs'
 import { MailServerBanner } from './MailServerBanner'
 import { RulesDialog } from './RulesDialog'
 import { SendersDialog } from './SendersDialog'
@@ -92,6 +92,7 @@ export function Shell({ user }: { user: User }) {
     () => new URLSearchParams(window.location.search).get('thread'),
   )
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(() => {
     // ?settings=domains and the like, from the first-run screen.
     const tab = new URLSearchParams(window.location.search).get('settings')
@@ -403,7 +404,12 @@ export function Shell({ user }: { user: User }) {
         setPaletteOpen((v) => !v)
         return
       }
-      if (paletteOpen || settingsOpen || snoozeFor || contacts || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
+      if (paletteOpen || settingsOpen || shortcutsOpen || snoozeFor || contacts || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.key === '?') {
+        e.preventDefault()
+        setShortcutsOpen(true)
+        return
+      }
       if (mode === 'calendar') return
       if (mode === 'today' && ['j', 'k', 'ArrowDown', 'ArrowUp', 'Enter', 'o', 'x'].includes(e.key)) return
       if (composer && (e.target as HTMLElement | null)?.closest('.composer')) return
@@ -533,14 +539,18 @@ export function Shell({ user }: { user: User }) {
       : []),
     { id: 'settings', label: 'Settings', group: 'Account', run: () => setSettingsTab('mail') },
     { id: 'addresses', label: 'New address or alias…', group: 'Account', run: () => setSettingsTab('addresses') },
-    { id: 'encryption', label: 'Encryption keys (OpenPGP)', group: 'Account', run: () => setSettingsTab('encryption') },
+    { id: 'encryption', label: 'Encryption keys (OpenPGP, S/MIME)', group: 'Account', run: () => setSettingsTab('encryption') },
+    { id: 'security', label: 'Sign-in and security: two-step sign-in, API tokens', group: 'Account', run: () => setSettingsTab('security') },
     ...(user.is_admin
       ? [
-          { id: 'domains', label: 'Domains and DNS', group: 'Account', run: () => setSettingsTab('domains') },
-          { id: 'import', label: 'Import mail from another provider', group: 'Account', run: () => setSettingsTab('import') },
-          { id: 'server', label: 'Mail server: ports, bans and log', group: 'Account', run: () => setSettingsTab('server') },
+          { id: 'domains', label: 'Domains and DNS', group: 'Administration', run: () => setSettingsTab('domains') },
+          { id: 'server', label: 'Mail server: ports, bans and log', group: 'Administration', run: () => setSettingsTab('server') },
+          { id: 'ai', label: 'AI: language and embedding models', group: 'Administration', run: () => setSettingsTab('ai') },
+          { id: 'translation', label: 'Translation', group: 'Administration', run: () => setSettingsTab('translation') },
+          { id: 'import', label: 'Import mail from another provider', group: 'Administration', run: () => setSettingsTab('import') },
         ]
       : []),
+    { id: 'shortcuts', label: 'Keyboard shortcuts', group: 'Help', run: () => setShortcutsOpen(true) },
     { id: 'logout', label: 'Sign out', group: 'Account', run: () => logout.mutate() },
   ]
 
@@ -563,20 +573,25 @@ export function Shell({ user }: { user: User }) {
   )
 
   return (
-    <div
-      className={['shell', openThread && 'reading', mode === 'today' && 'today-mode'].filter(Boolean).join(' ')}
-      style={railWidth ? ({ '--rail-width': `${railWidth}px` } as CSSProperties) : undefined}
-    >
+    <div className="app">
       {!online && (
         <div className="offline-banner" role="status">
           You're offline. Ailabox will catch up when you're connected again.
         </div>
       )}
+      <TopBar
+        user={user}
+        onSettings={setSettingsTab}
+        onSearch={() => setPaletteOpen(true)}
+        onShortcuts={() => setShortcutsOpen(true)}
+        onSignOut={() => logout.mutate()}
+      />
       {online && user.is_admin && <MailServerBanner onOpen={() => setSettingsTab('server')} />}
+    <div
+      className={['shell', openThread && 'reading', mode === 'today' && 'today-mode'].filter(Boolean).join(' ')}
+      style={railWidth ? ({ '--rail-width': `${railWidth}px` } as CSSProperties) : undefined}
+    >
       <nav className="rail" aria-label="Mailboxes">
-        <div className="rail-head">
-          <Logo />
-        </div>
         <button className="primary compose-button" onClick={() => compose({ kind: 'new' })} title="New message (c)">
           ✎ Compose
         </button>
@@ -664,9 +679,6 @@ export function Shell({ user }: { user: User }) {
           </button>
           <button className="link" onClick={() => setSortOpen(true)}>
             Sort
-          </button>
-          <button className="link" onClick={() => setSettingsTab('mail')}>
-            {user.username}
           </button>
         </div>
         <RailResizer width={railWidth} onChange={setRailWidth} />
@@ -1048,9 +1060,9 @@ export function Shell({ user }: { user: User }) {
       )}
       {paletteOpen && <CommandBar commands={commands} onClose={() => setPaletteOpen(false)} />}
       {settingsTab && (
-        <SecuritySettings
+        <SettingsDialog
           user={user}
-          tab={settingsTab}
+          tab={isAdminTab(settingsTab) && !user.is_admin ? 'mail' : settingsTab}
           onTab={setSettingsTab}
           onClose={() => setSettingsTab(null)}
         />
@@ -1084,6 +1096,8 @@ export function Shell({ user }: { user: User }) {
           )}
         </WhenDialog>
       )}
+      {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
+    </div>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-"""Testing the mail server's ports, for Settings → Mail server.
+"""Testing the mail server's ports, for Administration → Mail server.
 
 Each port is tested twice:
 

@@ -118,7 +118,7 @@ class StalwartSettings(BaseModel):
         "/var/log/stalwart",
         description=(
             "Where Stalwart writes its log files (stalwart.log.YYYY-MM-DD), shared with "
-            "Ailabox for Settings → Mail server. Empty turns the log view off."
+            "Ailabox for Administration → Mail server. Empty turns the log view off."
         ),
     )
     log_days: int = Field(
@@ -130,7 +130,7 @@ class StalwartSettings(BaseModel):
 class AISettings(BaseModel):
     """Embedding and language-model providers. Everything AI is optional.
 
-    Usually chosen in the app, under Settings → AI; what's saved there takes precedence
+    Usually chosen in the app, under Administration → AI; what's saved there takes precedence
     over these values, which then only serve as a starting point.
     """
 
@@ -337,7 +337,7 @@ class TranslationSettings(BaseModel):
         "/var/lib/ailabox/models",
         description=(
             "Directory for the built-in translator's language packs (downloaded from "
-            "Settings → Translation). Keep it on a volume so packs survive upgrades."
+            "Administration → Translation). Keep it on a volume so packs survive upgrades."
         ),
     )
     index_url: str = Field(

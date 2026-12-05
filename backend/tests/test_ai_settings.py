@@ -1,4 +1,4 @@
-"""Settings → AI: saving, checking and going back to the configuration file's settings,
+"""Administration → AI: saving, checking and going back to the configuration file's settings,
 with keys stored encrypted and changes picked up without a restart."""
 
 from __future__ import annotations

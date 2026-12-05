@@ -2,7 +2,7 @@
 
 A pack translates one direction (Turkish to English, say) and is about 100 to 150 MB.
 Packs are downloaded from the Argos package index when you install a language in
-Settings → Translation, and kept in ``translation.models_dir``. Languages without a
+Administration → Translation, and kept in ``translation.models_dir``. Languages without a
 direct pack are translated through English. A loaded pack uses about 200 to 300 MB of
 memory and is unloaded after ``IDLE_SECONDS`` without use.
 """

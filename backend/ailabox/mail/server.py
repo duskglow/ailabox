@@ -1,4 +1,4 @@
-"""The mail server's health, for Settings → Mail server and the admin's warning banner.
+"""The mail server's health, for Administration → Mail server and the admin's warning banner.
 
 Problems are things that stop mail or quietly weaken checks, each with the fix Ailabox
 can make:

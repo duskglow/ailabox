@@ -12,26 +12,28 @@ import { LabelSuggestionSettings } from './LabelSuggestionSettings'
 import { NotificationSettings } from './NotificationSettings'
 import { SendingSettings } from './SendingSettings'
 import { TranslationSettings } from './TranslationSettings'
-import type { SettingsTab } from '../lib/settingsTabs'
+import { isAdminTab, type SettingsTab } from '../lib/settingsTabs'
 
 // Administrators only, and rarely opened: loaded when the tab is.
 const MailServerSettings = lazy(() =>
   import('./MailServerSettings').then((m) => ({ default: m.MailServerSettings })),
 )
 
-const TABS: { id: SettingsTab; label: string; admin?: boolean }[] = [
+// Your own account's settings, and the server's (administrators only). Each opens as its
+// own dialog, from the account menu or the administration menu in the top bar.
+const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'mail', label: 'Mail' },
   { id: 'addresses', label: 'Addresses' },
   { id: 'encryption', label: 'Encryption' },
-  { id: 'domains', label: 'Domains', admin: true },
-  { id: 'import', label: 'Import', admin: true },
-  { id: 'ai', label: 'AI', admin: true },
-  { id: 'translation', label: 'Translation', admin: true },
-  { id: 'server', label: 'Mail server', admin: true },
-  { id: 'security', label: 'Security' },
+  { id: 'security', label: 'Sign-in and security' },
+  { id: 'domains', label: 'Domains' },
+  { id: 'server', label: 'Mail server' },
+  { id: 'ai', label: 'AI' },
+  { id: 'translation', label: 'Translation' },
+  { id: 'import', label: 'Import' },
 ]
 
-export function SecuritySettings({
+export function SettingsDialog({
   user,
   tab,
   onTab,
@@ -47,7 +49,8 @@ export function SecuritySettings({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
-  const tabs = TABS.filter((t) => !t.admin || user.is_admin)
+  const admin = isAdminTab(tab) && user.is_admin
+  const tabs = TABS.filter((t) => isAdminTab(t.id) === admin)
 
   return (
     <div className="overlay" onMouseDown={onClose}>
@@ -55,16 +58,16 @@ export function SecuritySettings({
         className="dialog settings-dialog"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="security-title"
+        aria-labelledby="settings-title"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <header className="dialog-head">
-          <h2 id="security-title">Settings</h2>
+          <h2 id="settings-title">{admin ? 'Administration' : 'Settings'}</h2>
           <button className="link" onClick={onClose} aria-label="Close">
             Close
           </button>
         </header>
-        <div className="tabs" role="tablist" aria-label="Settings sections">
+        <div className="tabs" role="tablist" aria-label={admin ? 'Administration sections' : 'Settings sections'}>
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -88,8 +91,8 @@ export function SecuritySettings({
           )}
           {tab === 'addresses' && <AddressSettings isAdmin={user.is_admin} />}
           {tab === 'encryption' && <EncryptionSettings />}
-          {tab === 'ai' && <AISettings />}
-          {tab === 'translation' && <TranslationSettings />}
+          {tab === 'ai' && user.is_admin && <AISettings />}
+          {tab === 'translation' && user.is_admin && <TranslationSettings />}
           {tab === 'domains' && user.is_admin && <DomainSettings />}
           {tab === 'import' && user.is_admin && <ImportSettings />}
           {tab === 'server' && user.is_admin && (

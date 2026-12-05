@@ -1,4 +1,4 @@
-"""Settings → Mail server: problems, connection tests, bans, relay trust and logs.
+"""Administration → Mail server: problems, connection tests, bans, relay trust and logs.
 
 Administrators only. Everything here is Stalwart's own state (see ailabox/stalwart.py),
 except the logs, which are Stalwart's log files shared with Ailabox (ailabox/mail/

@@ -6,8 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- A bar across the top holds Help, Administration and your account. Settings for your
+  own mail (Mail, Addresses, Encryption, Sign-in and security) and settings for the
+  whole server (Domains, Mail server, AI, Translation, Import) are now separate dialogs.
+  Help has the documentation, keyboard shortcuts (also <kbd>?</kbd>), a link to report
+  problems and the version. On phones, the bar has a search button too.
+
 ### Added
-- Settings → Mail server, for administrators: problems with the mail server and their
+- Administration → Mail server: problems with the mail server and their
   fixes, a test of every mail port (straight to the mail server and through its public
   name, showing the address the mail server saw), relay trust (PROXY protocol) for each
   port, adding port 587, blocked and never-banned addresses, when to ban and for how

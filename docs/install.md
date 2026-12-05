@@ -74,12 +74,12 @@ choose **Use a mailbox that's already on this server** instead.
 
 ## 6. Finish the DNS records and bring your mail
 
-- **Settings → Domains** lists every DNS record your domain needs, including DKIM,
+- **Administration → Domains** lists every DNS record your domain needs, including DKIM,
   and checks them. The mail server's host name is at the top, if you need to change it.
   If your server can't send mail directly (many home and cloud connections can't), set up
   **Sending through a relay** on the same page; see
   [DNS and deliverability](dns.md#sending-through-a-relay).
-- **Settings → Import** copies mail in from Gmail, Proton (through Proton Mail Bridge),
+- **Administration → Import** copies mail in from Gmail, Proton (through Proton Mail Bridge),
   any IMAP server, or mbox and Maildir files. See [Migrating](migration.md).
 - Running on a machine at home? See [Running at home](home-server.md) for receiving
   mail through a small VPS and getting a certificate.

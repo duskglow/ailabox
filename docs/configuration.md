@@ -157,7 +157,7 @@ How often the worker checks each mailbox for changes. Changes made in Ailabox it
 - Default: `"/var/log/stalwart"`
 - Environment: `AILABOX_STALWART__LOG_DIR`
 
-Where Stalwart writes its log files (stalwart.log.YYYY-MM-DD), shared with Ailabox for Settings → Mail server. Empty turns the log view off.
+Where Stalwart writes its log files (stalwart.log.YYYY-MM-DD), shared with Ailabox for Administration → Mail server. Empty turns the log view off.
 
 
 ### `stalwart.log_days`
@@ -173,7 +173,7 @@ How many days of Stalwart's log files to keep. 0 keeps them all.
 
 Embedding and language-model providers. Everything AI is optional.
 
-Usually chosen in the app, under Settings → AI; what's saved there takes precedence
+Usually chosen in the app, under Administration → AI; what's saved there takes precedence
 over these values, which then only serve as a starting point.
 
 
@@ -464,7 +464,7 @@ Where translation models are kept. Choosing how to translate is done in the app.
 - Default: `"/var/lib/ailabox/models"`
 - Environment: `AILABOX_TRANSLATION__MODELS_DIR`
 
-Directory for the built-in translator's language packs (downloaded from Settings → Translation). Keep it on a volume so packs survive upgrades.
+Directory for the built-in translator's language packs (downloaded from Administration → Translation). Keep it on a volume so packs survive upgrades.
 
 
 ### `translation.index_url`

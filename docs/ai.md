@@ -12,7 +12,7 @@ Everything works without AI. Two optional kinds of model add features:
 
 ## Setting them up
 
-Open **Settings → AI** (administrators only). For each kind of model, choose where it
+Open **Administration → AI** (administrators only). For each kind of model, choose where it
 runs and fill in its address and model name; **Check** tries the settings without
 saving them, by embedding a few invented sentences and asking the language model a short
 question. **Save** applies them within a few seconds, without restarting anything. The
@@ -25,7 +25,7 @@ sort it. API keys are stored encrypted.
 
 The `[ai]` section of `ailabox.toml` (see the [configuration reference](configuration.md))
 still works as a starting point, for example for automated installs. Anything saved in
-Settings → AI takes precedence; **Use the configuration file's settings** goes back to
+Administration → AI takes precedence; **Use the configuration file's settings** goes back to
 it. The examples below show the settings for common setups; the same values go into the
 page's fields.
 

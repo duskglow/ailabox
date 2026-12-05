@@ -1,6 +1,6 @@
 # The mail server
 
-Ailabox's mail server is [Stalwart](https://stalw.art/). **Settings → Mail server**
+Ailabox's mail server is [Stalwart](https://stalw.art/). **Administration → Mail server**
 (administrators only) shows how it's doing and lets you fix the common problems
 without going into Stalwart itself:
 
@@ -30,7 +30,7 @@ it next starts).
 
 - **Mail server**: straight to Stalwart's container. If this fails, Stalwart itself
   isn't answering on that port.
-- **Through your public name**: to the mail server name in Settings → Domains, the way
+- **Through your public name**: to the mail server name in Administration → Domains, the way
   the internet reaches you, through your relay or router. This test starts from your
   own server, and some home routers can't loop a connection back in (no "hairpin NAT"),
   so a failure here isn't always a failure for everyone else.
