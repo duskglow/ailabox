@@ -301,6 +301,36 @@ def risk_report(
     asyncio.run(_with_db(run))
 
 
+@app.command("day-report")
+def day_report(
+    day: Annotated[
+        str, typer.Option(help="The day, YYYY-MM-DD. Default: today, in each account's zone.")
+    ] = "",
+    tz: Annotated[str, typer.Option(help="Time zone. Default: the one Today last used.")] = "",
+) -> None:
+    """One day's Day View records, as a card would group them, and its count. Read-only."""
+    from datetime import date as date_type
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from sqlalchemy import select
+
+    from ailabox.ai.records import report
+    from ailabox.db.models import Account, Brief
+
+    async def run(db: Any) -> None:
+        for account in await db.scalars(select(Account).where(Account.jmap_account_id.isnot(None))):
+            zone = tz or await db.scalar(
+                select(Brief.tz).where(Brief.account_id == account.id)
+                .order_by(Brief.day.desc()).limit(1)
+            ) or "UTC"  # fmt: skip
+            when = date_type.fromisoformat(day) if day else datetime.now(ZoneInfo(zone)).date()
+            typer.echo(f"== {account.email_address or account.id}")
+            await report(db, account.id, when, zone, typer.echo)
+
+    asyncio.run(_with_db(run))
+
+
 @app.command()
 def openapi(
     output: Annotated[

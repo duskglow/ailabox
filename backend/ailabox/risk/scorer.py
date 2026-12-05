@@ -76,6 +76,13 @@ def own_text(email: dict[str, Any]) -> str:
     return plain or (html_to_text(html) if html else "")
 
 
+def is_authenticated(email: dict[str, Any], trusted: set[str]) -> bool:
+    """The sender's domain passed DMARC, as recorded by a server we trust."""
+    auth = email.get("header:Authentication-Results:asText:all") or []
+    verdicts = checks.authentication([clean(h, 4000) for h in auth[:10]], trusted)
+    return bool(verdicts and verdicts.get("dmarc") == "pass")
+
+
 def message_findings(
     message: Message,
     email: dict[str, Any] | None,
@@ -192,6 +199,19 @@ async def score_pending(
                 for m in theirs
             ],
         )
+        # What the language model thought, for mail scored before: (score, its finding).
+        earlier: dict[uuid.UUID, tuple[float | None, list[dict[str, Any]]]] = {
+            row.message_id: (
+                row.model_score,
+                [f for f in (row.reasons or []) if f.get("code") == "model"],
+            )
+            for row in await db.scalars(
+                select(MessageRisk).where(
+                    MessageRisk.message_id.in_([m.id for m in batch]),
+                    MessageRisk.model_score.isnot(None),
+                )
+            )
+        }
         now = utcnow()
         theirs_ids = {m.id for m in theirs}
         ocr_since = now - timedelta(days=settings.risk.ocr_days)
@@ -216,10 +236,23 @@ async def score_pending(
                             own_domains, image_text,
                         )  # fmt: skip
                         found += past.get(m.id, [])
+                        # Scored again (new checks): the language model's view stays.
+                        kept = earlier.get(m.id)
+                        if kept is not None:
+                            found += [
+                                checks.Finding(
+                                    "model", int(f.get("weight", 0)), str(f.get("detail", ""))
+                                )
+                                for f in kept[1]
+                            ]
                         result_ = combine(found)
                     else:
                         result_ = Result(0, "ok", [])  # your own mail
-                    await _store(db, m, result_, now, image_text or None)
+                    await _store(
+                        db, m, result_, now, image_text or None,
+                        authenticated=is_authenticated(email, trusted) if email else None,
+                        model_score=earlier[m.id][0] if m.id in earlier else None,
+                    )  # fmt: skip
             except Exception:
                 log.exception("Scam checks: message %s can't be scored; skipping it", m.id)
                 async with db.begin_nested():
@@ -231,7 +264,14 @@ async def score_pending(
 
 
 async def _store(
-    db: AsyncSession, m: Message, r: Result, now: Any, image_text: str | None = None
+    db: AsyncSession,
+    m: Message,
+    r: Result,
+    now: Any,
+    image_text: str | None = None,
+    *,
+    authenticated: bool | None = None,
+    model_score: float | None = None,
 ) -> None:
     stmt = insert(MessageRisk).values(
         message_id=m.id,
@@ -242,6 +282,8 @@ async def _store(
         checks_version=VERSION,
         scored_at=now,
         image_text=image_text,
+        authenticated=authenticated,
+        model_score=model_score,
     )
     await db.execute(
         stmt.on_conflict_do_update(
@@ -253,7 +295,8 @@ async def _store(
                 "checks_version": stmt.excluded.checks_version,
                 "scored_at": stmt.excluded.scored_at,
                 "image_text": stmt.excluded.image_text,
-                "model_score": None,
+                "authenticated": stmt.excluded.authenticated,
+                "model_score": stmt.excluded.model_score,
             },
         )
     )

@@ -25,7 +25,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from ailabox import brief, policy, senders
-from ailabox.ai import backlog
+from ailabox.ai import backlog, records
 from ailabox.ai.classify import classify_pending
 from ailabox.ai.providers import AIError, Embedder, llm_from_settings
 from ailabox.config import Settings
@@ -415,6 +415,12 @@ class Indexer:
             done += await classify_pending(
                 self.jmap, self.sessionmaker, self.settings, self.embedder, self.llm,
                 account_id, jmap_account,
+            )  # fmt: skip
+            # Day View records for mail the classifier doesn't see (filed elsewhere, the
+            # last 30 days when records began), newest first.
+            done += await records.run_step(
+                self.sessionmaker, self.settings, self.llm, account_id,
+                self.embedder.model if self.embedder else None,
             )  # fmt: skip
             # Then a batch of any pass over existing mail; new mail always comes first.
             done += await backlog.run_step(self.sessionmaker, self.embedder, self.llm, account_id)

@@ -248,6 +248,10 @@ class Message(Base):
     risk_pending: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
+    # Set until it has a MessageRecord (Day View, ailabox/ai/records.py).
+    record_pending: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     # Who sent it, for grouping by sender. Postgres keeps these in step with "from".
     sender_email: Mapped[str] = mapped_column(
         Text, Computed(SENDER_EMAIL_SQL, persisted=True), nullable=False
@@ -270,6 +274,12 @@ class Message(Base):
             "account_id",
             "received_at",
             postgresql_where=text("lang_pending AND text_indexed_at IS NOT NULL"),
+        ),
+        Index(
+            "ix_message_record_pending",
+            "account_id",
+            "received_at",
+            postgresql_where=text("record_pending"),
         ),
         Index(
             "ix_message_risk_pending",
@@ -305,6 +315,9 @@ class MessageRisk(Base):
     # Text read from the message's pictures (ailabox/risk/ocr.py), if any: checked like
     # the body, and shown to the language model.
     image_text: Mapped[str | None] = mapped_column(Text)
+    # Whether the sender's domain passed DMARC (None: not known, e.g. scored before this
+    # was kept). Day View trusts monitors and accounts only when it did.
+    authenticated: Mapped[bool | None] = mapped_column(Boolean)
     scored_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
@@ -781,6 +794,54 @@ class PushSubscription(Base):
     failures: Mapped[int] = mapped_column(default=0, nullable=False)
 
     __table_args__ = (Index("ix_push_subscription_account_id", "account_id"),)
+
+
+class MessageRecord(Base):
+    """What a received message is, for Day View (ailabox/ai/records.py).
+
+    Every received message gets one, so a day's messages can always be counted from
+    records: status says whether it was classified, or why not.
+    """
+
+    __tablename__ = "message_record"
+
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("message.id", ondelete="CASCADE"), primary_key=True
+    )
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), nullable=False
+    )
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # classified | unclassified | spam | scam | self | unread (no model read it)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    # conversation | monitor | account | promotional (classified only)
+    kind: Mapped[str | None] = mapped_column(String(16))
+    proposed_kind: Mapped[str | None] = mapped_column(String(16))
+    trust: Mapped[str | None] = mapped_column(String(12))  # trusted | unknown | suspicious
+    needs_you: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    urgency: Mapped[str | None] = mapped_column(String(10))  # low | normal | high | critical
+    deadline: Mapped[date | None] = mapped_column(Date)
+    entity_key: Mapped[str | None] = mapped_column(String(200))
+    entity_label: Mapped[str | None] = mapped_column(String(200))
+    entity_type: Mapped[str | None] = mapped_column(String(40))
+    payload: Mapped[str | None] = mapped_column(String(200))
+    event_state: Mapped[str | None] = mapped_column(String(10))  # firing | resolved | info
+    resolves: Mapped[str | None] = mapped_column(String(200))
+    reading: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    asks: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    turn: Mapped[str | None] = mapped_column(String(8))  # you | them | unclear
+    confidence: Mapped[float | None] = mapped_column()
+    judge: Mapped[str | None] = mapped_column(String(20))
+    catalogue_version: Mapped[int | None] = mapped_column()
+    notes: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+    __table_args__ = (
+        Index("ix_message_record_account_received", "account_id", "received_at"),
+        Index("ix_message_record_account_entity", "account_id", "entity_key"),
+    )
 
 
 class Policy(Base):

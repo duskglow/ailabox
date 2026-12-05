@@ -192,6 +192,16 @@ class AISettings(BaseModel):
             "mail, which writes the one-line notes it's built from."
         ),
     )
+    record_confidence: float = Field(
+        0.6,
+        ge=0,
+        le=1,
+        description=(
+            "Day View: how sure the language model must be of what kind of mail a message "
+            "is (conversation, monitor, account, promotional). Below this, the message is "
+            "counted as unclassified instead."
+        ),
+    )
     today_hide_scams: bool = Field(
         True,
         description=(

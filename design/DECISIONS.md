@@ -98,3 +98,39 @@ worse than the short one: wording matters, and not always in the expected direct
 21. **The evaluation is kept, not the data.** The scripts belong in the repository as a
     tool (with the invented day); results from real mail are summarised here and never
     stored.
+
+## 2026-12-05: phase 1, records
+
+22. **A record per received message, with a status**: classified, unclassified, spam,
+    scam, self, or unread (no model read it). Received means not a draft and not only
+    in Sent or Drafts, wherever it's filed, so mail a rule files past the inbox counts.
+    Spam and scam records keep nothing the model wrote.
+
+23. **Spam is decided the way Today decides junk**: the junk mailbox, marked junk, a
+    sender you called spam, or the learned junk detector at its threshold.
+
+24. **The questions ride along with the classifier's one call** (`ai/questions.py`,
+    version 1): no second model pass for new mail. Mail the classifier doesn't see
+    (filed elsewhere, the backfill) gets the same call from the record step, which
+    changes nothing but the record.
+
+25. **The DMARC result is kept** on the scam score (`authenticated`), so a monitor's
+    and an account's trust can be checked later. Scoring mail again keeps the language
+    model's earlier view of it.
+
+26. **A monitor needs DMARC and a known sender domain** (three or more messages, as the
+    scam checks count it). Anything else the model calls a monitor becomes an account,
+    with a note saying why.
+
+27. **Entity keys are `{sender's registrable domain}:{slug of the label}`**, or a key
+    already listed for that sender. A choice that isn't listed becomes a new key under
+    the sender's own domain, so a message can't attach itself to another sender's
+    entity.
+
+28. **Backfill: the last 30 days, newest first, after new mail.** New mail older than
+    30 days when it arrives (an import) gets no record; the record window and the
+    backfill are the same constant.
+
+29. **Checking before showing**: `ailabox day-report` prints a day as a card would
+    group it, with the footer, counted from records. Phase 2 starts once it reads
+    sensibly against Today on real days.

@@ -27,6 +27,9 @@ log = logging.getLogger(__name__)
 
 BATCH = 256
 NOTIFY_CHANNEL = "ailabox_events"
+# Mail received within this many days gets a Day View record when it arrives (an import
+# of older mail doesn't); the same as the backfill (migration 0024).
+RECORD_DAYS = 30
 
 EMAIL_PROPERTIES = [
     "id",
@@ -445,6 +448,22 @@ class AccountSync:
                             """
                         ),
                         {"a": self.account_id, "ids": created},
+                    )
+                    # Every received message gets a Day View record, wherever it's filed
+                    # (a rule may file it straight past the inbox). Not mail you sent.
+                    await db.execute(
+                        text(
+                            """
+                            UPDATE message m SET record_pending = true
+                            WHERE m.account_id = :a AND m.jmap_id = ANY(:ids) AND NOT m.is_draft
+                              AND m.received_at > now() - make_interval(days => :days)
+                              AND NOT (cardinality(m.mailbox_ids) > 0
+                                       AND m.mailbox_ids <@ CAST(ARRAY(
+                                         SELECT jmap_id FROM mailbox WHERE account_id = :a
+                                           AND role IN ('sent', 'drafts')) AS varchar[]))
+                            """
+                        ),
+                        {"a": self.account_id, "ids": created, "days": RECORD_DAYS},
                     )
                 if destroyed:
                     await db.execute(

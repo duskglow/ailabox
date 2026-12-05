@@ -249,6 +249,15 @@ Default for each person's 'let the language model read my mail' setting (policy 
 Default for each person's Today summary setting (policy ai.today_briefing): a short summary of the day's mail. Needs a language model that may read their mail, which writes the one-line notes it's built from.
 
 
+### `ai.record_confidence`
+
+- Type: `float`
+- Default: `0.6`
+- Environment: `AILABOX_AI__RECORD_CONFIDENCE`
+
+Day View: how sure the language model must be of what kind of mail a message is (conversation, monitor, account, promotional). Below this, the message is counted as unclassified instead.
+
+
 ### `ai.today_hide_scams`
 
 - Type: `bool`
