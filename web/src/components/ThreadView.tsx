@@ -30,6 +30,8 @@ interface Props {
   /** Open the address book with a new contact for this sender. */
   onAddContact: (seed: ContactSeed) => void
   onClose: () => void
+  /** Open another conversation (with conversations off: the whole one this message is in). */
+  onOpenThread?: (threadId: string) => void
 }
 
 export function ThreadView(props: Props) {
@@ -49,6 +51,7 @@ function ThreadBody({
   onEditDraft,
   onAddContact,
   onClose,
+  onOpenThread,
   messages,
 }: Props & { messages: MessageSummary[] }) {
   // Open the latest message and any unread ones, as they were when the conversation
@@ -114,6 +117,11 @@ function ThreadBody({
           )}
         </div>
         <h2 className="thread-subject">{subject}</h2>
+        {threadId.startsWith('m:') && onOpenThread && (
+          <button className="link small" onClick={() => onOpenThread(messages[0].thread_id)}>
+            Show the whole conversation
+          </button>
+        )}
         {snoozedUntil && (
           <p className="notice small">
             Snoozed until {whenText(new Date(snoozedUntil))}. It comes back to the inbox then, or

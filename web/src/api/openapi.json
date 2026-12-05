@@ -589,7 +589,7 @@
           "mail"
         ],
         "summary": "Get Thread",
-        "description": "Every message in a conversation, oldest first.",
+        "description": "Every message in a conversation, oldest first. A list row of one message\n(\"m:<id>\", with conversations turned off) gives just that message.",
         "operationId": "get_thread_api_v1_threads__thread_id__get",
         "parameters": [
           {
@@ -12751,6 +12751,12 @@
             "title": "Undo Seconds",
             "description": "How long a sent message is held so it can be undone (0: send at once).",
             "default": 10
+          },
+          "conversations": {
+            "type": "boolean",
+            "title": "Conversations",
+            "description": "Group messages into conversations in the mail list. Off: one row per message (its id is 'm:<message id>').",
+            "default": true
           }
         },
         "type": "object",
@@ -12775,6 +12781,17 @@
               }
             ],
             "title": "Undo Seconds"
+          },
+          "conversations": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversations"
           }
         },
         "type": "object",

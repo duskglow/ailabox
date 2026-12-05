@@ -12,6 +12,7 @@ import { LabelSuggestionSettings } from './LabelSuggestionSettings'
 import { NotificationSettings } from './NotificationSettings'
 import { PersonalAISettings } from './PersonalAISettings'
 import { PolicySettings } from './PolicySettings'
+import { ReadingSettings } from './ReadingSettings'
 import { SendingSettings } from './SendingSettings'
 import { TranslationSettings } from './TranslationSettings'
 import { useMySettings } from '../lib/mySettings'
@@ -93,6 +94,7 @@ export function SettingsDialog({
           {tab === 'mail' && (
             <>
               <IdentitySettings />
+              <ReadingSettings />
               <SendingSettings />
               <NotificationSettings />
               <LabelSuggestionSettings />

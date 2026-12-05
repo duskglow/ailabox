@@ -10,7 +10,14 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from ailabox.api.v1.mail import Address, Jmap, Linked, WritePrincipal, linked_account
+from ailabox.api.v1.mail import (
+    Address,
+    Jmap,
+    Linked,
+    WritePrincipal,
+    linked_account,
+    thread_ids_of,
+)
 from ailabox.auth.sessions import DB
 from ailabox.db import engine as db_engine
 from ailabox.db.models import Account, Message, ScheduledSend, utcnow
@@ -51,10 +58,16 @@ class Preferences(BaseModel):
         default=DEFAULT_UNDO,
         description="How long a sent message is held so it can be undone (0: send at once).",
     )
+    conversations: bool = Field(
+        default=True,
+        description="Group messages into conversations in the mail list. Off: one row per "
+        "message (its id is 'm:<message id>').",
+    )
 
 
 class PreferencesPatch(BaseModel):
     undo_seconds: UndoSeconds | None = None
+    conversations: bool | None = None
 
 
 def _errors(e: Exception) -> HTTPException:
@@ -86,7 +99,7 @@ async def snooze(body: SnoozeIn, principal: WritePrincipal, db: DB, jmap: Jmap) 
             jmap,
             account.id,
             account.jmap_account_id,
-            body.thread_ids,
+            await thread_ids_of(db, account.id, body.thread_ids),
             until,
         )
     except (MailError, JmapError) as e:
@@ -106,7 +119,7 @@ async def unsnooze(body: UnsnoozeIn, principal: WritePrincipal, db: DB, jmap: Jm
             jmap,
             account.id,
             account.jmap_account_id,
-            body.thread_ids,
+            await thread_ids_of(db, account.id, body.thread_ids),
         )
     except (MailError, JmapError) as e:
         raise _errors(e) from e

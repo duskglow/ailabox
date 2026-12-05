@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- Conversations in the mail list include your replies and messages filed elsewhere:
+  the count, the senders ("me" for you) and the preview cover the whole conversation,
+  as when it's opened. The list is also much faster on big mailboxes. Settings → Mail can
+  turn conversations off, for one row per message.
 - A bar across the top holds Help, Administration and your account. Settings for your
   own mail (Mail, Addresses, Encryption, Sign-in and security) and settings for the
   whole server (Domains, Mail server, AI, Translation, Import) are now separate dialogs.

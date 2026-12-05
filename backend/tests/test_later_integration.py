@@ -202,9 +202,12 @@ async def test_send_later_and_preferences(
     await AccountSync(jmap, sessions, account.id, jmap_account).sync()
 
     # Preferences.
-    assert (await c.get("/api/v1/preferences")).json() == {"undo_seconds": 10}
+    assert (await c.get("/api/v1/preferences")).json() == {
+        "undo_seconds": 10,
+        "conversations": True,
+    }
     r = await c.patch("/api/v1/preferences", json={"undo_seconds": 0}, headers=_csrf(c))
-    assert r.json() == {"undo_seconds": 0}
+    assert r.json() == {"undo_seconds": 0, "conversations": True}
     r = await c.patch("/api/v1/preferences", json={"undo_seconds": 7}, headers=_csrf(c))
     assert r.status_code == 422
 

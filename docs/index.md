@@ -53,3 +53,14 @@ The bar across the top has three menus on the right:
   security**, and signing out.
 
 Everything in them can also be found by name with <kbd>Ctrl</kbd> <kbd>K</kbd>.
+
+## Conversations
+
+The mail list groups a message and its replies, yours included, into one conversation.
+It's listed once, where its latest message is, with how many messages it has, and the
+latest message gives the preview. Opening it shows every message in it, wherever each
+is filed (your replies in Sent too; Trash and Spam only when you're looking there).
+
+To see each message as its own row instead, turn off **Group messages into
+conversations** in **Settings → Mail**. A message opened that way offers **Show the
+whole conversation**.

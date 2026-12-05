@@ -192,6 +192,37 @@ async def test_sync_read_and_act(
     thread = (await c.get(f"/api/v1/threads/{lunch['thread_id']}")).json()
     assert [m["subject"] for m in thread] == ["Lunch on Friday?", "Re: Lunch on Friday?"]
 
+    # Conversations off: one row per message, each opening just itself.
+    r = await c.patch("/api/v1/preferences", json={"conversations": False}, headers=_csrf(c))
+    assert r.status_code == 200 and r.json()["conversations"] is False
+    rows = (await c.get("/api/v1/conversations", params={"mailbox_id": inbox["id"]})).json()
+    assert len(rows["items"]) == 4 and all(i["count"] == 1 for i in rows["items"])
+    reply = next(i for i in rows["items"] if i["subject"] == "Re: Lunch on Friday?")
+    assert reply["thread_id"].startswith("m:")
+    one = (await c.get(f"/api/v1/threads/{reply['thread_id']}")).json()
+    assert [m["subject"] for m in one] == ["Re: Lunch on Friday?"]
+    assert one[0]["thread_id"] == lunch["thread_id"]  # to show the whole conversation
+    r = await c.post(
+        "/api/v1/messages/actions",
+        json={"action": "read", "thread_ids": [reply["thread_id"]]},
+        headers=_csrf(c),
+    )
+    assert r.json()["updated"] == 1  # that message only, not the conversation
+    two = (await c.get("/api/v1/conversations", params={"limit": 2})).json()
+    assert len(two["items"]) == 2 and two["next_cursor"]
+    rest = (
+        await c.get("/api/v1/conversations", params={"limit": 2, "cursor": two["next_cursor"]})
+    ).json()
+    assert not {i["thread_id"] for i in two["items"]} & {i["thread_id"] for i in rest["items"]}
+    r = await c.patch("/api/v1/preferences", json={"conversations": True}, headers=_csrf(c))
+    assert r.json()["conversations"] is True
+    paged = (await c.get("/api/v1/conversations", params={"limit": 2})).json()
+    assert paged["next_cursor"]
+    after = (
+        await c.get("/api/v1/conversations", params={"limit": 2, "cursor": paged["next_cursor"]})
+    ).json()
+    assert [i["subject"] for i in paged["items"] + after["items"]] == subjects
+
     receipt = page["items"][1]
     detail = (await c.get(f"/api/v1/messages/{receipt['message_id']}")).json()
     assert "<script" not in detail["html"] and "tracker.example" not in detail["html"]

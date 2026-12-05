@@ -301,7 +301,8 @@ export interface paths {
         };
         /**
          * Get Thread
-         * @description Every message in a conversation, oldest first.
+         * @description Every message in a conversation, oldest first. A list row of one message
+         *     ("m:<id>", with conversations turned off) gives just that message.
          */
         get: operations["get_thread_api_v1_threads__thread_id__get"];
         put?: never;
@@ -5104,11 +5105,19 @@ export interface components {
              * @enum {integer}
              */
             undo_seconds: 0 | 5 | 10 | 20 | 30;
+            /**
+             * Conversations
+             * @description Group messages into conversations in the mail list. Off: one row per message (its id is 'm:<message id>').
+             * @default true
+             */
+            conversations: boolean;
         };
         /** PreferencesPatch */
         PreferencesPatch: {
             /** Undo Seconds */
             undo_seconds?: (0 | 5 | 10 | 20 | 30) | null;
+            /** Conversations */
+            conversations?: boolean | null;
         };
         /** Problem */
         Problem: {

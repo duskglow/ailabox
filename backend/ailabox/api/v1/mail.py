@@ -408,40 +408,117 @@ async def list_mailboxes(account: Linked, db: DB) -> list[MailboxOut]:
     ]
 
 
+# A conversation is listed where any of its messages is (the mailbox, or the unread ones in
+# it), in the order of its latest message there. It's shown whole: your replies in Sent and
+# messages filed elsewhere count, and the latest of them gives the preview, as in the
+# conversation you open. Trash and Spam don't, unless that's where you're looking.
+# The page is chosen within the mailbox first; only its conversations are gathered whole.
 _CONVERSATIONS_SQL = text(
     """
     WITH t AS (
+      SELECT thread_jmap_id, max(received_at) AS last_at
+      FROM message
+      WHERE account_id = :a
+        AND (CAST(:mb AS text) IS NULL OR CAST(:mb AS text) = ANY(mailbox_ids))
+        AND (CAST(:mb AS text) IS NOT NULL OR NOT (mailbox_ids && CAST(:hidden AS varchar[])))
+        AND (NOT :unread OR NOT is_seen)
+      GROUP BY thread_jmap_id
+    ),
+    page AS (
+      SELECT thread_jmap_id, last_at
+      FROM t
+      WHERE CAST(:cur_at AS timestamptz) IS NULL
+         OR (last_at, thread_jmap_id) < (CAST(:cur_at AS timestamptz), CAST(:cur_id AS text))
+      ORDER BY last_at DESC, thread_jmap_id DESC
+      LIMIT :limit
+    ),
+    whole AS (
       SELECT thread_jmap_id,
-             max(received_at) AS last_at,
              count(*) AS n,
              bool_or(NOT is_seen) AS unread,
              bool_or(is_flagged) AS flagged,
              bool_or(has_attachment) AS attach,
-             array_agg(coalesce(nullif("from"->0->>'name', ''), "from"->0->>'email', '')
-                       ORDER BY received_at) AS senders
+             array_agg(CASE WHEN CAST(:sent AS text) = ANY(mailbox_ids) THEN 'me'
+                            ELSE coalesce(nullif("from"->0->>'name', ''), "from"->0->>'email', '')
+                       END ORDER BY received_at) AS senders
       FROM message
-      WHERE account_id = :a
-        AND (CAST(:mb AS text) IS NULL OR CAST(:mb AS text) = ANY(mailbox_ids))
-        AND (NOT :unread OR NOT is_seen)
+      WHERE account_id = :a AND thread_jmap_id IN (SELECT thread_jmap_id FROM page)
+        AND (CAST(:mb AS text) = ANY(mailbox_ids)
+             OR NOT (mailbox_ids && CAST(:hidden AS varchar[])))
       GROUP BY thread_jmap_id
     )
-    SELECT t.*, m.id AS message_id, m.subject, m.preview, m."from" AS from_, m."to" AS to_,
-           m.mailbox_ids AS latest_mailboxes
-    FROM t
+    SELECT page.thread_jmap_id, page.thread_jmap_id AS list_id, page.last_at,
+           latest.id AS message_id, whole.n, whole.unread, whole.flagged, whole.attach,
+           whole.senders, latest.subject, latest.preview, latest."from" AS from_,
+           latest."to" AS to_, latest.mailbox_ids AS latest_mailboxes
+    FROM page
+    JOIN whole USING (thread_jmap_id)
     JOIN LATERAL (
       SELECT id, subject, preview, "from", "to", mailbox_ids
       FROM message
-      WHERE account_id = :a AND thread_jmap_id = t.thread_jmap_id
-        AND (CAST(:mb AS text) IS NULL OR CAST(:mb AS text) = ANY(mailbox_ids))
+      WHERE account_id = :a AND thread_jmap_id = page.thread_jmap_id
+        AND (CAST(:mb AS text) = ANY(mailbox_ids)
+             OR NOT (mailbox_ids && CAST(:hidden AS varchar[])))
       ORDER BY received_at DESC, id DESC
       LIMIT 1
-    ) m ON true
-    WHERE CAST(:cur_at AS timestamptz) IS NULL
-       OR (t.last_at, m.id) < (CAST(:cur_at AS timestamptz), CAST(:cur_id AS uuid))
-    ORDER BY t.last_at DESC, m.id DESC
+    ) latest ON true
+    ORDER BY page.last_at DESC, page.thread_jmap_id DESC
+    """
+)
+
+# One message per row, for people who turn conversations off. The row's id is
+# "m:<message id>", which the reader, actions and snoozing understand (see split_ids).
+_MESSAGES_SQL = text(
+    """
+    SELECT thread_jmap_id, 'm:' || id::text AS list_id, received_at AS last_at, 1 AS n,
+           NOT is_seen AS unread, is_flagged AS flagged, has_attachment AS attach,
+           ARRAY[CASE WHEN CAST(:sent AS text) = ANY(mailbox_ids) THEN 'me'
+                      ELSE coalesce(nullif("from"->0->>'name', ''), "from"->0->>'email', '')
+                 END] AS senders,
+           id AS message_id, subject, preview, "from" AS from_, "to" AS to_,
+           mailbox_ids AS latest_mailboxes
+    FROM message
+    WHERE account_id = :a
+      AND (CAST(:mb AS text) IS NULL OR CAST(:mb AS text) = ANY(mailbox_ids))
+      AND (CAST(:mb AS text) IS NOT NULL OR NOT (mailbox_ids && CAST(:hidden AS varchar[])))
+      AND (NOT :unread OR NOT is_seen)
+      AND (CAST(:cur_at AS timestamptz) IS NULL
+           OR (received_at, id) < (CAST(:cur_at AS timestamptz), CAST(:cur_id AS uuid)))
+    ORDER BY received_at DESC, id DESC
     LIMIT :limit
     """
 )
+
+MESSAGE_PREFIX = "m:"
+
+
+def split_ids(ids: list[str]) -> tuple[list[str], list[uuid.UUID]]:
+    """List row ids: (conversation ids, message ids from "m:<id>" rows)."""
+    threads: list[str] = []
+    messages: list[uuid.UUID] = []
+    for i in ids:
+        if i.startswith(MESSAGE_PREFIX):
+            try:
+                messages.append(uuid.UUID(i[len(MESSAGE_PREFIX) :]))
+            except ValueError:
+                continue
+        else:
+            threads.append(i)
+    return threads, messages
+
+
+async def thread_ids_of(db: AsyncSession, account_id: uuid.UUID, ids: list[str]) -> list[str]:
+    """The conversations list row ids belong to (snoozing works on whole conversations)."""
+    threads, messages = split_ids(ids)
+    if messages:
+        threads += list(
+            await db.scalars(
+                select(Message.thread_jmap_id).where(
+                    Message.account_id == account_id, Message.id.in_(messages)
+                )
+            )
+        )
+    return sorted(set(threads))
 
 
 @router.get("/conversations", response_model=ConversationPage)
@@ -461,20 +538,29 @@ async def list_conversations(
         if box is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Mailbox not found.")
         mb_jmap = box.jmap_id
-    cur_at, cur_id = None, None
+    grouped = (account.preferences or {}).get("conversations", True) is not False
+    # The cursor is the last row's time and its conversation (or message, one per row).
+    cur_at: datetime | None = None
+    cur_id: str | None = None
     if cursor:
         try:
-            at, mid = cursor.split("|", 1)
-            cur_at, cur_id = datetime.fromisoformat(at), uuid.UUID(mid)
+            at, cur_id = cursor.split("|", 1)
+            cur_at = datetime.fromisoformat(at)
+            if not grouped:
+                uuid.UUID(cur_id)
         except ValueError as e:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Bad cursor.") from e
+    roles = {b.role: b.jmap_id for b in boxes if b.role}
+    hidden = [roles[r] for r in ("trash", "junk") if r in roles and roles[r] != mb_jmap]
     rows = (
         await db.execute(
-            _CONVERSATIONS_SQL,
+            _CONVERSATIONS_SQL if grouped else _MESSAGES_SQL,
             {
                 "a": account.id,
                 "mb": mb_jmap,
                 "unread": unread,
+                "hidden": hidden,
+                "sent": roles.get("sent"),
                 "cur_at": cur_at,
                 "cur_id": cur_id,
                 "limit": limit,
@@ -482,14 +568,16 @@ async def list_conversations(
         )
     ).mappings()
     items = []
+    real_threads: list[str] = []
     for r in rows:
+        real_threads.append(r["thread_jmap_id"])
         senders: list[str] = []
         for s in r["senders"]:
             if s and s not in senders:
                 senders.append(s)
         items.append(
             ConversationOut(
-                thread_id=r["thread_jmap_id"],
+                thread_id=r["list_id"],
                 message_id=r["message_id"],
                 subject=r["subject"],
                 preview=r["preview"],
@@ -504,15 +592,15 @@ async def list_conversations(
                 mailbox_ids=[ids[j] for j in r["latest_mailboxes"] if j in ids],
             )
         )
-    threads = [i.thread_id for i in items]
-    snoozes = await later.snoozed_until(db, account.id, threads)
-    sends = await later.scheduled_for(db, account.id, threads)
-    for i in items:
-        i.snoozed_until = snoozes.get(i.thread_id)
-        i.send_at = sends.get(i.thread_id)
+    snoozes = await later.snoozed_until(db, account.id, real_threads)
+    sends = await later.scheduled_for(db, account.id, real_threads)
+    for i, thread in zip(items, real_threads, strict=True):
+        i.snoozed_until = snoozes.get(thread)
+        i.send_at = sends.get(thread)
+    last = items[-1] if items else None
     next_cursor = (
-        f"{items[-1].received_at.isoformat()}|{items[-1].message_id}"
-        if len(items) == limit
+        f"{last.received_at.isoformat()}|{real_threads[-1] if grouped else last.message_id}"
+        if last is not None and len(items) == limit
         else None
     )
     return ConversationPage(items=items, next_cursor=next_cursor)
@@ -520,11 +608,14 @@ async def list_conversations(
 
 @router.get("/threads/{thread_id}", response_model=list[MessageSummary])
 async def get_thread(thread_id: str, account: Linked, db: DB) -> list[MessageSummary]:
-    """Every message in a conversation, oldest first."""
+    """Every message in a conversation, oldest first. A list row of one message
+    ("m:<id>", with conversations turned off) gives just that message."""
     ids, _ = await _mailbox_maps(db, account.id)
+    threads, messages = split_ids([thread_id])
+    which = Message.id.in_(messages) if messages else Message.thread_jmap_id.in_(threads)
     msgs = await db.scalars(
         select(Message)
-        .where(Message.account_id == account.id, Message.thread_jmap_id == thread_id)
+        .where(Message.account_id == account.id, which)
         .order_by(Message.received_at, Message.id)
     )
     result = [MessageSummary(**_summary(m, ids)) for m in msgs]
@@ -820,19 +911,22 @@ async def message_action(
         conditions.append(Message.id.in_(matches.message_ids))
     if body.message_ids:
         conditions.append(Message.id.in_(body.message_ids))
-    if body.thread_ids:
-        conditions.append(Message.thread_jmap_id.in_(body.thread_ids))
+    threads, single = split_ids(body.thread_ids)
+    if threads:
+        conditions.append(Message.thread_jmap_id.in_(threads))
+    if single:  # list rows of one message, with conversations turned off
+        conditions.append(Message.id.in_(single))
     msgs = list(
         await db.scalars(select(Message).where(Message.account_id == account.id, or_(*conditions)))
     )
-    if body.action in ("flag",) and body.thread_ids:
+    if body.action in ("flag",) and threads:
         # Flagging a conversation flags its latest message only.
         latest: dict[str, Message] = {}
         for m in msgs:
             cur = latest.get(m.thread_jmap_id)
             if cur is None or m.received_at > cur.received_at:
                 latest[m.thread_jmap_id] = m
-        explicit = set(body.message_ids)
+        explicit = set(body.message_ids) | set(single)
         msgs = [m for m in msgs if m.id in explicit] + [
             m for m in latest.values() if m.id not in explicit
         ]

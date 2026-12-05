@@ -942,6 +942,7 @@ export function Shell({ user }: { user: User }) {
               compose({ kind: 'draft', draftId })
             }}
             onAddContact={(seed) => setContacts({ seed })}
+            onOpenThread={setOpenThread}
             onClose={() => setOpenThread(null)}
           />
         ) : (
