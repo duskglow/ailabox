@@ -47,6 +47,14 @@ def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "stalwart: needs a Stalwart test server")
 
 
+@pytest.fixture(autouse=True)
+def _fresh_policies() -> None:
+    """Policies are cached per process for a few seconds; each test starts without."""
+    from ailabox import policy
+
+    policy.forget()
+
+
 @pytest.fixture
 async def app_client() -> AsyncIterator[AsyncClient]:
     """An API client against a freshly reset database."""

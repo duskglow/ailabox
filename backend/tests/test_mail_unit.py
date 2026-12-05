@@ -113,7 +113,7 @@ def test_signing() -> None:
     ],
 )
 def test_proxy_address_policy(ip: str, public: bool) -> None:
-    assert proxy._is_public(ip) is public
+    assert proxy.is_public(ip) is public
 
 
 async def test_proxy_refuses_internal_and_non_images() -> None:

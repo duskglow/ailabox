@@ -25,8 +25,6 @@ LOCAL = {
     "ollama_url": "",
     "llm_temperature": 0.2,
     "llm_disable_thinking": True,
-    "llm_classification": True,
-    "suggest_labels": True,
 }
 
 
@@ -88,7 +86,6 @@ async def test_ai_settings(app_client: AsyncClient, monkeypatch: pytest.MonkeyPa
     assert out["has_api_key"] and out["has_embedding_api_key"]
     assert "api_key" not in out and "invented" not in r.text
     assert settings.ai.api_key.get_secret_value() == "invented-llm-key"
-    assert settings.ai.llm_classification is True
     async with db_engine.session_factory()() as db:
         row = await db.scalar(select(InstanceSetting).where(InstanceSetting.key == runtime.KEY))
         assert row is not None

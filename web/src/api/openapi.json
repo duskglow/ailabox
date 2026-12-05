@@ -6429,6 +6429,150 @@
         }
       }
     },
+    "/api/v1/admin/policies": {
+      "get": {
+        "tags": [
+          "policies"
+        ],
+        "summary": "List Policies",
+        "description": "Every managed setting, with what administrators decided for it.",
+        "operationId": "list_policies_api_v1_admin_policies_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PolicyOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Policies Api V1 Admin Policies Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/policies/{key}": {
+      "put": {
+        "tags": [
+          "policies"
+        ],
+        "summary": "Set Policy",
+        "operationId": "set_policy_api_v1_admin_policies__key__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PolicyOut"
+                  },
+                  "title": "Response Set Policy Api V1 Admin Policies  Key  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/settings": {
+      "get": {
+        "tags": [
+          "policies"
+        ],
+        "summary": "My Settings",
+        "description": "Your managed settings as they apply to you, and what you're allowed to do.",
+        "operationId": "my_settings_api_v1_me_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySettingsOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "policies"
+        ],
+        "summary": "Choose",
+        "description": "Make your own choices. Settings your administrator set for everyone are refused.",
+        "operationId": "choose_api_v1_me_settings_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MySettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySettingsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/smime/certs": {
       "get": {
         "tags": [
@@ -6980,27 +7124,6 @@
             "type": "boolean",
             "title": "Llm Disable Thinking",
             "default": true
-          },
-          "llm_classification": {
-            "type": "boolean",
-            "title": "Llm Classification",
-            "description": "Let the language model read mail to sort it.",
-            "default": false
-          },
-          "suggest_labels": {
-            "type": "boolean",
-            "title": "Suggest Labels",
-            "default": true
-          },
-          "today_briefing": {
-            "type": "boolean",
-            "title": "Today Briefing",
-            "default": true
-          },
-          "today_hide_scams": {
-            "type": "boolean",
-            "title": "Today Hide Scams",
-            "default": true
           }
         },
         "type": "object",
@@ -7008,7 +7131,8 @@
           "embedding_provider",
           "llm_provider"
         ],
-        "title": "AIConfigIn"
+        "title": "AIConfigIn",
+        "description": "Where the models run. What they may do with each person's mail is a policy\n(Administration \u2192 Policies) and each person's own choice (Settings \u2192 AI and translation)."
       },
       "AIConfigOut": {
         "properties": {
@@ -7083,22 +7207,6 @@
             "type": "boolean",
             "title": "Llm Disable Thinking"
           },
-          "llm_classification": {
-            "type": "boolean",
-            "title": "Llm Classification"
-          },
-          "suggest_labels": {
-            "type": "boolean",
-            "title": "Suggest Labels"
-          },
-          "today_briefing": {
-            "type": "boolean",
-            "title": "Today Briefing"
-          },
-          "today_hide_scams": {
-            "type": "boolean",
-            "title": "Today Hide Scams"
-          },
           "default_claude_model": {
             "type": "string",
             "title": "Default Claude Model"
@@ -7128,15 +7236,46 @@
           "ollama_url",
           "llm_temperature",
           "llm_disable_thinking",
-          "llm_classification",
-          "suggest_labels",
-          "today_briefing",
-          "today_hide_scams",
           "default_claude_model",
           "messages",
           "embedded"
         ],
         "title": "AIConfigOut"
+      },
+      "AbilitiesOut": {
+        "properties": {
+          "import_mail": {
+            "type": "boolean",
+            "title": "Import Mail"
+          },
+          "api_tokens": {
+            "type": "boolean",
+            "title": "Api Tokens"
+          },
+          "alias_domains": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "all"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Alias Domains",
+            "description": "Domains you may create addresses on: \"all\", or a list (maybe empty)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "import_mail",
+          "api_tokens",
+          "alias_domains"
+        ],
+        "title": "AbilitiesOut"
       },
       "ActionIn": {
         "properties": {
@@ -7259,7 +7398,7 @@
             },
             "type": "array",
             "title": "Domains",
-            "description": "Domains new addresses can use."
+            "description": "Domains you may create new addresses on."
           }
         },
         "type": "object",
@@ -8291,14 +8430,6 @@
             "title": "Target",
             "default": "en"
           },
-          "read_languages": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 50,
-            "title": "Read Languages"
-          },
           "llm_languages": {
             "items": {
               "type": "string"
@@ -8306,7 +8437,7 @@
             "type": "array",
             "maxItems": 50,
             "title": "Llm Languages",
-            "description": "Translated by the language model instead (when one may read mail)."
+            "description": "Translated by the language model instead, for people who let it read their mail."
           }
         },
         "type": "object",
@@ -8339,13 +8470,6 @@
             "type": "string",
             "title": "Target"
           },
-          "read_languages": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Read Languages"
-          },
           "llm_languages": {
             "items": {
               "type": "string"
@@ -8356,7 +8480,7 @@
           "llm_available": {
             "type": "boolean",
             "title": "Llm Available",
-            "description": "A language model may read mail (Administration \u2192 AI)."
+            "description": "A language model is set up (Administration \u2192 AI)."
           },
           "installed": {
             "items": {
@@ -8380,7 +8504,6 @@
           "remote_url",
           "has_remote_api_key",
           "target",
-          "read_languages",
           "llm_languages",
           "llm_available",
           "installed",
@@ -9057,7 +9180,7 @@
           "llm": {
             "type": "boolean",
             "title": "Llm",
-            "description": "The language model can be used: one is configured and ai.llm_classification allows sending it mail."
+            "description": "The language model can be used: one is configured and your AI settings let it read your mail."
           },
           "llm_hours": {
             "type": "number",
@@ -11322,6 +11445,56 @@
         ],
         "title": "MessageSummary"
       },
+      "MySettingsIn": {
+        "properties": {
+          "choices": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Choices",
+            "description": "Setting key to your choice; null goes back to the default."
+          }
+        },
+        "type": "object",
+        "required": [
+          "choices"
+        ],
+        "title": "MySettingsIn"
+      },
+      "MySettingsOut": {
+        "properties": {
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/SettingOut"
+            },
+            "type": "array",
+            "title": "Settings"
+          },
+          "can": {
+            "$ref": "#/components/schemas/AbilitiesOut"
+          },
+          "llm_configured": {
+            "type": "boolean",
+            "title": "Llm Configured",
+            "description": "The server has a language model set up."
+          },
+          "languages": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Languages",
+            "description": "Language names by code."
+          }
+        },
+        "type": "object",
+        "required": [
+          "settings",
+          "can",
+          "llm_configured",
+          "languages"
+        ],
+        "title": "MySettingsOut"
+      },
       "Offer": {
         "properties": {
           "lang": {
@@ -11499,6 +11672,94 @@
           "number"
         ],
         "title": "PhoneItem"
+      },
+      "PolicyIn": {
+        "properties": {
+          "policy": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy",
+            "description": "The new policy, or None to go back to the built-in default."
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy"
+        ],
+        "title": "PolicyIn"
+      },
+      "PolicyOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "preference",
+              "permission"
+            ],
+            "title": "Kind"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "bool",
+              "languages",
+              "domains"
+            ],
+            "title": "Type"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help"
+          },
+          "built_in": {
+            "title": "Built In",
+            "description": "The value when no administrator has set a policy."
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy",
+            "description": "None: the built-in default applies. Preferences: {\"mode\": \"user\", \"default\": v} (each user chooses) or {\"mode\": \"set\", \"value\": v} (locked for everyone). Permissions: {\"allowed\": bool}, or {\"domains\": \"all\" | [names]} for aliases. For security.require_2fa, \"allowed\" means required."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "type",
+          "group",
+          "label",
+          "help",
+          "built_in",
+          "policy"
+        ],
+        "title": "PolicyOut"
       },
       "Preferences": {
         "properties": {
@@ -13206,6 +13467,65 @@
         ],
         "title": "ServerOut"
       },
+      "SettingOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "bool",
+              "languages",
+              "domains"
+            ],
+            "title": "Type"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "description": "Set by an administrator for everyone."
+          },
+          "default": {
+            "title": "Default",
+            "description": "What applies when you haven't chosen."
+          },
+          "chosen": {
+            "type": "boolean",
+            "title": "Chosen",
+            "description": "You've made your own choice."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "type",
+          "group",
+          "label",
+          "help",
+          "value",
+          "locked",
+          "default",
+          "chosen"
+        ],
+        "title": "SettingOut"
+      },
       "SetupAdminIn": {
         "properties": {
           "setup_token": {
@@ -14526,6 +14846,12 @@
           "totp_enabled": {
             "type": "boolean",
             "title": "Totp Enabled"
+          },
+          "must_set_up_2fa": {
+            "type": "boolean",
+            "title": "Must Set Up 2Fa",
+            "description": "Two-step sign-in is required and not set up yet: until it is, only setting it up (and signing out) works.",
+            "default": false
           }
         },
         "type": "object",

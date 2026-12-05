@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ailabox import keys
+from ailabox import keys, policy
 from ailabox.ai.providers import llm_from_settings
 from ailabox.config import Settings
 from ailabox.db.models import InstanceSetting, MessageTranslation, utcnow
@@ -36,11 +36,14 @@ class TranslationConfig(BaseModel):
     # Japanese, Korean and Chinese): these go to the language model when one may read
     # mail.
     llm_languages: list[str] = Field(default_factory=lambda: ["ja", "ko", "zh"], max_length=50)
+    # For one account (for_account): whether its mail may go to the language model. Not
+    # saved; read_languages above is replaced by the account's own choice.
+    llm_ok: bool = Field(True, exclude=True)
 
 
 def mode_for(config: TranslationConfig, settings: Settings, lang: str) -> Mode:
     """Which engine translates lang."""
-    if config.mode != "off" and lang in config.llm_languages and llm_allowed(settings):
+    if config.mode != "off" and lang in config.llm_languages and llm_allowed(settings, config):
         return "llm"
     return config.mode
 
@@ -76,8 +79,18 @@ async def save(db: AsyncSession, config: TranslationConfig) -> None:
     await db.commit()
 
 
-def llm_allowed(settings: Settings) -> bool:
-    return settings.ai.llm_provider != "none" and settings.ai.llm_classification
+def llm_allowed(settings: Settings, config: TranslationConfig) -> bool:
+    return settings.ai.llm_provider != "none" and config.llm_ok
+
+
+async def for_account(
+    db: AsyncSession, account_id: uuid.UUID, settings: Settings
+) -> TranslationConfig:
+    """The server's translation settings with one account's own choices."""
+    config = await load(db)
+    read = await policy.value(db, account_id, "translate.read_languages", settings)
+    llm_ok = await policy.may_use_llm(db, account_id, settings)
+    return config.model_copy(update={"read_languages": list(read), "llm_ok": llm_ok})
 
 
 def translator(
@@ -88,7 +101,7 @@ def translator(
         return builtin.BuiltinTranslator(settings.translation)
     if mode == "remote" and config.remote_url:
         return RemoteTranslator(config.remote_url, config.remote_api_key)
-    if mode == "llm" and llm_allowed(settings):
+    if mode == "llm" and llm_allowed(settings, config):
         llm = llm_from_settings(settings.ai)
         return LLMTranslator(llm) if llm else None
     return None

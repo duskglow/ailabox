@@ -9,7 +9,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
-from ailabox import brief
+from ailabox import brief, policy
 from ailabox.ai.classify import NEEDS_ACTION, NEEDS_REPLY
 from ailabox.api.v1.mail import Jmap, Linked, WritePrincipal, _own_message, linked_account
 from ailabox.auth.sessions import DB, AppSettings
@@ -110,13 +110,14 @@ async def today(
     await db.commit()
     since = row.seen_at
     ai = settings.ai
+    prefs = await policy.preferences(db, account.id, settings)
     content: dict[str, Any] = row.content or {}
     summary_status: str
-    if not ai.today_briefing:
+    if not prefs["ai.today_briefing"].value:
         summary_status = "off"
     elif row.content is not None:
         summary_status = "ready"
-    elif ai.llm_provider == "none" or not ai.llm_classification:
+    elif ai.llm_provider == "none" or not prefs["ai.read_mail"].value:
         summary_status = "no_model"
     elif row.error:
         summary_status = "waiting"
@@ -138,7 +139,7 @@ async def today(
         mail=items(s.mail),
         subscriptions=[TodaySubscription.model_validate(g) for g in s.subscriptions],
         junk=s.junk,
-        scams_hidden=s.scams if ai.today_hide_scams else 0,
+        scams_hidden=s.scams if prefs["ai.today_hide_scams"].value else 0,
         scams=items(s.scams_shown),
         earlier_unseen=s.earlier_unseen,
         total=s.total_today,

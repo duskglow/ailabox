@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
-from ailabox import senders
+from ailabox import policy, senders
 from ailabox.api.v1.mail import Jmap, Linked, WritePrincipal, linked_account
 from ailabox.auth.sessions import DB, AppSettings
 from ailabox.db import engine as db_engine
@@ -72,10 +72,6 @@ class CategorizeOut(BaseModel):
     queued: int
 
 
-def _llm_allowed(settings: AppSettings) -> bool:
-    return settings.ai.llm_provider != "none" and settings.ai.llm_classification
-
-
 @router.get("", response_model=SendersOut)
 async def list_senders(
     account: Linked,
@@ -102,7 +98,7 @@ async def list_senders(
     return SendersOut(
         total=total,
         messages=messages,
-        llm=_llm_allowed(settings),
+        llm=await policy.may_use_llm(db, account.id, settings),
         senders=[
             SenderOut(
                 key=r.key,
@@ -159,10 +155,12 @@ async def categorize(
     Runs in the background, a few senders at a time; the list shows results as they come.
     """
     account = await linked_account(principal, db)
-    if not _llm_allowed(settings):
+    if not await policy.may_use_llm(db, account.id, settings):
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            detail="The language model isn't set up for reading mail (ai.llm_classification).",
+            detail=(
+                "The language model isn't set up for reading mail (Settings → AI and translation)."
+            ),
         )
     keys = sorted({k.strip().lower() for k in body.keys if k.strip()})
     return CategorizeOut(queued=await senders.request_categories(db, account.id, keys))

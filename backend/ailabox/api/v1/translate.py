@@ -42,7 +42,7 @@ async def translate_message(
     """The message translated into your language (made once, then kept)."""
     account = await linked_account(principal, db)
     m = await _own_message(db, account, message_id)
-    config = await svc.load(db)
+    config = await svc.for_account(db, account.id, settings)
     offer = svc.offer(config, settings, m.lang)
     if offer is None or m.lang is None:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="This message can't be translated.")
@@ -77,11 +77,11 @@ class ConfigIn(BaseModel):
         None, max_length=500, description="Null keeps the saved key; empty removes it."
     )
     target: str = Field("en", min_length=2, max_length=8)
-    read_languages: list[str] = Field(default_factory=list, max_length=50)
     llm_languages: list[str] = Field(
         default_factory=list,
         max_length=50,
-        description="Translated by the language model instead (when one may read mail).",
+        description="Translated by the language model instead, for people who let it read "
+        "their mail.",
     )
 
 
@@ -103,9 +103,8 @@ class ConfigOut(BaseModel):
     remote_url: str
     has_remote_api_key: bool
     target: str
-    read_languages: list[str]
     llm_languages: list[str]
-    llm_available: bool = Field(description="A language model may read mail (Administration → AI).")
+    llm_available: bool = Field(description="A language model is set up (Administration → AI).")
     installed: list[PackOut]
     languages: dict[str, str] = Field(description="Language names by code.")
 
@@ -129,8 +128,8 @@ async def _out(db: DB, settings: AppSettings) -> ConfigOut:
     return ConfigOut(
         mode=config.mode, remote_url=config.remote_url,
         has_remote_api_key=bool(config.remote_api_key), target=config.target,
-        read_languages=config.read_languages, llm_languages=config.llm_languages,
-        llm_available=svc.llm_allowed(settings),
+        llm_languages=config.llm_languages,
+        llm_available=settings.ai.llm_provider != "none",
         installed=[_pack_out(by_key.get(k), k, have) for k in keys], languages=NAMES,
     )  # fmt: skip
 
@@ -151,12 +150,12 @@ async def put_translation(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Enter the translation server's address, starting with http:// or https://.",
         )
-    read = sorted({c.strip().lower() for c in body.read_languages if c.strip()})[:50]
     via_llm = sorted({c.strip().lower() for c in body.llm_languages if c.strip()})[:50]
     config = svc.TranslationConfig(
         mode=body.mode, remote_url=url,
         remote_api_key=old.remote_api_key if body.remote_api_key is None else body.remote_api_key,
-        target=body.target.strip().lower(), read_languages=read, llm_languages=via_llm,
+        target=body.target.strip().lower(), read_languages=old.read_languages,
+        llm_languages=via_llm,
     )  # fmt: skip
     await svc.save(db, config)
     return await _out(db, settings)

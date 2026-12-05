@@ -43,6 +43,7 @@ import type { SentInfo } from './Composer'
 import { ConversationList } from './ConversationList'
 import { ShortcutsDialog, TopBar } from './TopBar'
 import { SettingsDialog } from './SettingsDialog'
+import { useMySettings } from '../lib/mySettings'
 import { isAdminTab, SETTINGS_TABS, type SettingsTab } from '../lib/settingsTabs'
 import { MailServerBanner } from './MailServerBanner'
 import { RulesDialog } from './RulesDialog'
@@ -102,6 +103,7 @@ export function Shell({ user }: { user: User }) {
   const [snoozeFor, setSnoozeFor] = useState<string[] | null>(null)
   const snooze = useSnooze()
   const prefs = usePreferences()
+  const mine = useMySettings()
   const [composer, setComposer] = useState<{ init: ComposeInit; key: number } | null>(() =>
     new URLSearchParams(window.location.search).get('compose') ? { init: { kind: 'new' }, key: 1 } : null,
   )
@@ -547,8 +549,12 @@ export function Shell({ user }: { user: User }) {
           { id: 'server', label: 'Mail server: ports, bans and log', group: 'Administration', run: () => setSettingsTab('server') },
           { id: 'ai', label: 'AI: language and embedding models', group: 'Administration', run: () => setSettingsTab('ai') },
           { id: 'translation', label: 'Translation', group: 'Administration', run: () => setSettingsTab('translation') },
-          { id: 'import', label: 'Import mail from another provider', group: 'Administration', run: () => setSettingsTab('import') },
+          { id: 'policies', label: 'Policies: what people may change', group: 'Administration', run: () => setSettingsTab('policies') },
         ]
+      : []),
+    { id: 'my-ai', label: 'AI and translation: what AI may do with my mail', group: 'Account', run: () => setSettingsTab('my-ai') },
+    ...(mine.data?.can.import_mail
+      ? [{ id: 'import', label: 'Import mail from another provider', group: 'Account', run: () => setSettingsTab('import') }]
       : []),
     { id: 'shortcuts', label: 'Keyboard shortcuts', group: 'Help', run: () => setShortcutsOpen(true) },
     { id: 'logout', label: 'Sign out', group: 'Account', run: () => logout.mutate() },

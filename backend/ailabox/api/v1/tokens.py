@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
+from ailabox import policy
 from ailabox.auth.crypto import new_api_token
 from ailabox.auth.sessions import DB, SessionPrincipal
 from ailabox.db.models import ApiToken, utcnow
@@ -63,6 +64,10 @@ async def list_tokens(principal: SessionPrincipal, db: DB) -> list[TokenOut]:
 
 @router.post("", response_model=TokenCreated, status_code=status.HTTP_201_CREATED)
 async def create_token(body: TokenIn, principal: SessionPrincipal, db: DB) -> TokenCreated:
+    if not await policy.allowed(db, "security.api_tokens", is_admin=principal.user.is_admin):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, detail="Your administrator has turned off API tokens."
+        )
     unknown = set(body.scopes) - KNOWN_SCOPES
     if unknown:
         raise HTTPException(

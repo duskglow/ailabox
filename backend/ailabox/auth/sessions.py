@@ -11,6 +11,7 @@ from fastapi import Depends, HTTPException, Request, Response, status
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ailabox import policy
 from ailabox.auth.crypto import TOKEN_PREFIX, hash_token, new_token, tokens_equal
 from ailabox.config import Settings, get_settings
 from ailabox.db.engine import get_db
@@ -144,16 +145,46 @@ async def _from_cookie(db: AsyncSession, request: Request, token: str) -> Princi
     return Principal(user=user, account_id=session.account_id, via="session", session_id=session.id)
 
 
+# While two-step sign-in is required and not set up, a signed-in user can only do this.
+TWO_FACTOR_SETUP_PATHS = frozenset({
+    "/api/v1/auth/me", "/api/v1/auth/totp/setup", "/api/v1/auth/totp/enable",
+    "/api/v1/auth/logout",
+})  # fmt: skip
+TWO_FACTOR_REQUIRED = "two_factor_required"
+
+
+async def _check_policies(db: AsyncSession, request: Request, principal: Principal) -> None:
+    """What administrators decided about tokens and two-step sign-in (ailabox/policy.py)."""
+    user = principal.user
+    if principal.via == "token" and not await policy.allowed(
+        db, "security.api_tokens", is_admin=user.is_admin
+    ):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, detail="Your administrator has turned off API tokens."
+        )
+    if user.totp_enabled or not await policy.required_2fa(db):
+        return
+    if principal.via == "token" or request.url.path not in TWO_FACTOR_SETUP_PATHS:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=TWO_FACTOR_REQUIRED)
+
+
+async def must_set_up_2fa(db: AsyncSession, user: User) -> bool:
+    return not user.totp_enabled and await policy.required_2fa(db)
+
+
 async def current_principal(
     request: Request, db: Annotated[AsyncSession, Depends(get_db)]
 ) -> Principal:
     auth = request.headers.get("authorization", "")
-    if auth.lower().startswith("bearer "):
-        return await _from_bearer(db, auth[7:].strip())
     cookie = request.cookies.get(SESSION_COOKIE)
-    if cookie:
-        return await _from_cookie(db, request, cookie)
-    raise _UNAUTHENTICATED
+    if auth.lower().startswith("bearer "):
+        principal = await _from_bearer(db, auth[7:].strip())
+    elif cookie:
+        principal = await _from_cookie(db, request, cookie)
+    else:
+        raise _UNAUTHENTICATED
+    await _check_policies(db, request, principal)
+    return principal
 
 
 def require_scope(scope: str):  # type: ignore[no-untyped-def]

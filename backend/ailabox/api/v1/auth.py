@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 
+from ailabox import policy
 from ailabox.api.v1.schemas import UserOut
 from ailabox.auth.crypto import (
     hash_password,
@@ -27,6 +28,7 @@ from ailabox.auth.sessions import (
     clear_session_cookies,
     client_ip,
     create_session,
+    must_set_up_2fa,
 )
 from ailabox.db.models import Session, User
 
@@ -111,7 +113,7 @@ async def login(
         user.password_hash = hash_password(body.password)
     await create_session(db, user, request, response, settings)
     await db.commit()
-    return UserOut.from_user(user)
+    return UserOut.from_user(user, await must_set_up_2fa(db, user))
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -122,8 +124,8 @@ async def logout(principal: SessionPrincipal, response: Response, db: DB) -> Non
 
 
 @router.get("/me", response_model=UserOut)
-async def me(principal: CurrentPrincipal) -> UserOut:
-    return UserOut.from_user(principal.user)
+async def me(principal: CurrentPrincipal, db: DB) -> UserOut:
+    return UserOut.from_user(principal.user, await must_set_up_2fa(db, principal.user))
 
 
 @router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
@@ -194,6 +196,10 @@ async def totp_disable(
         raise _too_many(wait)
     if not user.totp_enabled or not user.totp_secret:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Two-factor is not on.")
+    if await policy.required_2fa(db):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, detail="Your administrator requires two-step sign-in."
+        )
     counter = verify_totp(user.totp_secret, body.code, user.totp_last_counter)
     if not verify_password(user.password_hash, body.password) or counter is None:
         throttle.failure(user.username, ip)

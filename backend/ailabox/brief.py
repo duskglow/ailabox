@@ -31,6 +31,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from ailabox import policy
 from ailabox.ai.classify import NEEDS_ACTION, NEEDS_REPLY, NEVER_NEEDS_YOU, clean_digest
 from ailabox.ai.providers import LLM, AIError
 from ailabox.config import Settings
@@ -201,7 +202,7 @@ async def sections(
     day, start, end = day_bounds(tz, now)
     ctx = await _context(db, account_id)
     params = {"a": account_id, "outgoing": ctx["outgoing"], "me": ctx["me"]}
-    hide_scams = settings.ai.today_hide_scams
+    hide_scams = bool(await policy.value(db, account_id, "ai.today_hide_scams", settings))
 
     rows = (
         await db.execute(
@@ -449,7 +450,12 @@ async def refresh(
 
     Only for accounts that have opened Today (that's how we know their time zone).
     """
-    if llm is None or not settings.ai.today_briefing:
+    if llm is None:
+        return 0
+    async with sessionmaker() as db:
+        prefs = await policy.preferences(db, account_id, settings)
+    # The summary is written from notes the model made by reading mail: it needs both.
+    if not (prefs["ai.today_briefing"].value and prefs["ai.read_mail"].value):
         return 0
     async with sessionmaker() as db:
         latest = await db.scalar(

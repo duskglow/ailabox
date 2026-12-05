@@ -228,7 +228,7 @@ Sampling temperature sent with each request to Ollama or an OpenAI-compatible se
 - Default: `true`
 - Environment: `AILABOX_AI__SUGGEST_LABELS`
 
-Suggest labels for new inbox mail by comparing it with mail you've already labelled. Needs an embedding model; nothing leaves your server.
+Default for each person's 'suggest labels' setting (policy ai.suggest_labels): suggest labels for new inbox mail by comparing it with mail already labelled. Needs an embedding model; nothing leaves your server. Administrators can set or lock it in Administration → Policies.
 
 
 ### `ai.llm_classification`
@@ -237,7 +237,7 @@ Suggest labels for new inbox mail by comparing it with mail you've already label
 - Default: `false`
 - Environment: `AILABOX_AI__LLM_CLASSIFICATION`
 
-Also ask the language model about each new inbox message: which label fits when similar mail doesn't settle it, and whether it needs a reply (tag:needs-reply). This sends an excerpt of every new message to the model; only enable it with a provider you trust with your mail.
+Default for each person's 'let the language model read my mail' setting (policy ai.read_mail): ask the model about each new inbox message, which label fits, whether it needs a reply (tag:needs-reply), whether it looks like a scam. This sends an excerpt of every new message to the model; only allow it with a provider you trust with mail.
 
 
 ### `ai.today_briefing`
@@ -246,7 +246,7 @@ Also ask the language model about each new inbox message: which label fits when 
 - Default: `true`
 - Environment: `AILABOX_AI__TODAY_BRIEFING`
 
-Write the Today briefing: a short summary of the day's mail. Needs a language model and llm_classification, which writes the one-line notes it's built from.
+Default for each person's Today summary setting (policy ai.today_briefing): a short summary of the day's mail. Needs a language model that may read their mail, which writes the one-line notes it's built from.
 
 
 ### `ai.today_hide_scams`
@@ -255,7 +255,7 @@ Write the Today briefing: a short summary of the day's mail. Needs a language mo
 - Default: `true`
 - Environment: `AILABOX_AI__TODAY_HIDE_SCAMS`
 
-Leave mail that scores as a likely scam out of the Today briefing (it's counted, and still in your mail).
+Default for each person's setting (policy ai.today_hide_scams): leave mail that scores as a likely scam out of Today (it's counted, and still in the mail).
 
 
 ### `ai.llm_disable_thinking`

@@ -4,7 +4,7 @@ import { api, unwrap, type AddressInfo } from '../api/client'
 import { shortDate } from '../lib/format'
 
 /** Your addresses and aliases: make new ones, turn leaked ones off, see where mail goes. */
-export function AddressSettings({ isAdmin }: { isAdmin: boolean }) {
+export function AddressSettings() {
   const qc = useQueryClient()
   const book = useQuery({
     queryKey: ['addresses'],
@@ -19,7 +19,7 @@ export function AddressSettings({ isAdmin }: { isAdmin: boolean }) {
   if (book.isError) return <p className="error">{book.error.message}</p>
   return (
     <>
-      {isAdmin && <NewAddress domains={book.data.domains} onMade={refresh} />}
+      {book.data.domains.length > 0 && <NewAddress domains={book.data.domains} onMade={refresh} />}
       <section className="settings-section">
         <h3>Your addresses</h3>
         <p className="muted small">
@@ -39,7 +39,7 @@ export function AddressSettings({ isAdmin }: { isAdmin: boolean }) {
           </thead>
           <tbody>
             {book.data.addresses.map((a) => (
-              <AddressRow key={a.address} a={a} canEdit={isAdmin} onChanged={refresh} />
+              <AddressRow key={a.address} a={a} canEdit={book.data.domains.includes(a.domain)} onChanged={refresh} />
             ))}
           </tbody>
         </table>

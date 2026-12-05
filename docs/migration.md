@@ -4,7 +4,10 @@ Ailabox copies your mail from any IMAP server, Proton Mail Bridge included, and 
 mbox or Maildir files. It keeps folders, labels, read and starred state, and the
 original dates. The other provider is only read, never changed.
 
-Importing is for administrators: open **Administration → Import**. Mail is imported into your
+Open **Import mail** in your account menu (your initial, top right), or **Settings →
+Import**. Anyone can import their own mail unless an administrator turned it off (see
+[Administration](administration.md)); only administrators can import from an address on
+the server's own network, such as Proton Mail Bridge on another computer. Mail is imported into your
 Ailabox mailbox, so [create it](install.md#5-create-your-mailbox) first.
 
 ## Proton Mail
@@ -57,7 +60,7 @@ Anyone who can reach the forwarder can try Bridge's password, so bind it to the
 narrowest address that works rather than `0.0.0.0`, and stop it when the migration is
 done. An SSH tunnel from the Ailabox server to the Bridge computer works too.
 
-Then in **Administration → Import**:
+Then in **Settings → Import**:
 
 1. Choose **Proton Mail Bridge**. Port 1143, STARTTLS and "don't check the certificate"
    are filled in, because Bridge uses a certificate of its own.
@@ -96,7 +99,7 @@ instead of your normal one.
 ## Following an import
 
 The import runs in the background, so you can keep using Ailabox or close the browser.
-**Administration → Import** shows each import's progress. **Details** lists every folder with
+**Settings → Import** shows each import's progress. **Details** lists every folder with
 its count at the source, how many messages were read, stored, labelled (already
 there, so only the label was added) and failed. Compare the "There" and "Read" columns
 to check nothing was missed. Problems with individual messages are listed underneath.
@@ -131,7 +134,7 @@ docker compose exec api ailabox import-file /import/Takeout.mbox --into "Old Gma
 - Running it again only adds what's new. If more than one mailbox is linked, choose one
   with `--address`.
 
-The import also appears in **Administration → Import**.
+The import also appears in **Settings → Import**.
 
 ## Cutover checklist
 

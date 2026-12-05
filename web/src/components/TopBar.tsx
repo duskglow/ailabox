@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { api, unwrap, type User } from '../api/client'
+import { useMySettings } from '../lib/mySettings'
 import type { SettingsTab } from '../lib/settingsTabs'
 import { Logo } from './Logo'
 import { Menu, type MenuEntry } from './Menu'
@@ -29,6 +30,7 @@ export function TopBar({
     { kind: 'separator' },
     { kind: 'heading', label: `Ailabox ${__APP_VERSION__}` },
   ]
+  const can = useMySettings().data?.can
   const account: MenuEntry[] = [
     {
       kind: 'heading',
@@ -42,6 +44,10 @@ export function TopBar({
     { kind: 'item', label: 'Mail settings', onSelect: () => onSettings('mail') },
     { kind: 'item', label: 'Addresses', onSelect: () => onSettings('addresses') },
     { kind: 'item', label: 'Encryption keys', onSelect: () => onSettings('encryption') },
+    { kind: 'item', label: 'AI and translation', onSelect: () => onSettings('my-ai') },
+    ...(can?.import_mail
+      ? [{ kind: 'item' as const, label: 'Import mail', onSelect: () => onSettings('import') }]
+      : []),
     { kind: 'item', label: 'Sign-in and security', onSelect: () => onSettings('security') },
     { kind: 'separator' },
     { kind: 'item', label: 'Sign out', onSelect: onSignOut },
@@ -81,7 +87,7 @@ function AdminMenu({ onSettings }: { onSettings: (tab: SettingsTab) => void }) {
     },
     { kind: 'item', label: 'AI', onSelect: () => onSettings('ai') },
     { kind: 'item', label: 'Translation', onSelect: () => onSettings('translation') },
-    { kind: 'item', label: 'Import mail', onSelect: () => onSettings('import') },
+    { kind: 'item', label: 'Policies: what people may change', onSelect: () => onSettings('policies') },
   ]
   return (
     <Menu

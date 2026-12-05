@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, text, update
 
+from ailabox import policy
 from ailabox.ai import backlog
 from ailabox.ai.classify import MIN_EXAMPLES, _labels
 from ailabox.api.v1.mail import Address, Jmap, Linked, WritePrincipal, linked_account
@@ -42,7 +43,7 @@ class EstimateOut(BaseModel):
     embeddings: bool = Field(description="An embedding model is configured.")
     llm: bool = Field(
         description="The language model can be used: one is configured and "
-        "ai.llm_classification allows sending it mail."
+        "your AI settings let it read your mail."
     )
     llm_hours: float = Field(description="Rough extra time if the language model is used.")
 
@@ -127,10 +128,6 @@ def _since(days: int | None) -> datetime | None:
     return utcnow() - timedelta(days=days) if days else None
 
 
-def _llm_allowed(settings: AppSettings) -> bool:
-    return settings.ai.llm_provider != "none" and settings.ai.llm_classification
-
-
 @router.get("/estimate", response_model=EstimateOut)
 async def estimate(
     account: Linked,
@@ -150,7 +147,7 @@ async def estimate(
         labels_ready=sum(1 for lb in labels if lb.suggest and lb.examples >= MIN_EXAMPLES),
         labels=len(labels),
         embeddings=model is not None,
-        llm=_llm_allowed(settings),
+        llm=await policy.may_use_llm(db, account.id, settings),
         llm_hours=round(total * LLM_SECONDS_PER_MESSAGE / 3600, 1),
     )
 
@@ -166,10 +163,12 @@ async def start_run(
             status.HTTP_409_CONFLICT,
             detail="Sorting existing mail needs an embedding model; see the AI settings guide.",
         )
-    if body.use_llm and not _llm_allowed(settings):
+    if body.use_llm and not await policy.may_use_llm(db, account.id, settings):
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            detail="The language model isn't set up for sorting mail (ai.llm_classification).",
+            detail=(
+                "The language model isn't set up for sorting mail (Settings → AI and translation)."
+            ),
         )
     await db.execute(
         update(SortRun)

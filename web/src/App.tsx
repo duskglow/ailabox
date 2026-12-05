@@ -1,7 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api, unwrap, type User } from './api/client'
 import { LoginScreen, SetupScreen } from './components/AuthScreens'
+import { Logo } from './components/Logo'
 import { MailboxSetup } from './components/MailboxSetup'
+import { TwoFactor } from './components/SettingsDialog'
 import { Shell } from './components/Shell'
 
 export default function App() {
@@ -42,7 +44,33 @@ export default function App() {
   }
   if (setup.data.needs_setup) return <SetupScreen />
   if (!me.data) return <LoginScreen />
+  if (me.data.must_set_up_2fa) return <TwoFactorRequired user={me.data} />
   return <SignedIn user={me.data} />
+}
+
+/** Two-step sign-in is required and not set up yet: that's all this account can do. */
+function TwoFactorRequired({ user }: { user: User }) {
+  const qc = useQueryClient()
+  const signOut = useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/v1/auth/logout')),
+    onSettled: () => qc.setQueryData(['me'], null),
+  })
+  return (
+    <main className="center-screen">
+      <div className="card">
+        <Logo />
+        <h1>Set up two-step sign-in</h1>
+        <p className="muted">
+          Your administrator requires an authenticator app (such as Aegis, 2FAS or your password manager) for every
+          sign-in. Set it up to continue.
+        </p>
+        <TwoFactor user={user} />
+        <button className="link" onClick={() => signOut.mutate()}>
+          Sign out
+        </button>
+      </div>
+    </main>
+  )
 }
 
 function SignedIn({ user }: { user: User }) {

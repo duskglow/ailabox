@@ -19,9 +19,19 @@ question. **Save** applies them within a few seconds, without restarting anythin
 two can come from different places, for example embeddings on your own hardware and
 Claude as the language model.
 
-The same page decides what AI may do with your mail: suggest labels (embeddings only,
-nothing leaves your server), and whether the language model may read your mail to help
-sort it. API keys are stored encrypted.
+API keys are stored encrypted.
+
+## Who decides what AI does with mail
+
+What AI may do with someone's mail is their own choice, in **Settings → AI and
+translation**: suggest labels (embeddings only, nothing leaves your server), let the
+language model read their mail (to help sort it, spot what needs a reply, judge scams and
+write Today's notes), the Today summary, and leaving likely scams out of Today.
+
+An administrator can decide any of these for everyone instead, in **Administration →
+Policies**: either set a default and leave it to each person, or set it for everyone,
+which locks it. See [Administration](administration.md). The `[ai]` switches in
+`ailabox.toml` are the defaults until a policy says otherwise.
 
 The `[ai]` section of `ailabox.toml` (see the [configuration reference](configuration.md))
 still works as a starting point, for example for automated installs. Anything saved in

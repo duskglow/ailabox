@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, unwrap } from '../api/client'
+import { LanguageChips } from './LanguageChips'
 import type { components } from '../api/schema'
 
 type Config = components['schemas']['ConfigOut']
@@ -36,12 +37,11 @@ function Form({ config }: { config: Config }) {
   const [url, setUrl] = useState(config.remote_url)
   const [key, setKey] = useState<string | null>(null)
   const [target, setTarget] = useState(config.target)
-  const [read, setRead] = useState<string[]>(config.read_languages)
   const [viaLlm, setViaLlm] = useState<string[]>(config.llm_languages)
   const [notice, setNotice] = useState('')
   const names = config.languages
 
-  const body = { mode, remote_url: url, remote_api_key: key, target, read_languages: read, llm_languages: viaLlm }
+  const body = { mode, remote_url: url, remote_api_key: key, target, llm_languages: viaLlm }
   const save = useMutation({
     mutationFn: async () => unwrap(await api.PUT('/api/v1/admin/translation', { body })),
     onSuccess: (c) => {
@@ -115,10 +115,9 @@ function Form({ config }: { config: Config }) {
               ))}
           </select>
         </label>
-        <div className="field">
-          <span>Languages I read (never offered a translation)</span>
-          <LanguageChips names={names} chosen={read} onChange={setRead} label="Add a language I read" />
-        </div>
+        <p className="muted small">
+          Each person chooses the languages they read (never offered a translation) in Settings → AI and translation.
+        </p>
         {config.llm_available && mode !== 'llm' && mode !== 'off' && (
           <div className="field">
             <span>Use the language model instead for</span>
@@ -230,47 +229,5 @@ function Packs({ config }: { config: Config }) {
       )}
       {error && <p className="error small">{error}</p>}
     </section>
-  )
-}
-
-function LanguageChips({
-  names,
-  chosen,
-  onChange,
-  label,
-}: {
-  names: Record<string, string>
-  chosen: string[]
-  onChange: (codes: string[]) => void
-  label: string
-}) {
-  const langName = (c: string) => names[c] ?? c
-  return (
-    <div className="chips">
-      {chosen.map((c) => (
-        <span key={c} className="chip">
-          {langName(c)}{' '}
-          <button
-            type="button"
-            className="link small"
-            aria-label={`Remove ${langName(c)}`}
-            onClick={() => onChange(chosen.filter((x) => x !== c))}
-          >
-            ×
-          </button>
-        </span>
-      ))}
-      <select aria-label={label} value="" onChange={(e) => e.target.value && onChange([...chosen, e.target.value])}>
-        <option value="">Add…</option>
-        {Object.entries(names)
-          .filter(([c]) => !chosen.includes(c))
-          .sort((a, b) => a[1].localeCompare(b[1]))
-          .map(([c, n]) => (
-            <option key={c} value={c}>
-              {n}
-            </option>
-          ))}
-      </select>
-    </div>
   )
 }

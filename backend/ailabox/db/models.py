@@ -777,6 +777,37 @@ class PushSubscription(Base):
     __table_args__ = (Index("ix_push_subscription_account_id", "account_id"),)
 
 
+class Policy(Base):
+    """What an administrator decided for a managed setting (ailabox/policy.py).
+
+    ``scope`` is "all" (everyone, ``scope_id`` NULL) for now; per-account overrides and
+    groups add scopes with a ``scope_id``.
+    """
+
+    __tablename__ = "policy"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    key: Mapped[str] = mapped_column(String(100), nullable=False)
+    scope: Mapped[str] = mapped_column(String(10), nullable=False, default="all")
+    scope_id: Mapped[uuid.UUID | None] = mapped_column()
+    value: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"))
+
+    __table_args__ = (
+        Index(
+            "uq_policy_key_scope_everyone", "key", "scope", unique=True,
+            postgresql_where=text("scope_id IS NULL"),
+        ),
+        Index(
+            "uq_policy_key_scope_id", "key", "scope", "scope_id", unique=True,
+            postgresql_where=text("scope_id IS NOT NULL"),
+        ),
+    )  # fmt: skip
+
+
 class InstanceSetting(Base):
     """Instance-wide key/value state (e.g. setup completion)."""
 

@@ -24,7 +24,7 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from ailabox import brief, senders
+from ailabox import brief, policy, senders
 from ailabox.ai import backlog
 from ailabox.ai.classify import classify_pending
 from ailabox.ai.providers import AIError, Embedder, llm_from_settings
@@ -419,10 +419,10 @@ class Indexer:
             # Then a batch of any pass over existing mail; new mail always comes first.
             done += await backlog.run_step(self.sessionmaker, self.embedder, self.llm, account_id)
             # And categories for senders you asked about, if mail may go to the model.
+            async with self.sessionmaker() as db:
+                may_read = await policy.value(db, account_id, "ai.read_mail", self.settings)
             done += await senders.categorize_pending(
-                self.sessionmaker,
-                self.llm if self.settings.ai.llm_classification else None,
-                account_id,
+                self.sessionmaker, self.llm if may_read else None, account_id
             )
             # The junk detector learns from your mail once a day.
             await learned.maybe_train(

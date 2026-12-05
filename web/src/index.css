@@ -952,6 +952,73 @@ input:focus {
   margin-top: 1rem;
 }
 
+/* A managed setting (Settings → AI): the switch, then whether it's yours to change */
+.managed-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.35rem 0;
+}
+
+.managed-row .check-row {
+  align-items: flex-start;
+}
+
+.managed-row .check-row input {
+  margin-top: 0.25rem;
+}
+
+.managed-state {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Administration → Policies */
+.policy-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem 1rem;
+  align-items: start;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.policy-row:last-child {
+  border-bottom: none;
+}
+
+.policy-row p {
+  margin: 0.15rem 0 0;
+}
+
+.policy-choice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.policy-domain-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  .managed-row,
+  .policy-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .policy-choice {
+    justify-content: flex-start;
+  }
+}
+
 .inline-fields {
   display: flex;
   gap: 0.5rem;

@@ -12,8 +12,19 @@ All notable changes to this project are documented here. The format follows
   whole server (Domains, Mail server, AI, Translation, Import) are now separate dialogs.
   Help has the documentation, keyboard shortcuts (also <kbd>?</kbd>), a link to report
   problems and the version. On phones, the bar has a search button too.
+- What AI may do with mail (the language model reading it, label suggestions, the Today
+  summary, hiding likely scams) and the languages you read are each person's own choice
+  now, in Settings → AI and translation. Values saved before become everyone's default.
+- Anyone can import their own mail and create their own addresses, unless an
+  administrator turns that off. Only administrators can import from addresses on the
+  server's own network, or take role addresses such as `postmaster@`.
 
 ### Added
+- Administration → Policies: for each personal choice, leave it to each person (with a
+  default) or set it for everyone; and turn importing, creating addresses (per domain)
+  and API tokens on or off. Two-step sign-in can be required for everyone: people
+  without it see a setup screen and can do nothing else until it's set up. See
+  [Administration](docs/administration.md).
 - Administration → Mail server: problems with the mail server and their
   fixes, a test of every mail port (straight to the mail server and through its public
   name, showing the address the mail server saw), relay trust (PROXY protocol) for each

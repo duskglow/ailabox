@@ -6,9 +6,9 @@ For each new inbox message (after rules have run):
    labelled. If its nearest labelled neighbours mostly share a label, and are close,
    that label is suggested. This learns from your own filing and never leaves the
    server.
-2. **Language model** (optional, ``ai.llm_classification``). One request per message
-   asks which label fits when similar mail didn't settle it, and whether the message
-   needs a reply (``tag:needs-reply``).
+2. **Language model** (optional: each account's ``ai.read_mail`` preference). One request
+   per message asks which label fits when similar mail didn't settle it, and whether the
+   message needs a reply (``tag:needs-reply``).
 
 A suggestion is applied automatically only if you've turned that on for the label and
 the confidence clears your threshold. Language-model confidence is capped at
@@ -29,6 +29,7 @@ from sqlalchemy import any_, literal_column, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from ailabox import policy
 from ailabox.ai.providers import LLM, AIError, Embedder
 from ailabox.config import Settings
 from ailabox.db.models import (
@@ -397,8 +398,11 @@ async def classify_pending(
     jmap_account: str,
 ) -> int:
     """Suggest labels and set AI tags for new mail that's ready. Returns messages done."""
-    ai = settings.ai
-    use_llm = llm is not None and ai.llm_classification
+    # What this account allows (ailabox/policy.py): its own mail, its own choice.
+    async with sessionmaker() as db:
+        prefs = await policy.preferences(db, account_id, settings)
+    use_llm = llm is not None and bool(prefs["ai.read_mail"].value)
+    suggest = bool(prefs["ai.suggest_labels"].value)
     model = embedder.model if embedder else None
     async with sessionmaker() as db:
         ready = list(
@@ -439,7 +443,7 @@ async def classify_pending(
         ]
         if not ready:
             return 0
-        if not (ai.suggest_labels and model) and not use_llm:
+        if not (suggest and model) and not use_llm:
             await _clear(db, ready)
             return len(ready)
 
@@ -458,7 +462,7 @@ async def classify_pending(
             in_inbox = inbox in message.mailbox_ids
             want_label = in_inbox and not already_labelled
             candidates: list[Candidate] = []
-            if want_label and ai.suggest_labels and model and message.embedded_model == model:
+            if want_label and suggest and model and message.embedded_model == model:
                 candidates = await _similar(db, message, model, labels)
             best = candidates[0] if candidates and candidates[0].confidence >= SUGGEST_AT else None
 

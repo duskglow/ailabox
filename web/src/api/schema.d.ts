@@ -2485,6 +2485,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Policies
+         * @description Every managed setting, with what administrators decided for it.
+         */
+        get: operations["list_policies_api_v1_admin_policies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/policies/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Policy */
+        put: operations["set_policy_api_v1_admin_policies__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Settings
+         * @description Your managed settings as they apply to you, and what you're allowed to do.
+         */
+        get: operations["my_settings_api_v1_me_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Choose
+         * @description Make your own choices. Settings your administrator set for everyone are refused.
+         */
+        patch: operations["choose_api_v1_me_settings_patch"];
+        trace?: never;
+    };
     "/api/v1/smime/certs": {
         parameters: {
             query?: never;
@@ -2695,7 +2756,11 @@ export interface components {
             /** Llm */
             llm: components["schemas"]["ailabox__api__v1__ai__CheckOut"][];
         };
-        /** AIConfigIn */
+        /**
+         * AIConfigIn
+         * @description Where the models run. What they may do with each person's mail is a policy
+         *     (Administration → Policies) and each person's own choice (Settings → AI and translation).
+         */
         AIConfigIn: {
             /**
              * Embedding Provider
@@ -2751,27 +2816,6 @@ export interface components {
              * @default true
              */
             llm_disable_thinking: boolean;
-            /**
-             * Llm Classification
-             * @description Let the language model read mail to sort it.
-             * @default false
-             */
-            llm_classification: boolean;
-            /**
-             * Suggest Labels
-             * @default true
-             */
-            suggest_labels: boolean;
-            /**
-             * Today Briefing
-             * @default true
-             */
-            today_briefing: boolean;
-            /**
-             * Today Hide Scams
-             * @default true
-             */
-            today_hide_scams: boolean;
         };
         /** AIConfigOut */
         AIConfigOut: {
@@ -2809,14 +2853,6 @@ export interface components {
             llm_temperature: number | null;
             /** Llm Disable Thinking */
             llm_disable_thinking: boolean;
-            /** Llm Classification */
-            llm_classification: boolean;
-            /** Suggest Labels */
-            suggest_labels: boolean;
-            /** Today Briefing */
-            today_briefing: boolean;
-            /** Today Hide Scams */
-            today_hide_scams: boolean;
             /** Default Claude Model */
             default_claude_model: string;
             /**
@@ -2829,6 +2865,18 @@ export interface components {
              * @description Of them, embedded with the current embedding model.
              */
             embedded: number;
+        };
+        /** AbilitiesOut */
+        AbilitiesOut: {
+            /** Import Mail */
+            import_mail: boolean;
+            /** Api Tokens */
+            api_tokens: boolean;
+            /**
+             * Alias Domains
+             * @description Domains you may create addresses on: "all", or a list (maybe empty).
+             */
+            alias_domains: "all" | string[];
         };
         /** ActionIn */
         ActionIn: {
@@ -2875,7 +2923,7 @@ export interface components {
             addresses: components["schemas"]["AddressOut"][];
             /**
              * Domains
-             * @description Domains new addresses can use.
+             * @description Domains you may create new addresses on.
              */
             domains: string[];
         };
@@ -3306,11 +3354,9 @@ export interface components {
              * @default en
              */
             target: string;
-            /** Read Languages */
-            read_languages?: string[];
             /**
              * Llm Languages
-             * @description Translated by the language model instead (when one may read mail).
+             * @description Translated by the language model instead, for people who let it read their mail.
              */
             llm_languages?: string[];
         };
@@ -3327,13 +3373,11 @@ export interface components {
             has_remote_api_key: boolean;
             /** Target */
             target: string;
-            /** Read Languages */
-            read_languages: string[];
             /** Llm Languages */
             llm_languages: string[];
             /**
              * Llm Available
-             * @description A language model may read mail (Administration → AI).
+             * @description A language model is set up (Administration → AI).
              */
             llm_available: boolean;
             /** Installed */
@@ -3633,7 +3677,7 @@ export interface components {
             embeddings: boolean;
             /**
              * Llm
-             * @description The language model can be used: one is configured and ai.llm_classification allows sending it mail.
+             * @description The language model can be used: one is configured and your AI settings let it read your mail.
              */
             llm: boolean;
             /**
@@ -4554,6 +4598,34 @@ export interface components {
             /** Mailbox Ids */
             mailbox_ids: string[];
         };
+        /** MySettingsIn */
+        MySettingsIn: {
+            /**
+             * Choices
+             * @description Setting key to your choice; null goes back to the default.
+             */
+            choices: {
+                [key: string]: unknown;
+            };
+        };
+        /** MySettingsOut */
+        MySettingsOut: {
+            /** Settings */
+            settings: components["schemas"]["SettingOut"][];
+            can: components["schemas"]["AbilitiesOut"];
+            /**
+             * Llm Configured
+             * @description The server has a language model set up.
+             */
+            llm_configured: boolean;
+            /**
+             * Languages
+             * @description Language names by code.
+             */
+            languages: {
+                [key: string]: string;
+            };
+        };
         /** Offer */
         Offer: {
             /** Lang */
@@ -4638,6 +4710,49 @@ export interface components {
              * @enum {string}
              */
             label: "mobile" | "home" | "work" | "other";
+        };
+        /** PolicyIn */
+        PolicyIn: {
+            /**
+             * Policy
+             * @description The new policy, or None to go back to the built-in default.
+             */
+            policy: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** PolicyOut */
+        PolicyOut: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "preference" | "permission";
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "bool" | "languages" | "domains";
+            /** Group */
+            group: string;
+            /** Label */
+            label: string;
+            /** Help */
+            help: string;
+            /**
+             * Built In
+             * @description The value when no administrator has set a policy.
+             */
+            built_in: unknown;
+            /**
+             * Policy
+             * @description None: the built-in default applies. Preferences: {"mode": "user", "default": v} (each user chooses) or {"mode": "set", "value": v} (locked for everyone). Permissions: {"allowed": bool}, or {"domains": "all" | [names]} for aliases. For security.require_2fa, "allowed" means required.
+             */
+            policy: {
+                [key: string]: unknown;
+            } | null;
         };
         /** Preferences */
         Preferences: {
@@ -5361,6 +5476,39 @@ export interface components {
              */
             placeholder_in_records: boolean;
         };
+        /** SettingOut */
+        SettingOut: {
+            /** Key */
+            key: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "bool" | "languages" | "domains";
+            /** Group */
+            group: string;
+            /** Label */
+            label: string;
+            /** Help */
+            help: string;
+            /** Value */
+            value: unknown;
+            /**
+             * Locked
+             * @description Set by an administrator for everyone.
+             */
+            locked: boolean;
+            /**
+             * Default
+             * @description What applies when you haven't chosen.
+             */
+            default: unknown;
+            /**
+             * Chosen
+             * @description You've made your own choice.
+             */
+            chosen: boolean;
+        };
         /** SetupAdminIn */
         SetupAdminIn: {
             /** Setup Token */
@@ -5938,6 +6086,12 @@ export interface components {
             is_admin: boolean;
             /** Totp Enabled */
             totp_enabled: boolean;
+            /**
+             * Must Set Up 2Fa
+             * @description Two-step sign-in is required and not set up yet: until it is, only setting it up (and signing out) works.
+             * @default false
+             */
+            must_set_up_2fa: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -10728,6 +10882,114 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PgpSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_policies_api_v1_admin_policies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyOut"][];
+                };
+            };
+        };
+    };
+    set_policy_api_v1_admin_policies__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_settings_api_v1_me_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySettingsOut"];
+                };
+            };
+        };
+    };
+    choose_api_v1_me_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MySettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySettingsOut"];
                 };
             };
             /** @description Validation Error */

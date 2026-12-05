@@ -10,8 +10,11 @@ import { IdentitySettings } from './IdentitySettings'
 import { ImportSettings } from './ImportSettings'
 import { LabelSuggestionSettings } from './LabelSuggestionSettings'
 import { NotificationSettings } from './NotificationSettings'
+import { PersonalAISettings } from './PersonalAISettings'
+import { PolicySettings } from './PolicySettings'
 import { SendingSettings } from './SendingSettings'
 import { TranslationSettings } from './TranslationSettings'
+import { useMySettings } from '../lib/mySettings'
 import { isAdminTab, type SettingsTab } from '../lib/settingsTabs'
 
 // Administrators only, and rarely opened: loaded when the tab is.
@@ -25,12 +28,14 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'mail', label: 'Mail' },
   { id: 'addresses', label: 'Addresses' },
   { id: 'encryption', label: 'Encryption' },
+  { id: 'my-ai', label: 'AI and translation' },
+  { id: 'import', label: 'Import' },
   { id: 'security', label: 'Sign-in and security' },
   { id: 'domains', label: 'Domains' },
   { id: 'server', label: 'Mail server' },
   { id: 'ai', label: 'AI' },
   { id: 'translation', label: 'Translation' },
-  { id: 'import', label: 'Import' },
+  { id: 'policies', label: 'Policies' },
 ]
 
 export function SettingsDialog({
@@ -49,8 +54,10 @@ export function SettingsDialog({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
+  const mine = useMySettings()
+  const can = mine.data?.can
   const admin = isAdminTab(tab) && user.is_admin
-  const tabs = TABS.filter((t) => isAdminTab(t.id) === admin)
+  const tabs = TABS.filter((t) => isAdminTab(t.id) === admin && (t.id !== 'import' || can?.import_mail))
 
   return (
     <div className="overlay" onMouseDown={onClose}>
@@ -89,12 +96,17 @@ export function SettingsDialog({
               <LabelSuggestionSettings />
             </>
           )}
-          {tab === 'addresses' && <AddressSettings isAdmin={user.is_admin} />}
+          {tab === 'addresses' && <AddressSettings />}
+          {tab === 'my-ai' && <PersonalAISettings />}
           {tab === 'encryption' && <EncryptionSettings />}
           {tab === 'ai' && user.is_admin && <AISettings />}
           {tab === 'translation' && user.is_admin && <TranslationSettings />}
           {tab === 'domains' && user.is_admin && <DomainSettings />}
-          {tab === 'import' && user.is_admin && <ImportSettings />}
+          {tab === 'import' && can?.import_mail && <ImportSettings />}
+          {tab === 'import' && can && !can.import_mail && (
+            <p className="muted">Your administrator has turned off importing mail.</p>
+          )}
+          {tab === 'policies' && user.is_admin && <PolicySettings />}
           {tab === 'server' && user.is_admin && (
             <Suspense fallback={<p className="muted">Loading…</p>}>
               <MailServerSettings />
@@ -103,7 +115,7 @@ export function SettingsDialog({
           {tab === 'security' && (
             <>
               <TwoFactor user={user} />
-              <ApiTokens />
+              <ApiTokens allowed={can?.api_tokens ?? true} />
             </>
           )}
         </div>
@@ -112,7 +124,7 @@ export function SettingsDialog({
   )
 }
 
-function TwoFactor({ user }: { user: User }) {
+export function TwoFactor({ user }: { user: User }) {
   const qc = useQueryClient()
   const [secret, setSecret] = useState<{ secret: string; qr: string } | null>(null)
   const [code, setCode] = useState('')
@@ -223,7 +235,7 @@ function TwoFactor({ user }: { user: User }) {
   )
 }
 
-function ApiTokens() {
+function ApiTokens({ allowed }: { allowed: boolean }) {
   const qc = useQueryClient()
   const [name, setName] = useState('')
   const [created, setCreated] = useState<string | null>(null)
@@ -251,6 +263,7 @@ function ApiTokens() {
     <section className="settings-section">
       <h3>API tokens</h3>
       <p className="muted">For scripts and other apps. A token can do anything you can.</p>
+      {!allowed && <p className="muted small">Your administrator has turned off API tokens.</p>}
       {created && (
         <div className="notice" role="status">
           <p>Copy this token now. It won't be shown again.</p>
@@ -260,6 +273,7 @@ function ApiTokens() {
           </button>
         </div>
       )}
+      {allowed && (
       <form
         className="inline-fields"
         onSubmit={(e) => {
@@ -277,6 +291,7 @@ function ApiTokens() {
           Create token
         </button>
       </form>
+      )}
       {create.error && <p className="error">{create.error.message}</p>}
       <ul className="token-list">
         {tokens.data?.map((t) => (

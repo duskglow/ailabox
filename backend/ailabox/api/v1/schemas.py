@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ailabox.db.models import User
 
@@ -15,13 +15,19 @@ class UserOut(BaseModel):
     username: str
     is_admin: bool
     totp_enabled: bool
+    must_set_up_2fa: bool = Field(
+        False,
+        description="Two-step sign-in is required and not set up yet: until it is, only "
+        "setting it up (and signing out) works.",
+    )
 
     @classmethod
-    def from_user(cls, user: User) -> UserOut:
+    def from_user(cls, user: User, must_set_up_2fa: bool = False) -> UserOut:
         return cls(
             id=user.id,
             account_id=user.account_id,
             username=user.username,
             is_admin=user.is_admin,
             totp_enabled=user.totp_enabled,
+            must_set_up_2fa=must_set_up_2fa,
         )

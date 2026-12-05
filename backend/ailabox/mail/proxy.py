@@ -41,7 +41,8 @@ class ProxiedImage:
     content_type: str
 
 
-def _is_public(ip: str) -> bool:
+def is_public(ip: str) -> bool:
+    """Not private, loopback, link-local, shared or reserved: an address on the internet."""
     addr = ipaddress.ip_address(ip)
     if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped:
         addr = addr.ipv4_mapped
@@ -61,7 +62,7 @@ async def _check_host(url: str) -> None:
         )
     except socket.gaierror as e:
         raise ProxyError("host not found") from e
-    if not infos or not all(_is_public(str(info[4][0])) for info in infos):
+    if not infos or not all(is_public(str(info[4][0])) for info in infos):
         raise ProxyError("address not allowed")
 
 

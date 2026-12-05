@@ -29,6 +29,9 @@ LLMProvider = Literal["none", "ollama", "anthropic", "openai_compatible"]
 
 
 class AIConfigIn(BaseModel):
+    """Where the models run. What they may do with each person's mail is a policy
+    (Administration → Policies) and each person's own choice (Settings → AI and translation)."""
+
     embedding_provider: EmbeddingProvider
     embedding_model: str = Field("", max_length=200)
     embedding_url: str = Field("", max_length=500, description="OpenAI-compatible server.")
@@ -47,12 +50,6 @@ class AIConfigIn(BaseModel):
     ollama_url: str = Field("", max_length=500)
     llm_temperature: float | None = Field(None, ge=0, le=2)
     llm_disable_thinking: bool = True
-    llm_classification: bool = Field(
-        False, description="Let the language model read mail to sort it."
-    )
-    suggest_labels: bool = True
-    today_briefing: bool = True
-    today_hide_scams: bool = True
 
 
 class AIConfigOut(BaseModel):
@@ -70,10 +67,6 @@ class AIConfigOut(BaseModel):
     ollama_url: str
     llm_temperature: float | None
     llm_disable_thinking: bool
-    llm_classification: bool
-    suggest_labels: bool
-    today_briefing: bool
-    today_hide_scams: bool
     default_claude_model: str
     messages: int = Field(description="Your messages.")
     embedded: int = Field(description="Of them, embedded with the current embedding model.")
@@ -137,10 +130,6 @@ def _candidate(body: AIConfigIn, current: AISettings) -> AISettings:
             "ollama_url": _url(body.ollama_url, "Ollama") or current.ollama_url,
             "llm_temperature": body.llm_temperature,
             "llm_disable_thinking": body.llm_disable_thinking,
-            "llm_classification": body.llm_classification,
-            "suggest_labels": body.suggest_labels,
-            "today_briefing": body.today_briefing,
-            "today_hide_scams": body.today_hide_scams,
         }
     )
 
@@ -163,10 +152,6 @@ async def _out(db: DB, principal: AdminPrincipal, ai: AISettings) -> AIConfigOut
         ollama_url=ai.ollama_url,
         llm_temperature=ai.llm_temperature,
         llm_disable_thinking=ai.llm_disable_thinking,
-        llm_classification=ai.llm_classification,
-        suggest_labels=ai.suggest_labels,
-        today_briefing=ai.today_briefing,
-        today_hide_scams=ai.today_hide_scams,
         default_claude_model=DEFAULT_CLAUDE_MODEL,
         messages=progress.get("total", 0),
         embedded=progress.get("embedded", 0),

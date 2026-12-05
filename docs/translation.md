@@ -19,18 +19,20 @@ Search with `lang:`, e.g. `lang:tr` or `lang:turkish`.
 | Choice | Runs where | Notes |
 |---|---|---|
 | **Built in** (the default) | this server's processor | Nothing to install by hand: add the languages you need in the settings. Mail never leaves the server. |
-| **The language model** | wherever Administration → AI points | No extra setup. Slower and less literal; only offered when a language model may read mail. |
+| **The language model** | wherever Administration → AI points | No extra setup. Slower and less literal; only used for people who let the language model read their mail. |
 | **Another server** | a LibreTranslate server you run | Fastest with a GPU. The message text is sent to that server. |
 | **Off** | | No translations are offered. |
 
-Also set the language to translate **into**, and the **languages you read**: mail in
-those is never offered a translation.
+Also set the language to translate **into**. Each person chooses the **languages they
+read** (mail in those is never offered a translation) in **Settings → AI and
+translation**.
 
 ### Japanese, Korean and Chinese
 
 The small translation models that Built in and LibreTranslate use do badly with some
 languages, Japanese, Korean and Chinese especially: they garble sentences and names. So
-when a language model may read mail (Administration → AI), messages in the languages under
+for people who let a language model read their mail (Settings → AI and translation),
+messages in the languages under
 **Use the language model instead for** (Japanese, Korean and Chinese to start with) are
 translated by the language model, whichever choice is made above. It's slower but much
 better at them. Its translations say so, with a warning that a language model can get

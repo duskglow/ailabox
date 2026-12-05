@@ -648,7 +648,9 @@ async def get_message(
         translation=(
             None
             if security is not None
-            else translate_service.offer(await translate_service.load(db), settings, m.lang)
+            else translate_service.offer(
+                await translate_service.for_account(db, account.id, settings), settings, m.lang
+            )
         ),
         suggestions=[
             SuggestionBrief(

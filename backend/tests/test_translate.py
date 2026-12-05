@@ -198,12 +198,19 @@ async def test_offer_translate_and_cache(app_client: AsyncClient, monkeypatch: A
     # Remote mode: ready.
     r = await c.put(
         "/api/v1/admin/translation",
-        json={"mode": "remote", "remote_url": "http://lt.example", "target": "en",
-              "read_languages": ["en", "DE "]},
+        json={"mode": "remote", "remote_url": "http://lt.example", "target": "en"},
         headers=_csrf(c),
-    )  # fmt: skip
+    )
     assert r.status_code == 200, r.text
-    assert r.json()["read_languages"] == ["de", "en"]
+    # The languages you read are your own choice now (Settings → AI).
+    r = await c.patch(
+        "/api/v1/me/settings",
+        json={"choices": {"translate.read_languages": ["en", "DE "]}},
+        headers=_csrf(c),
+    )
+    assert r.status_code == 200, r.text
+    read = next(x for x in r.json()["settings"] if x["key"] == "translate.read_languages")
+    assert read["value"] == ["en", "de"] and read["chosen"]
     for _ in range(2):
         r = await c.post(f"/api/v1/messages/{ids['tr']}/translate", headers=_csrf(c))
         assert r.status_code == 200, r.text

@@ -236,7 +236,10 @@ function Ready({ done }: { done: Done }) {
       <button className="primary" onClick={() => finish()}>
         Go to your inbox
       </button>
-      <p className="muted small">You can {done.domain ? 'do both' : 'do this'} later from the Administration menu (the gear at the top).</p>
+      <p className="muted small">
+        You can {done.domain ? 'do both' : 'do this'} later: Import mail is in your account menu (your initial at the
+        top){done.domain ? ', domains in the Administration menu (the gear)' : ''}.
+      </p>
     </div>
   )
 }

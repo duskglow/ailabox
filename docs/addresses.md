@@ -26,8 +26,11 @@ You can send from any address. When you reply, Ailabox sends from the address th
 message was sent to. Each address has its own display name and signature under
 **Settings → Mail**.
 
-Creating and changing addresses is for administrators, because addresses are claimed
-on the whole mail server.
+Anyone can create and change their own addresses, on every domain unless an
+administrator limited it to some domains or none (see [Administration](administration.md)).
+Addresses are claimed on the whole mail server, so one already in use can't be taken, and
+role addresses such as `postmaster@`, `abuse@` and `admin@` are kept for
+administrators.
 
 ## Domains
 

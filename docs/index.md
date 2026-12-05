@@ -45,9 +45,11 @@ The bar across the top has three menus on the right:
 - **Help** (?): this documentation, keyboard shortcuts (or press <kbd>?</kbd>), a place
   to report problems, and the version you're running.
 - **Administration** (the gear, administrators only): settings for the whole server:
-  **Domains**, **Mail server**, **AI**, **Translation** and **Import**. A red dot on it
-  means the mail server has a problem.
+  **Domains**, **Mail server**, **AI**, **Translation** and **Policies** (what people may
+  change; see [Administration](administration.md)). A red dot on it means the mail
+  server has a problem.
 - **Your account** (your initial): **Settings** for your own mail: **Mail**,
-  **Addresses**, **Encryption** and **Sign-in and security**, and signing out.
+  **Addresses**, **Encryption**, **AI and translation**, **Import** and **Sign-in and
+  security**, and signing out.
 
 Everything in them can also be found by name with <kbd>Ctrl</kbd> <kbd>K</kbd>.

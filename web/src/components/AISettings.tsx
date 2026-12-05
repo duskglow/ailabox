@@ -20,7 +20,7 @@ const LLM_PROVIDERS: [ConfigIn['llm_provider'], string][] = [
   ['anthropic', 'Claude (Anthropic, a cloud service)'],
 ]
 
-/** Administration → AI: where embeddings and the language model run, and what the model may read. */
+/** Administration → AI: where embeddings and the language model run. */
 export function AISettings() {
   const config = useQuery({
     queryKey: ['ai-config'],
@@ -44,10 +44,6 @@ function toForm(c: Config): ConfigIn {
     ollama_url: c.ollama_url,
     llm_temperature: c.llm_temperature,
     llm_disable_thinking: c.llm_disable_thinking,
-    llm_classification: c.llm_classification,
-    suggest_labels: c.suggest_labels,
-    today_briefing: c.today_briefing,
-    today_hide_scams: c.today_hide_scams,
   }
 }
 
@@ -249,51 +245,15 @@ function AIForm({ config }: { config: Config }) {
       </section>
 
       <section className="settings-section">
-        <h3>What AI may do with your mail</h3>
-        <label className="check-row small">
-          <input
-            type="checkbox"
-            checked={form.suggest_labels}
-            onChange={(e) => set('suggest_labels', e.target.checked)}
-          />{' '}
-          Suggest labels for new mail by comparing it with mail you've labelled. Uses the embedding model only.
-        </label>
-        <label className="check-row small">
-          <input
-            type="checkbox"
-            checked={form.llm_classification}
-            disabled={form.llm_provider === 'none'}
-            onChange={(e) => set('llm_classification', e.target.checked)}
-          />{' '}
-          Let the language model read my mail (subjects and excerpts), to help sort it, suggest categories for
-          senders, point out mail that needs a reply or action, judge whether it looks like a scam, and write the
-          one-line notes Today is built from.
-        </label>
-        <label className="check-row small">
-          <input
-            type="checkbox"
-            checked={form.today_briefing}
-            onChange={(e) => set('today_briefing', e.target.checked)}
-          />{' '}
-          Write a short summary of the day's mail in Today. Built from those notes, so it needs the option above.
-        </label>
-        <label className="check-row small">
-          <input
-            type="checkbox"
-            checked={form.today_hide_scams}
-            onChange={(e) => set('today_hide_scams', e.target.checked)}
-          />{' '}
-          Leave likely scams out of Today. They're counted there, and stay in your mail.
-        </label>
-        {cloud && form.llm_classification && (
+        <h3>What AI may do with each person's mail</h3>
+        <p className="muted small">
+          Each person decides for their own mail in Settings → AI: whether the language model may read it, label
+          suggestions and the Today summary. To decide for everyone, use Administration → Policies.
+        </p>
+        {cloud && (
           <p className="notice small">
-            With this on, excerpts of your incoming mail are sent to Anthropic. Only turn it on if you're happy
-            for them to read your mail.
-          </p>
-        )}
-        {cloud && !form.llm_classification && (
-          <p className="muted small">
-            Without it, Claude only sees what you type into search and Ask, and the excerpts Ask quotes from.
+            Excerpts of incoming mail of everyone who lets the language model read their mail are sent to Anthropic.
+            Without that, Claude only sees what they type into search and Ask, and the excerpts Ask quotes from.
           </p>
         )}
       </section>
