@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- Administration → AI has a Test button for each model, to see that it's reachable
+  and answering (for example after restarting the machine it runs on). The language
+  model test shows a one-sentence saying from the model; `ailabox ai-check` shows it too.
 - Today asks less of you: updated terms, renewals and payments that go ahead by
   themselves, statements and "this happened" notices no longer count as needing action.
 - Conversations in the mail list include your replies and messages filed elsewhere:

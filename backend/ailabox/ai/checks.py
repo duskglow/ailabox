@@ -16,10 +16,13 @@ from ailabox.config import AISettings, Settings
 
 CHECK_SCHEMA = {
     "type": "object",
-    "properties": {"ok": {"type": "boolean"}, "word": {"type": "string"}},
-    "required": ["ok", "word"],
+    "properties": {"saying": {"type": "string"}},
+    "required": ["saying"],
     "additionalProperties": False,
 }
+# Something to show that the model is really answering, not just that the server is up.
+CHECK_PROMPT = "Give me a fun, one-sentence saying, in the saying field."
+SAYING_MAX = 200
 
 # Invented filler, about 6k tokens: the size of an Ask prompt with eight excerpts.
 _FILLER = (
@@ -75,7 +78,7 @@ async def check_llm(ai: AISettings, long: bool = False) -> list[CheckResult]:
     if llm is None:
         return [CheckResult(False, True, "Not set up: Describe it, Ask and AI sorting are off.")]
     where = "a cloud service" if llm.is_cloud else "your own server"
-    prompts = [("Short prompt", "Reply with ok set to true and word set to 'ailabox'.")]
+    prompts = [("Short prompt", CHECK_PROMPT)]
     if long:
         # A fresh prefix each run, so the server's prompt cache can't hide the real cost.
         nonce = secrets.token_hex(8)
@@ -83,7 +86,7 @@ async def check_llm(ai: AISettings, long: bool = False) -> list[CheckResult]:
         prompts.append(
             (
                 "Ask-sized prompt",
-                filler + "\n\nReply with ok set to true and word set to 'ailabox'.",
+                filler + "\n\n" + CHECK_PROMPT,
             )
         )
     out: list[CheckResult] = []
@@ -91,7 +94,10 @@ async def check_llm(ai: AISettings, long: bool = False) -> list[CheckResult]:
         try:
             start = time.perf_counter()
             result = await llm.complete_json(
-                "You are a test endpoint. Answer exactly as asked.", prompt, CHECK_SCHEMA, 200
+                "You are a cheerful test endpoint. Answer exactly as asked.",
+                prompt,
+                CHECK_SCHEMA,
+                200,
             )
             took = time.perf_counter() - start
         except AIError as e:
@@ -100,14 +106,16 @@ async def check_llm(ai: AISettings, long: bool = False) -> list[CheckResult]:
         except Exception as e:
             out.append(CheckResult(True, False, f"{label}: {type(e).__name__}: {e}"))
             continue
-        good = result.get("ok") is True and str(result.get("word", "")).lower() == "ailabox"
+        saying = " ".join(str(result.get("saying") or "").split())
+        if len(saying) > SAYING_MAX:
+            saying = saying[: SAYING_MAX - 1].rstrip() + "…"
         model = llm.model or "(server default)"
         out.append(
             CheckResult(
                 True,
-                good,
-                f"{label}: model {model} on {where}, {took:.1f}s."
-                + ("" if good else f" It answered wrongly: {result}"),
+                bool(saying),
+                f"{label}: model {model} on {where}, {took:.1f}s. "
+                + (f"It says: “{saying}”" if saying else "It answered with nothing."),
                 took,
             )
         )

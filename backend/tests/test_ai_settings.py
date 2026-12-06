@@ -78,6 +78,14 @@ async def test_ai_settings(app_client: AsyncClient, monkeypatch: pytest.MonkeyPa
     assert seen[0].embedding_api_key.get_secret_value() == "invented-embedding-key"
     assert (await c.get("/api/v1/admin/ai")).json()["source"] == "file"
 
+    # Each model can be checked on its own.
+    r = await c.post("/api/v1/admin/ai/check?only=llm", json=LOCAL, headers=_csrf(c))
+    assert r.json()["embeddings"] is None and len(r.json()["llm"]) == 1 and len(seen) == 1
+    r = await c.post("/api/v1/admin/ai/check?only=embeddings", json=LOCAL, headers=_csrf(c))
+    assert r.json()["embeddings"]["ok"] and r.json()["llm"] == [] and len(seen) == 2
+    r = await c.post("/api/v1/admin/ai/check?only=other", json=LOCAL, headers=_csrf(c))
+    assert r.status_code == 422
+
     # Saving applies at once, and stores the keys encrypted.
     r = await c.put("/api/v1/admin/ai", json=LOCAL, headers=_csrf(c))
     assert r.status_code == 200, r.text

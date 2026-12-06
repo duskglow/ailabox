@@ -13,9 +13,11 @@ Everything works without AI. Two optional kinds of model add features:
 ## Setting them up
 
 Open **Administration → AI** (administrators only). For each kind of model, choose where it
-runs and fill in its address and model name; **Check** tries the settings without
-saving them, by embedding a few invented sentences and asking the language model a short
-question. **Save** applies them within a few seconds, without restarting anything. The
+runs and fill in its address and model name. Each kind has a **Test** button that tries
+the settings without saving them: the embedding test embeds a few invented sentences
+and says whether related ones score closer, and the language model test asks for a fun
+one-sentence saying and shows it, so you can see the model is really answering.
+**Check both** runs the two together. **Save** applies them within a few seconds, without restarting anything. The
 two can come from different places, for example embeddings on your own hardware and
 Claude as the language model.
 

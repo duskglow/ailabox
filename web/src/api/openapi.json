@@ -5674,17 +5674,39 @@
           "ai"
         ],
         "summary": "Check Ai",
-        "description": "Try these settings (before saving them): embed a few texts, ask a short question.",
+        "description": "Try these settings (before saving them): embed a few texts and ask the language\nmodel for a one-sentence saying. ``only`` checks just one of the two.",
         "operationId": "check_ai_api_v1_admin_ai_check_post",
+        "parameters": [
+          {
+            "name": "only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "embeddings",
+                    "llm"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Only"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AIConfigIn"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -7632,14 +7654,23 @@
       "AICheckOut": {
         "properties": {
           "embeddings": {
-            "$ref": "#/components/schemas/ailabox__api__v1__ai__CheckOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ailabox__api__v1__ai__CheckOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when only the language model was checked."
           },
           "llm": {
             "items": {
               "$ref": "#/components/schemas/ailabox__api__v1__ai__CheckOut"
             },
             "type": "array",
-            "title": "Llm"
+            "title": "Llm",
+            "description": "Empty when only embeddings were checked."
           }
         },
         "type": "object",

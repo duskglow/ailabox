@@ -126,12 +126,26 @@ async def test_ai_check_reports(monkeypatch: pytest.MonkeyPatch) -> None:
         model = "fake-llm"
         is_cloud = False
 
-        async def complete_json(self, *a: Any, **k: Any) -> dict[str, Any]:
-            return {"ok": True, "word": "ailabox"}
+        def __init__(self) -> None:
+            self.answer: dict[str, Any] = {"saying": "  A watched\ninbox never empties. "}
 
+        async def complete_json(self, *a: Any, **k: Any) -> dict[str, Any]:
+            return self.answer
+
+    llm = LLM()
     monkeypatch.setattr(checks, "embedder_from_settings", lambda ai: Emb())
-    monkeypatch.setattr(checks, "llm_from_settings", lambda ai: LLM())
+    monkeypatch.setattr(checks, "llm_from_settings", lambda ai: llm)
     lines: list[str] = []
     assert await checks.run_checks(Settings(), long=True, echo=lines.append)
     assert any(line.startswith("Embeddings: OK") for line in lines)
-    assert sum("Language model" in line and "OK" in line for line in lines) == 2
+    said = [line for line in lines if "Language model: OK" in line]
+    assert len(said) == 2 and "It says: “A watched inbox never empties.”" in said[0]
+
+    # A long saying is cut short; an empty one fails the check.
+    llm.answer = {"saying": "ha " * 200}
+    [long_one] = await checks.check_llm(Settings().ai)
+    assert long_one.ok and long_one.message.endswith("…”")
+    assert len(long_one.message.split("It says: ")[1]) <= checks.SAYING_MAX + 2
+    llm.answer = {"saying": " "}
+    [empty] = await checks.check_llm(Settings().ai)
+    assert not empty.ok and "nothing" in empty.message

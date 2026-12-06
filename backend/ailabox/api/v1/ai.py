@@ -80,8 +80,10 @@ class CheckOut(BaseModel):
 
 
 class AICheckOut(BaseModel):
-    embeddings: CheckOut
-    llm: list[CheckOut]
+    embeddings: CheckOut | None = Field(
+        description="Null when only the language model was checked."
+    )
+    llm: list[CheckOut] = Field(description="Empty when only embeddings were checked.")
 
 
 def _url(value: str, what: str) -> str:
@@ -170,17 +172,30 @@ async def get_ai(principal: AdminPrincipal, db: DB, settings: AppSettings) -> AI
 
 @router.post("/check", response_model=AICheckOut)
 async def check_ai(
-    body: AIConfigIn, principal: AdminPrincipal, settings: AppSettings
+    body: AIConfigIn,
+    principal: AdminPrincipal,
+    settings: AppSettings,
+    only: Literal["embeddings", "llm"] | None = None,
 ) -> AICheckOut:
-    """Try these settings (before saving them): embed a few texts, ask a short question."""
+    """Try these settings (before saving them): embed a few texts and ask the language
+    model for a one-sentence saying. ``only`` checks just one of the two."""
     candidate = _candidate(body, settings.ai)
 
-    async def both() -> AICheckOut:
-        emb, llm = await asyncio.gather(check_embeddings(candidate), check_llm(candidate))
-        return AICheckOut(embeddings=_check_out(emb), llm=[_check_out(r) for r in llm])
+    async def none() -> None:
+        return None
+
+    async def run() -> AICheckOut:
+        emb, llm = await asyncio.gather(
+            check_embeddings(candidate) if only != "llm" else none(),
+            check_llm(candidate) if only != "embeddings" else none(),
+        )
+        return AICheckOut(
+            embeddings=_check_out(emb) if emb else None,
+            llm=[_check_out(r) for r in llm or []],
+        )
 
     try:
-        return await asyncio.wait_for(both(), CHECK_TIMEOUT)
+        return await asyncio.wait_for(run(), CHECK_TIMEOUT)
     except TimeoutError as e:
         raise HTTPException(
             status.HTTP_504_GATEWAY_TIMEOUT, detail="The models took too long to answer."

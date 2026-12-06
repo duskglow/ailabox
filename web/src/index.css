@@ -3562,6 +3562,15 @@ a.link:hover {
   margin-top: 0.3rem;
 }
 
+.ai-test {
+  margin-top: 0.6rem;
+}
+
+.ai-test .ai-results {
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+}
+
 .ai-results .ai-ok strong {
   color: var(--ok, #2b8a3e);
 }

@@ -2179,7 +2179,8 @@ export interface paths {
         put?: never;
         /**
          * Check Ai
-         * @description Try these settings (before saving them): embed a few texts, ask a short question.
+         * @description Try these settings (before saving them): embed a few texts and ask the language
+         *     model for a one-sentence saying. ``only`` checks just one of the two.
          */
         post: operations["check_ai_api_v1_admin_ai_check_post"];
         delete?: never;
@@ -2939,8 +2940,12 @@ export interface components {
     schemas: {
         /** AICheckOut */
         AICheckOut: {
-            embeddings: components["schemas"]["ailabox__api__v1__ai__CheckOut"];
-            /** Llm */
+            /** @description Null when only the language model was checked. */
+            embeddings: components["schemas"]["ailabox__api__v1__ai__CheckOut"] | null;
+            /**
+             * Llm
+             * @description Empty when only embeddings were checked.
+             */
             llm: components["schemas"]["ailabox__api__v1__ai__CheckOut"][];
         };
         /**
@@ -10677,7 +10682,9 @@ export interface operations {
     };
     check_ai_api_v1_admin_ai_check_post: {
         parameters: {
-            query?: never;
+            query?: {
+                only?: ("embeddings" | "llm") | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;

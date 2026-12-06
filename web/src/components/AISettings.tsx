@@ -6,7 +6,8 @@ import type { components } from '../api/schema'
 type Config = components['schemas']['AIConfigOut']
 type ConfigIn = components['schemas']['AIConfigIn']
 type Check = components['schemas']['AICheckOut']
-type Result = Check['embeddings']
+type Result = Check['llm'][number]
+type Part = 'embeddings' | 'llm'
 
 const EMBEDDING_PROVIDERS: [ConfigIn['embedding_provider'], string][] = [
   ['none', 'Off'],
@@ -58,9 +59,16 @@ function AIForm({ config }: { config: Config }) {
     setForm((f) => ({ ...f, [k]: v }))
   }
   const check = useMutation({
-    mutationFn: async () => unwrap(await api.POST('/api/v1/admin/ai/check', { body: form })),
-    onSuccess: setChecked,
+    mutationFn: async (only?: Part) =>
+      unwrap(await api.POST('/api/v1/admin/ai/check', { body: form, params: { query: { only } } })),
+    // A test of one model keeps the other's last result.
+    onSuccess: (r, only) =>
+      setChecked((prev) => ({
+        embeddings: only === 'llm' ? (prev?.embeddings ?? null) : r.embeddings,
+        llm: only === 'embeddings' ? (prev?.llm ?? []) : r.llm,
+      })),
   })
+  const testing = (part: Part) => check.isPending && (check.variables === undefined || check.variables === part)
   const save = useMutation({
     mutationFn: async () => unwrap(await api.PUT('/api/v1/admin/ai', { body: form })),
     onSuccess: (c) => {
@@ -163,6 +171,15 @@ function AIForm({ config }: { config: Config }) {
             {config.embedding_model}.
           </p>
         )}
+        {form.embedding_provider !== 'none' && (
+          <TestRow
+            label="Test the embedding model"
+            busy={busy}
+            testing={testing('embeddings')}
+            onTest={() => check.mutate('embeddings')}
+            results={checked?.embeddings ? [checked.embeddings] : []}
+          />
+        )}
       </section>
 
       <section className="settings-section">
@@ -242,6 +259,15 @@ function AIForm({ config }: { config: Config }) {
             </label>
           </details>
         )}
+        {form.llm_provider !== 'none' && (
+          <TestRow
+            label="Test the language model"
+            busy={busy}
+            testing={testing('llm')}
+            onTest={() => check.mutate('llm')}
+            results={checked?.llm ?? []}
+          />
+        )}
       </section>
 
       <section className="settings-section">
@@ -258,7 +284,6 @@ function AIForm({ config }: { config: Config }) {
         )}
       </section>
 
-      {checked && <CheckResults checked={checked} />}
       {notice && (
         <p className="notice small" role="status">
           {notice}
@@ -266,8 +291,8 @@ function AIForm({ config }: { config: Config }) {
       )}
       {error && <p className="error small">{error.message}</p>}
       <div className="inline-fields">
-        <button type="button" disabled={busy} onClick={() => check.mutate()}>
-          {check.isPending ? 'Checking…' : 'Check'}
+        <button type="button" disabled={busy} onClick={() => check.mutate(undefined)}>
+          {check.isPending && check.variables === undefined ? 'Checking…' : 'Check both'}
         </button>
         <button type="submit" className="primary" disabled={busy}>
           Save
@@ -286,8 +311,8 @@ function AIForm({ config }: { config: Config }) {
         )}
       </div>
       <p className="muted small">
-        Check tries the settings above without saving them: it embeds a few invented sentences and asks the
-        language model a short question.
+        The tests try the settings above without saving them: they embed a few invented sentences and ask the
+        language model for a one-sentence saying. Nothing from anyone's mail is sent.
       </p>
     </form>
   )
@@ -327,19 +352,27 @@ function Secret(props: {
   )
 }
 
-function CheckResults({ checked }: { checked: Check }) {
-  const row = (label: string, r: Result) => (
-    <li key={label + r.message} className={r.ok ? 'ai-ok' : 'ai-bad'}>
-      <strong>
-        {r.configured ? (r.ok ? '✓' : '✕') : '–'} {label}:
-      </strong>{' '}
-      {r.message}
-    </li>
-  )
+function TestRow(props: {
+  label: string
+  busy: boolean
+  testing: boolean
+  onTest: () => void
+  results: Result[]
+}) {
   return (
-    <ul className="ai-results small" role="status">
-      {row('Embeddings', checked.embeddings)}
-      {checked.llm.map((r) => row('Language model', r))}
-    </ul>
+    <div className="ai-test">
+      <button type="button" disabled={props.busy} onClick={props.onTest}>
+        {props.testing ? 'Testing…' : props.label}
+      </button>
+      {!props.testing && props.results.length > 0 && (
+        <ul className="ai-results small" role="status">
+          {props.results.map((r, i) => (
+            <li key={i} className={r.ok ? 'ai-ok' : 'ai-bad'}>
+              <strong>{r.configured ? (r.ok ? '✓ Working.' : '✕ Not working.') : '–'}</strong> {r.message}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
