@@ -346,7 +346,10 @@ async def _llm(
         "a time, or something real goes wrong: pay a bill, confirm an appointment, sign "
         "or return a document, verify an address they just signed up with, fix a problem "
         "with their account or domain, provide information they were asked for. Never "
-        "for marketing, offers, surveys, feedback requests or routine notifications.\n"
+        "for marketing, offers, surveys, feedback requests or routine notifications, nor "
+        "for terms or policy updates, renewals or payments that happen on their own, "
+        "statements being ready, or notices that something happened when nothing is "
+        "wrong.\n"
         "The reasons say concretely what to do, in a few words, e.g. 'Verify the email "
         "address for the new Cloudflare account' or 'Jo asks whether the report can be "
         "ready by Friday'. Empty when false.\n"
@@ -565,9 +568,11 @@ async def classify_pending(
                 ):
                     auto.append((message, best))
             if message.record_pending:
-                await records.store(
-                    db, await records.build(db, record_ctx, message, risk, answer or None)
+                judged_by = llm.model if answer and llm is not None else None
+                values = await records.build(
+                    db, record_ctx, message, risk, answer or None, judged_by
                 )
+                await records.store(db, values)
                 message.record_pending = False
             message.ai_pending = False
             done += 1

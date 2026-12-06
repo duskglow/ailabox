@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- Today asks less of you: updated terms, renewals and payments that go ahead by
+  themselves, statements and "this happened" notices no longer count as needing action.
 - Conversations in the mail list include your replies and messages filed elsewhere:
   the count, the senders ("me" for you) and the preview cover the whole conversation,
   as when it's opened. The list is also much faster on big mailboxes. Settings → Mail can
@@ -30,7 +32,9 @@ All notable changes to this project are documented here. The format follows
   promotional), whether it needs you, how urgent it is, any deadline, the thing it's
   about and its one-line payload; spam, likely scams, mail from yourself and mail no
   model read are recorded as such. The last 30 days are filled in after upgrading.
-  `ailabox day-report` prints a day from these records. Nothing in the app shows them
+  `ailabox day-report` prints a day from these records, and `ailabox day-backfill` has
+  them made again (after the questions change, or with another model; each record
+  notes the model that made it). Nothing in the app shows them
   yet. Scam checks now keep whether the sender's domain passed DMARC.
 - Administration → People: add people with a new or existing mailbox and a temporary
   password (they choose their own at their first sign-in), make or remove

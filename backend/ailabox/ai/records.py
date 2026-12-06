@@ -39,7 +39,14 @@ from ailabox.ai.classify import (
     needs_you,
 )
 from ailabox.ai.providers import LLM, AIError
-from ailabox.ai.questions import CATALOGUE_VERSION, DAY_KINDS, EVENT_STATES, NEW, URGENCIES
+from ailabox.ai.questions import (
+    CATALOGUE_VERSION,
+    DAY_KINDS,
+    EVENT_STATES,
+    NEW,
+    NONE,
+    URGENCIES,
+)
 from ailabox.ai.questions import sender_domain as entity_domain
 from ailabox.config import Settings
 from ailabox.db.models import (
@@ -67,7 +74,7 @@ EMPTY: dict[str, Any] = {
     "needs_you": False, "urgency": None, "deadline": None, "entity_key": None,
     "entity_label": None, "entity_type": None, "payload": None, "event_state": None,
     "resolves": None, "reading": None, "asks": [], "turn": None, "confidence": None,
-    "judge": None, "notes": None,
+    "judge": None, "model": None, "notes": None,
 }  # fmt: skip
 
 
@@ -143,18 +150,29 @@ def _deadline(value: object) -> date | None:
 _SLUG = re.compile(r"[^a-z0-9/._-]+")
 
 
+MAX_SLUG = 60
+
+
 def entity_key(
-    choice: object, label: object, domain: str, known: set[str]
-) -> tuple[str | None, str]:
-    """(key, note): a listed key as it is; anything else a new key under the domain."""
-    picked = str(choice or "").strip()
+    choice: object, label: object, domain: str, known: dict[str, str | None]
+) -> tuple[str | None, str | None, str]:
+    """(key, label, note). A listed key keeps the label it already has, so one thing
+    keeps one name; 'none' is no entity; anything else is a new key under the domain."""
+    # Keys have no spaces; the model sometimes copies the "(type)" after one.
+    words = str(choice or "").split()
+    picked = words[0] if words else ""
+    if picked == NONE:
+        return None, None, ""
     if picked and picked != NEW and picked in known:
-        return picked, ""
-    slug = _SLUG.sub("-", str(label or "").strip().lower()).strip("-")[:120]
+        return picked, known[picked], ""
+    name = clean_digest(label)[:200] or None
+    slug = _SLUG.sub("-", str(label or "").strip().lower()).strip("-")[:MAX_SLUG].strip("-")
     if not slug or not domain:
-        return None, ""
-    note = f"the model chose {picked!r}, which isn't listed; " if picked not in ("", NEW) else ""
-    return f"{domain}:{slug}", note
+        return None, None, ""
+    # A key-shaped choice that isn't listed is worth a note; a label put in its place isn't.
+    key_shaped = re.fullmatch(r"[a-z0-9.-]+\.[a-z]+:\S+", picked) is not None
+    note = f"the model chose {picked!r}, which isn't listed; " if key_shaped else ""
+    return f"{domain}:{slug}", name, note
 
 
 def _reading(value: object) -> dict[str, Any] | None:
@@ -207,8 +225,10 @@ async def build(
     message: Message,
     risk: MessageRisk | None,
     answer: dict[str, Any] | None,
+    model: str | None = None,
 ) -> dict[str, Any]:
-    """The record's values. ``answer`` is the model's, or None if it didn't read it."""
+    """The record's values. ``answer`` is the model's (``model`` names it), or None if it
+    didn't read it."""
     values: dict[str, Any] = {
         **EMPTY,
         "message_id": message.id,
@@ -253,17 +273,28 @@ async def build(
             + ("the sender isn't authenticated" if not authenticated else "an unknown sender")
         )
     reply, action = needs_you(answer, sender, category, decision, level)
-    known_keys = {
-        k for k in await db.scalars(
-            select(MessageRecord.entity_key).where(
-                MessageRecord.account_id == ctx.account_id,
-                MessageRecord.entity_key.like(f"{domain}:%"),
-            ).distinct()
-        ) if k
+    promotional = kind == "promotional"
+    if promotional:  # marketing never needs you, and its "ends Sunday" is no deadline
+        reply = action = False
+    known_keys: dict[str, str | None] = {
+        k: label for k, label in (
+            await db.execute(
+                select(MessageRecord.entity_key, func.max(MessageRecord.entity_label))
+                .where(
+                    MessageRecord.account_id == ctx.account_id,
+                    MessageRecord.entity_key.like(f"{domain}:%"),
+                )
+                .group_by(MessageRecord.entity_key)
+            )
+        ).all() if k
     }  # fmt: skip
     raw_entity = answer.get("entity")
     entity: dict[str, Any] = raw_entity if isinstance(raw_entity, dict) else {}
-    key, note = entity_key(entity.get("choice"), entity.get("label"), domain, known_keys)
+    if promotional:
+        # Marketing is grouped by who sent it, not by what it's about.
+        key, label, note = None, None, ""
+    else:
+        key, label, note = entity_key(entity.get("choice"), entity.get("label"), domain, known_keys)
     if note:
         notes.append(note.rstrip("; "))
     if key and not authenticated:
@@ -278,7 +309,15 @@ async def build(
         name = (message.from_[0].get("name") if message.from_ else "") or sender
         payload = f"Suspicious: claims to be from {name}"[:MAX_PAYLOAD]
     else:
-        payload = clean_digest(answer.get("payload"))[:MAX_PAYLOAD]
+        # The subject stands in when the model gives no line (it sometimes doesn't, for
+        # newsletter articles).
+        payload = clean_digest(answer.get("payload") or message.subject)[:MAX_PAYLOAD]
+    event_state = _one_of(answer.get("event_state"), EVENT_STATES)
+    event_state = None if event_state == "none" else event_state
+    # Something wrong that a sender you can verify reports needs you, whatever the model
+    # said about acting on it. Unverified mail can't put itself on your list this way.
+    if event_state == "firing" and kind in ("monitor", "account") and trust == "trusted":
+        action = True
     resolves = str(answer.get("resolves") or "").strip()
     raw_asks = answer.get("asks")
     asks: list[Any] = raw_asks if isinstance(raw_asks, list) else []
@@ -291,14 +330,12 @@ async def build(
         "trust": trust,
         "needs_you": bool(reply or action),
         "urgency": _one_of(answer.get("urgency"), URGENCIES),
-        "deadline": _deadline(answer.get("deadline")),
+        "deadline": None if promotional else _deadline(answer.get("deadline")),
         "entity_key": key,
-        "entity_label": clean_digest(entity.get("label"))[:200] or None,
-        "entity_type": clean_digest(entity.get("type"))[:40] or None,
+        "entity_label": label,
+        "entity_type": (clean_digest(entity.get("type"))[:40] or None) if key else None,
         "payload": payload or None,
-        "event_state": (
-            None if (s := _one_of(answer.get("event_state"), EVENT_STATES)) in (None, "none") else s
-        ),
+        "event_state": event_state,
         "resolves": resolves[:200] if resolves in known_keys else None,
         "reading": _reading(answer.get("reading")),
         "asks": [clean_digest(a)[:200] for a in asks[:MAX_ASKS] if str(a).strip()]
@@ -306,8 +343,33 @@ async def build(
         else [],
         "confidence": round(confidence, 3),
         "judge": "llm",
+        "model": (model or "")[:120] or None,
         "notes": "; ".join(notes) or None,
     }
+
+
+_QUEUE = text(
+    """
+    UPDATE message m SET record_pending = true
+    WHERE m.received_at > now() - make_interval(days => :days)
+      AND NOT m.is_draft AND NOT m.record_pending
+      AND NOT (cardinality(m.mailbox_ids) > 0 AND m.mailbox_ids <@ ARRAY(
+            SELECT b.jmap_id FROM mailbox b
+            WHERE b.account_id = m.account_id AND b.role IN ('sent', 'drafts')))
+      AND (:everything OR NOT EXISTS (
+            SELECT 1 FROM message_record r
+            WHERE r.message_id = m.id AND r.catalogue_version >= :version))
+    """
+)
+
+
+async def queue(db: AsyncSession, days: int, everything: bool = False) -> int:
+    """Have the record step (re)make records for mail received in the last ``days``:
+    those without one or made with older questions, or all of them. Doesn't commit."""
+    result = await db.execute(
+        _QUEUE, {"days": days, "everything": everything, "version": CATALOGUE_VERSION}
+    )
+    return int(result.rowcount or 0)  # type: ignore[attr-defined]
 
 
 async def store(db: AsyncSession, values: dict[str, Any]) -> None:
@@ -365,7 +427,7 @@ async def run_step(
                         break
                     log.warning("Record for %s: the model failed: %s", message.id, e)
                     answer = {}
-                values = await build(db, ctx, message, risk, answer)
+                values = await build(db, ctx, message, risk, answer, llm.model)
             await store(db, values)
             message.record_pending = False
             done += 1

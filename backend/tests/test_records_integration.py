@@ -44,15 +44,24 @@ def answer(kind: str, confidence: float = 0.9, **extra: Any) -> dict[str, Any]:
 def test_entity_keys_and_footer() -> None:
     from ailabox.ai import records
 
-    known = {"bank.example:checking-balance"}
+    known: dict[str, str | None] = {"bank.example:checking-balance": "Checking balance"}
+    # A listed key keeps its own label, whatever the model calls it this time.
     assert records.entity_key("bank.example:checking-balance", "x", "bank.example", known) == (
-        "bank.example:checking-balance", "",
+        "bank.example:checking-balance", "Checking balance", "",
     )  # fmt: skip
-    key, note = records.entity_key("new", "Checking balance!", "bank.example", known)
-    assert key == "bank.example:checking-balance" and note == ""
-    key, note = records.entity_key("evil.example:x", "Savings", "bank.example", known)
+    key, label, note = records.entity_key("new", "Checking balance!", "bank.example", known)
+    assert key == "bank.example:checking-balance" and label == "Checking balance!" and note == ""
+    key, label, note = records.entity_key("evil.example:x", "Savings", "bank.example", known)
     assert key == "bank.example:savings" and "isn't listed" in note
-    assert records.entity_key("new", "", "bank.example", known) == (None, "")
+    assert records.entity_key("new", "", "bank.example", known) == (None, None, "")
+    assert records.entity_key("none", "Sale", "bank.example", known) == (None, None, "")
+    # The model sometimes copies the type listed after a key.
+    key, _, note = records.entity_key(
+        "bank.example:checking-balance (bank-account)", "x", "bank.example", known
+    )
+    assert key == "bank.example:checking-balance" and note == ""
+    key, _, _ = records.entity_key("new", "x" * 50 + " y" * 40, "bank.example", known)
+    assert key is not None and len(key.split(":", 1)[1]) <= records.MAX_SLUG
     assert records.footer({}, 4) == "4 messages · all accounted for"
     assert records.footer({"scam": 2, "spam": 1, "unclassified": 1}, 9) == (
         "9 messages · 2 likely scams · 1 spam · 1 unclassified"
@@ -124,6 +133,7 @@ async def test_records(app_client: AsyncClient) -> None:
         add("phish", "security@paypa1.example", risk="scam")
         add("alert", "alerts@bank.example")
         add("forged", "alerts@bank.example", authenticated=False)
+        add("deal", "news@bank.example")
         add("unsure", "hello@shop.example")
         add("friend", "sam@friend.example", in_reply_to=["<x1@home.example>"])
         add("stranger", "alex@freemail.example")
@@ -153,14 +163,29 @@ async def test_records(app_client: AsyncClient) -> None:
         assert (v["status"], v["kind"], v["trust"]) == ("classified", "monitor", "trusted")
         assert v["entity_key"] == "bank.example:checking-balance"
         assert v["event_state"] == "firing" and v["reading"]["value"] == 82.17
-        # A monitor that isn't authenticated isn't one; its entity can reuse the key.
+        assert v["needs_you"]  # firing, from a sender that checks out: it needs you
+        # A monitor that isn't authenticated isn't one; its entity can reuse the key, and
+        # its "firing" doesn't put it on your list.
         v = await build("forged", answer(
-            "monitor", entity={"choice": "bank.example:checking-balance", "label": "x",
-                               "type": "x"},
+            "monitor", event_state="firing", payload="",
+            entity={"choice": "bank.example:checking-balance", "label": "x", "type": "x"},
         ))  # fmt: skip
-        assert (v["kind"], v["trust"]) == ("account", "unknown")
+        assert (v["kind"], v["trust"], v["needs_you"]) == ("account", "unknown", False)
+        assert v["payload"] == "forged subject"  # no line from the model: the subject
         assert "authenticated" in v["notes"]
         assert v["entity_key"] == "bank.example:checking-balance"
+        assert v["entity_label"] == "Checking balance"  # the key's own name, not "x"
+        # Marketing has no entity, even one the model names, never needs you, and its
+        # "ends Sunday" is no deadline.
+        deal = answer(
+            "promotional", entity={"choice": "bank.example:checking-balance", "label": "Sale",
+                                   "type": "other"},
+            needs_reply=True, needs_action=True, deadline="2026-12-06",
+        )  # fmt: skip
+        deal["kind"] = "personal"  # the classifier's own kind, which alone wouldn't stop it
+        v = await build("deal", deal)
+        assert (v["kind"], v["entity_key"], v["entity_label"]) == ("promotional", None, None)
+        assert (v["needs_you"], v["deadline"]) == (False, None)
         v = await build("unsure", answer("promotional", confidence=0.3))
         assert (v["status"], v["kind"], v["proposed_kind"]) == (
             "unclassified", None, "promotional",
@@ -185,6 +210,7 @@ async def test_records(app_client: AsyncClient) -> None:
     async with sessions() as db:
         filed = await db.get(MessageRecord, msgs["filed"].id)
         assert filed is not None and filed.payload == "Receipt for $12.00"
+        assert filed.model == "fake-llm"  # which model judged it
         assert (await db.get(Message, msgs["filed"].id)).record_pending is False  # type: ignore[union-attr]
         # The known things for this sender went into the prompt.
         system, prompt = llm.prompts[0]
@@ -195,3 +221,10 @@ async def test_records(app_client: AsyncClient) -> None:
         assert counts["scam"] == 1 and counts["spam"] == 1 and counts["self"] == 1
         assert "missing" not in counts  # every message received that day has a record
         assert lines[-1].startswith(" ─ ") and "likely scam" in lines[-1]
+
+        # day-backfill: mail without a record is queued (the three older messages), mail
+        # with a current one isn't, and --all queues that too.
+        assert await records.queue(db, 30) == 3
+        assert await records.queue(db, 30) == 0  # already waiting
+        assert await records.queue(db, 30, everything=True) > 0
+        await db.rollback()

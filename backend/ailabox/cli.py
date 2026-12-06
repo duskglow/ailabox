@@ -331,6 +331,25 @@ def day_report(
     asyncio.run(_with_db(run))
 
 
+@app.command("day-backfill")
+def day_backfill(
+    days: Annotated[int, typer.Option(help="How far back, in days.")] = 30,
+    everything: Annotated[
+        bool, typer.Option("--all", help="Redo every record, not only older ones.")
+    ] = False,
+) -> None:
+    """Queue Day View records to be made again: by default for mail with none, or with one
+    made by older questions. The worker does them after new mail, newest first."""
+    from ailabox.ai.records import queue
+
+    async def run(db: Any) -> None:
+        n = await queue(db, days, everything)
+        await db.commit()
+        typer.echo(f"{n} messages queued")
+
+    asyncio.run(_with_db(run))
+
+
 @app.command()
 def openapi(
     output: Annotated[

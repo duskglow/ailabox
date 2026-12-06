@@ -134,3 +134,59 @@ worse than the short one: wording matters, and not always in the expected direct
 29. **Checking before showing**: `ailabox day-report` prints a day as a card would
     group it, with the footer, counted from records. Phase 2 starts once it reads
     sensibly against Today on real days.
+
+## 2026-12-05: question catalogue v2
+
+What the backfill showed (2,271 records over 30 days of real mail, summarised only):
+every message got a record, none unclassified or unread; with thinking on, about 17 s
+a message (p90 21 s), about 230 an hour. The kinds read sensibly. The problems were
+entities that stuck to the wrong thing (a statement filed under an earlier security
+notice's entity, one saved search's matches under another's), payloads that repeated
+the entity's name, deadlines for terms taking effect, renewals and fundraising goals,
+needs-you for terms updates and renewals, and alert states that varied between
+identical alerts.
+
+v1 against v2 on invented mail (the invented day plus cases built from those
+patterns, 32 messages): entity reuse right 4/10 → 8/10, payloads repeating the label
+17/32 → 3/32, deadlines 4/7 → 7/7, needs-you 26/29 → 28–29/29, alert state 5/6 →
+6/6. Kind stayed at 28–31/32: a "below the alert you set" balance mail is still often
+called an account (it still shows as needs-you and firing), and a holiday greeting from
+a bank still counts as an account.
+
+30. **Rules in code where wording isn't reliable.** Marketing never needs you, never
+    has a deadline and has no entity (it's grouped by sender), whatever the model says.
+    The model's choice of key is its first word (it sometimes copies the type after it).
+    A chosen key keeps the label it already has, so one thing keeps one name.
+
+31. **Known entities are listed with their type**, marketing ones left out, and the
+    question asks for the same thing exactly (the same search words, account number,
+    host and device), not the same company.
+
+32. **Payloads don't repeat the entity's name**; the card shows the two side by side.
+
+33. **A deadline is a date by which something is lost** (a fee, expiring points, a
+    cancellation). Terms taking effect, renewals that go ahead by themselves and sales
+    ending are not deadlines.
+
+34. **Firing means something is wrong until a later message says otherwise**; price
+    moves and search matches are info.
+
+35. **The classifier's needs-action wording changed too** (it also feeds Today): not
+    for terms updates, renewals or payments that happen by themselves, statements, or
+    notices that something happened when nothing is wrong.
+
+36. **A firing alert from a sender that checks out needs you** (a trusted monitor or
+    account), whatever the model said about acting on it. Unverified mail can't put
+    itself on your list this way. A record with no line from the model shows the
+    subject.
+
+37. **Records note the model that made them**, and `ailabox day-backfill` remakes them
+    (those with older questions, or all with `--all`), so two models can be compared
+    on the same mail.
+
+38. **Qwen4-35B-A3B, thinking off, for the version 2 backfill.** On 60 real messages
+    against Qwen3-14B with thinking on: 6.5 s a message against 17.4 s, no failures,
+    the same needs-you and deadlines in 59 of 60, and right in most of the 15 kinds
+    they disagreed on (newsletters, follower notices and deliveries that Qwen3 called
+    conversations or monitors). With thinking on, Qwen4 ran past the answer limit in 4
+    of 32. Either model is good enough; which one runs is a setting.

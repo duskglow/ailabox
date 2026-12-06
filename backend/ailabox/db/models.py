@@ -832,6 +832,7 @@ class MessageRecord(Base):
     turn: Mapped[str | None] = mapped_column(String(8))  # you | them | unclear
     confidence: Mapped[float | None] = mapped_column()
     judge: Mapped[str | None] = mapped_column(String(20))
+    model: Mapped[str | None] = mapped_column(String(120))  # the language model that judged
     catalogue_version: Mapped[int | None] = mapped_column()
     notes: Mapped[str | None] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(
