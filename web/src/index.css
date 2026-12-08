@@ -12,6 +12,15 @@
   --ok: #2b8a3e;
   --radius: 8px;
   --shadow: 0 12px 32px rgb(0 0 0 / 0.14);
+  /* Day View's sections: soft tints, and Needs you's stripe. */
+  --day-needs: #e8590c;
+  --day-needs-soft: #fff4e6;
+  --day-watch: #f3f0ff;
+  --day-account: #e7f5ff;
+  --day-talk: #ebfbee;
+  --day-promo: #fff9db;
+  --day-self: #f8f0fc;
+  --day-unsorted: #f1f3f5;
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.5;
@@ -34,6 +43,14 @@
     --danger: #ff7b7b;
     --ok: #69db7c;
     --shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+    --day-needs: #ff922b;
+    --day-needs-soft: #2e2218;
+    --day-watch: #24213a;
+    --day-account: #1b2a36;
+    --day-talk: #1c2b20;
+    --day-promo: #2e2b18;
+    --day-self: #2c1f30;
+    --day-unsorted: #252524;
   }
 }
 
@@ -3643,6 +3660,208 @@ a.link:hover {
 
 .shell.today-mode:not(.reading) .today-body > * {
   max-width: 46rem;
+}
+
+/* Days: a card per day, sized to its content. */
+.shell.days-mode:not(.reading) .today-body > * {
+  max-width: none;
+}
+
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.day-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.day-card.quiet {
+  color: var(--muted);
+}
+
+.day-date {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.day-section {
+  border-radius: calc(var(--radius) - 2px);
+  padding: 0.4rem 0.6rem 0.5rem;
+  background: var(--day-unsorted);
+}
+
+.day-section h4 {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
+.day-needs_you {
+  background: var(--day-needs-soft);
+  border-left: 4px solid var(--day-needs);
+}
+
+.day-watches {
+  background: var(--day-watch);
+}
+
+.day-accounts {
+  background: var(--day-account);
+}
+
+.day-conversations {
+  background: var(--day-talk);
+}
+
+.day-ticker {
+  background: var(--day-promo);
+}
+
+.day-ticker-items {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.day-self {
+  background: var(--day-self);
+}
+
+.day-lines,
+.day-refs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.day-open,
+.day-ref {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.3rem;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  padding: 0.2rem 0.3rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  cursor: pointer;
+}
+
+.day-open:hover,
+.day-ref:hover,
+.day-line.active > .day-open,
+.day-ref.active {
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.day-line.active > .day-open,
+.day-ref.active {
+  outline: 1px solid var(--accent);
+}
+
+.day-label {
+  font-weight: 600;
+}
+
+.day-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.day-detail {
+  color: var(--muted);
+}
+
+.day-meta {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.day-line.high .day-text {
+  font-weight: 600;
+}
+
+.day-line.critical .day-text {
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.day-line.suspicious .day-text,
+.day-warn {
+  color: var(--danger);
+}
+
+.day-state.firing {
+  color: var(--danger);
+}
+
+.day-state.resolved {
+  color: var(--ok);
+}
+
+.day-refs {
+  margin: 0.1rem 0 0.3rem 0.9rem;
+  border-left: 2px solid var(--border);
+  padding-left: 0.3rem;
+}
+
+.day-ref {
+  font-size: 0.84rem;
+}
+
+.day-ref-time,
+.day-ref-who {
+  color: var(--muted);
+}
+
+.day-ref-subject {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.day-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  align-items: baseline;
+  font-size: 0.8rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  padding-top: 0.4rem;
+}
+
+.day-footer .day-refs {
+  flex-basis: 100%;
+}
+
+.days-earlier {
+  display: block;
+  margin: 1rem auto 0;
+}
+
+.days-end {
+  text-align: center;
+  margin-top: 1rem;
 }
 
 .today-disclaimer {

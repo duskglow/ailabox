@@ -37,6 +37,7 @@ nav:
       - Migrate from Proton or IMAP: migration.md
   - Use:
       - Today and scam checks: today.md
+      - Days: days.md
       - Translation: translation.md
       - Search: search.md
       - Views and rules: rules.md

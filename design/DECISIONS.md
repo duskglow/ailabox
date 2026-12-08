@@ -222,3 +222,20 @@ local network.
     Junk stays there. The DMARC and "forged own domain" findings don't apply to it
     either: where it came from vouches for it. Trusted domains aren't moved: DMARC
     proves who sent it, not that it isn't junk.
+
+## 2026-12-08: phase 2, day cards
+
+43. **Days is its own view, beside Today**, not a replacement yet: Today retires once
+    the cards have been checked against it. Each person chooses what the app opens on
+    (mail list, Today or Days), stored with their other preferences.
+44. **Cards are built on request from the records**, one query for the days shown, and
+    nothing is stored about the cards themselves. The browser asks again every minute
+    and when mail changes; records arrive after the model has read the mail.
+45. **Needs you, watches and accounts are already grouped by entity**: the latest
+    record's line and reading win, and the line opens every message behind it. On real
+    mail one RAID array fired 24 times in two days; one line each would bury the rest. Full supersession,
+    resolve pairing and flapping remain phase 5.
+46. **A "Not sorted" section** lists unclassified, unread and not-yet-recorded mail by
+    subject. The design only counts them in the footer, but then they'd be reachable
+    only through it; spam and likely scams stay footer-only.
+47. **Empty days get a small card** ("No mail"), so the grid has no gaps.

@@ -2906,6 +2906,84 @@
         }
       }
     },
+    "/api/v1/days": {
+      "get": {
+        "tags": [
+          "days"
+        ],
+        "summary": "Days",
+        "description": "Day cards, newest first, as far back as records go (30 days).",
+        "operationId": "days_api_v1_days_get",
+        "parameters": [
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "The browser's time zone.",
+              "default": "UTC",
+              "title": "Tz"
+            },
+            "description": "The browser's time zone."
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Days before this one; default from today.",
+              "title": "Before"
+            },
+            "description": "Days before this one; default from today."
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 14,
+              "minimum": 1,
+              "default": 7,
+              "title": "Count"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DaysOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/messages/{message_id}/translate": {
       "post": {
         "tags": [
@@ -9553,6 +9631,261 @@
         ],
         "title": "CountOut"
       },
+      "DayCard": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/DaySection"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "footer": {
+            "type": "string",
+            "title": "Footer",
+            "description": "Counted from records, never from a model's output."
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts",
+            "description": "Messages per record status (missing: no record yet)."
+          },
+          "footer_refs": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/DayRef"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Footer Refs",
+            "description": "The messages behind each footer count (scam, spam, unclassified, unread, missing)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "sections",
+          "footer",
+          "total",
+          "counts",
+          "footer_refs"
+        ],
+        "title": "DayCard"
+      },
+      "DayLine": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "What it says: the record's one line, else the subject."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "What it's about (an account, a device), if anything."
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "A reading, or a conversation's first ask."
+          },
+          "sender": {
+            "type": "string",
+            "title": "Sender"
+          },
+          "urgency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Urgency"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State",
+            "description": "firing or resolved, for alerts."
+          },
+          "trust": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trust",
+            "description": "trusted, unknown or suspicious."
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At",
+            "description": "The latest message behind the line."
+          },
+          "refs": {
+            "items": {
+              "$ref": "#/components/schemas/DayRef"
+            },
+            "type": "array",
+            "title": "Refs",
+            "description": "The messages behind the line, oldest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "label",
+          "detail",
+          "sender",
+          "urgency",
+          "deadline",
+          "state",
+          "trust",
+          "received_at",
+          "refs"
+        ],
+        "title": "DayLine"
+      },
+      "DayRef": {
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "sender": {
+            "type": "string",
+            "title": "Sender"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message_id",
+          "thread_id",
+          "subject",
+          "sender",
+          "received_at"
+        ],
+        "title": "DayRef"
+      },
+      "DaySection": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "emoji": {
+            "type": "string",
+            "title": "Emoji"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/DayLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "emoji",
+          "lines"
+        ],
+        "title": "DaySection"
+      },
+      "DaysOut": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/DayCard"
+            },
+            "type": "array",
+            "title": "Cards"
+          },
+          "earlier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earlier",
+            "description": "Pass as `before` for earlier days; null: none."
+          }
+        },
+        "type": "object",
+        "required": [
+          "cards",
+          "earlier"
+        ],
+        "title": "DaysOut"
+      },
       "DecisionOut": {
         "properties": {
           "status": {
@@ -12861,6 +13194,17 @@
             "title": "Conversations",
             "description": "Group messages into conversations in the mail list. Off: one row per message (its id is 'm:<message id>').",
             "default": true
+          },
+          "first_view": {
+            "type": "string",
+            "enum": [
+              "mail",
+              "today",
+              "days"
+            ],
+            "title": "First View",
+            "description": "What the app opens on: the mail list, Today, or Days (Day View's cards).",
+            "default": "mail"
           }
         },
         "type": "object",
@@ -12896,6 +13240,22 @@
               }
             ],
             "title": "Conversations"
+          },
+          "first_view": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "mail",
+                  "today",
+                  "days"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First View"
           }
         },
         "type": "object",

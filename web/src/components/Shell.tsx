@@ -52,6 +52,7 @@ import { SortDialog } from './SortDialog'
 import { SearchBar } from './SearchBar'
 import { ThreadView } from './ThreadView'
 import { TodayView } from './TodayView'
+import { DayView } from './DayView'
 import { WhenDialog } from './WhenDialog'
 import { syncPush, useOnline } from '../lib/pwa'
 
@@ -155,14 +156,17 @@ export function Shell({ user }: { user: User }) {
   const [anchor, setAnchor] = useState<number | null>(null)
   const [allMatching, setAllMatching] = useState(false)
   const [contacts, setContacts] = useState<{ seed: ContactSeed | null } | null>(null)
-  // Links from notifications and app shortcuts: ?thread=, ?compose=1, ?view=calendar|today,
-  // ?sort=1, ?senders=1,
-  // ?settings=<tab>.
+  // Links from notifications and app shortcuts: ?thread=, ?compose=1,
+  // ?view=calendar|today|days, ?sort=1, ?senders=1, ?settings=<tab>.
   const [launch] = useState(() => new URLSearchParams(window.location.search))
-  const [mode, setMode] = useState<'mail' | 'calendar' | 'today'>(() => {
+  // The view picked (by a launch link or a click). Until then, the one chosen in Settings
+  // → Mail, once preferences have loaded.
+  const [picked, setMode] = useState<'mail' | 'calendar' | 'today' | 'days' | null>(() => {
     const view = launch.get('view')
-    return view === 'calendar' || view === 'today' ? view : 'mail'
+    if (view === 'calendar' || view === 'today' || view === 'days') return view
+    return launch.has('thread') || launch.has('compose') ? 'mail' : null
   })
+  const mode = picked ?? prefs.data?.first_view ?? 'mail'
   const online = useOnline()
   // Launch links are read once (above); tidy the address bar. Also keep this browser's
   // notification subscription current on the server.
@@ -374,8 +378,8 @@ export function Shell({ user }: { user: User }) {
     setOpenThread(null)
   }
 
-  const goToday = () => {
-    setMode('today')
+  const goToday = (to: 'today' | 'days' = 'today') => {
+    setMode(to)
     clearSelection()
     setActiveViewId(null)
     setSearch(null)
@@ -413,7 +417,7 @@ export function Shell({ user }: { user: User }) {
         return
       }
       if (mode === 'calendar') return
-      if (mode === 'today' && ['j', 'k', 'ArrowDown', 'ArrowUp', 'Enter', 'o', 'x'].includes(e.key)) return
+      if ((mode === 'today' || mode === 'days') && ['j', 'k', 'ArrowDown', 'ArrowUp', 'Enter', 'o', 'x'].includes(e.key)) return
       if (composer && (e.target as HTMLElement | null)?.closest('.composer')) return
       const t = target ? [target] : []
       switch (e.key) {
@@ -488,6 +492,7 @@ export function Shell({ user }: { user: User }) {
   const commands: Command[] = [
     { id: 'compose', label: 'New message', group: 'Mail', run: () => compose({ kind: 'new' }) },
     { id: 'today', label: 'Today: a briefing on the day’s mail', group: 'Mailboxes', run: () => goToday() },
+    { id: 'days', label: 'Days: a card for each day’s mail', group: 'Mailboxes', run: () => goToday('days') },
     ...[...system, ...labels].map((b) => ({
       id: `view:${b.id}`,
       label: `Go to ${b.role ? ROLE_NAMES[b.role] ?? b.name : b.name}`,
@@ -595,7 +600,14 @@ export function Shell({ user }: { user: User }) {
       />
       {online && user.is_admin && <MailServerBanner onOpen={() => setSettingsTab('server')} />}
     <div
-      className={['shell', openThread && 'reading', mode === 'today' && 'today-mode'].filter(Boolean).join(' ')}
+      className={[
+        'shell',
+        openThread && 'reading',
+        (mode === 'today' || mode === 'days') && 'today-mode',
+        mode === 'days' && 'days-mode',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       style={railWidth ? ({ '--rail-width': `${railWidth}px` } as CSSProperties) : undefined}
     >
       <nav className="rail" aria-label="Mailboxes">
@@ -612,12 +624,24 @@ export function Shell({ user }: { user: User }) {
               <button
                 className={mode === 'today' ? 'view active' : 'view'}
                 aria-current={mode === 'today' ? 'page' : undefined}
-                onClick={goToday}
+                onClick={() => goToday()}
               >
                 <span className="view-icon" aria-hidden="true">
                   ☀
                 </span>
                 <span className="view-name">Today</span>
+              </button>
+            </li>
+            <li>
+              <button
+                className={mode === 'days' ? 'view active' : 'view'}
+                aria-current={mode === 'days' ? 'page' : undefined}
+                onClick={() => goToday('days')}
+              >
+                <span className="view-icon" aria-hidden="true">
+                  🗓
+                </span>
+                <span className="view-name">Days</span>
               </button>
             </li>
             {system.map(renderBox)}
@@ -697,7 +721,9 @@ export function Shell({ user }: { user: User }) {
         </Suspense>
       ) : (
       <>
-      {mode === 'today' ? (
+      {mode === 'days' ? (
+        <DayView openThreadId={openThread} onOpen={(thread) => setOpenThread(thread)} />
+      ) : mode === 'today' ? (
         <TodayView
           openThreadId={openThread}
           onOpen={(thread) => setOpenThread(thread)}

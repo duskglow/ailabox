@@ -205,9 +205,10 @@ async def test_send_later_and_preferences(
     assert (await c.get("/api/v1/preferences")).json() == {
         "undo_seconds": 10,
         "conversations": True,
+        "first_view": "mail",
     }
     r = await c.patch("/api/v1/preferences", json={"undo_seconds": 0}, headers=_csrf(c))
-    assert r.json() == {"undo_seconds": 0, "conversations": True}
+    assert r.json() == {"undo_seconds": 0, "conversations": True, "first_view": "mail"}
     r = await c.patch("/api/v1/preferences", json={"undo_seconds": 7}, headers=_csrf(c))
     assert r.status_code == 422
 

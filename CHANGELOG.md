@@ -35,6 +35,12 @@ All notable changes to this project are documented here. The format follows
   are kept for administrators.
 
 ### Added
+- **Days**, in the sidebar: a card for each day's mail, newest first, for the last 30
+  days. Each card has what needs you first, then alerts (one line per thing watched,
+  with its latest reading), accounts, conversations, a one-line ticker for marketing and
+  notes to yourself, and a footer that counts every message, spam and likely scams
+  included. Every line opens its messages. Settings → Mail → Open on chooses whether the
+  app starts on the mail list, Today or Days.
 - The groundwork for Day View (design/day-view.md): the classifier now also records,
   for every received message, why it came (conversation, monitor, account,
   promotional), whether it needs you, how urgent it is, any deadline, the thing it's

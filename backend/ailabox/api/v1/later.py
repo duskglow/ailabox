@@ -28,6 +28,7 @@ from ailabox.mail.service import MailError
 router = APIRouter(tags=["later"])
 
 UndoSeconds = Literal[0, 5, 10, 20, 30]
+FirstView = Literal["mail", "today", "days"]
 DEFAULT_UNDO: UndoSeconds = 10
 
 
@@ -63,11 +64,16 @@ class Preferences(BaseModel):
         description="Group messages into conversations in the mail list. Off: one row per "
         "message (its id is 'm:<message id>').",
     )
+    first_view: FirstView = Field(
+        default="mail",
+        description="What the app opens on: the mail list, Today, or Days (Day View's cards).",
+    )
 
 
 class PreferencesPatch(BaseModel):
     undo_seconds: UndoSeconds | None = None
     conversations: bool | None = None
+    first_view: FirstView | None = None
 
 
 def _errors(e: Exception) -> HTTPException:

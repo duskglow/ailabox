@@ -7,6 +7,7 @@ from ailabox.api.v1 import (
     calendar,
     compose,
     contacts,
+    days,
     domains,
     imports,
     later,
@@ -41,6 +42,7 @@ router.include_router(calendar.router)
 router.include_router(search.router)
 router.include_router(senders.router)
 router.include_router(today.router)
+router.include_router(days.router)
 router.include_router(translate.router)
 router.include_router(translate.admin)
 router.include_router(views.router)

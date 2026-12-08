@@ -1116,6 +1116,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Days
+         * @description Day cards, newest first, as far back as records go (30 days).
+         */
+        get: operations["days_api_v1_days_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/messages/{message_id}/translate": {
         parameters: {
             query?: never;
@@ -3742,6 +3762,121 @@ export interface components {
             /** Unread Conversations */
             unread_conversations: number;
         };
+        /** DayCard */
+        DayCard: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Sections */
+            sections: components["schemas"]["DaySection"][];
+            /**
+             * Footer
+             * @description Counted from records, never from a model's output.
+             */
+            footer: string;
+            /** Total */
+            total: number;
+            /**
+             * Counts
+             * @description Messages per record status (missing: no record yet).
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Footer Refs
+             * @description The messages behind each footer count (scam, spam, unclassified, unread, missing).
+             */
+            footer_refs: {
+                [key: string]: components["schemas"]["DayRef"][];
+            };
+        };
+        /** DayLine */
+        DayLine: {
+            /**
+             * Text
+             * @description What it says: the record's one line, else the subject.
+             */
+            text: string;
+            /**
+             * Label
+             * @description What it's about (an account, a device), if anything.
+             */
+            label: string;
+            /**
+             * Detail
+             * @description A reading, or a conversation's first ask.
+             */
+            detail: string;
+            /** Sender */
+            sender: string;
+            /** Urgency */
+            urgency: string | null;
+            /** Deadline */
+            deadline: string | null;
+            /**
+             * State
+             * @description firing or resolved, for alerts.
+             */
+            state: string | null;
+            /**
+             * Trust
+             * @description trusted, unknown or suspicious.
+             */
+            trust: string | null;
+            /**
+             * Received At
+             * @description The latest message behind the line.
+             */
+            received_at: string | null;
+            /**
+             * Refs
+             * @description The messages behind the line, oldest first.
+             */
+            refs: components["schemas"]["DayRef"][];
+        };
+        /** DayRef */
+        DayRef: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Thread Id */
+            thread_id: string;
+            /** Subject */
+            subject: string;
+            /** Sender */
+            sender: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+        };
+        /** DaySection */
+        DaySection: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Emoji */
+            emoji: string;
+            /** Lines */
+            lines: components["schemas"]["DayLine"][];
+        };
+        /** DaysOut */
+        DaysOut: {
+            /** Cards */
+            cards: components["schemas"]["DayCard"][];
+            /**
+             * Earlier
+             * @description Pass as `before` for earlier days; null: none.
+             */
+            earlier: string | null;
+        };
         /** DecisionOut */
         DecisionOut: {
             /** Status */
@@ -5149,6 +5284,13 @@ export interface components {
              * @default true
              */
             conversations: boolean;
+            /**
+             * First View
+             * @description What the app opens on: the mail list, Today, or Days (Day View's cards).
+             * @default mail
+             * @enum {string}
+             */
+            first_view: "mail" | "today" | "days";
         };
         /** PreferencesPatch */
         PreferencesPatch: {
@@ -5156,6 +5298,8 @@ export interface components {
             undo_seconds?: (0 | 5 | 10 | 20 | 30) | null;
             /** Conversations */
             conversations?: boolean | null;
+            /** First View */
+            first_view?: ("mail" | "today" | "days") | null;
         };
         /** Problem */
         Problem: {
@@ -8707,6 +8851,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    days_api_v1_days_get: {
+        parameters: {
+            query?: {
+                /** @description The browser's time zone. */
+                tz?: string;
+                /** @description Days before this one; default from today. */
+                before?: string | null;
+                count?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DaysOut"];
+                };
             };
             /** @description Validation Error */
             422: {
