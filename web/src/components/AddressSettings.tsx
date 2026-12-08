@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, unwrap, type AddressInfo } from '../api/client'
 import { shortDate } from '../lib/format'
+import { CopyButton } from './CopyButton'
 
 /** Your addresses and aliases: make new ones, turn leaked ones off, see where mail goes. */
 export function AddressSettings() {
@@ -135,10 +136,7 @@ function NewAddress({ domains, onMade }: { domains: string[]; onMade: () => void
           </button>
           {made && (
             <span className="small">
-              Created <strong>{made}</strong>{' '}
-              <button type="button" className="link" onClick={() => void navigator.clipboard?.writeText(made)}>
-                Copy
-              </button>
+              Created <strong>{made}</strong> <CopyButton text={made} label={`Copy ${made}`} />
             </span>
           )}
           {create.error && <span className="error small">{create.error.message}</span>}

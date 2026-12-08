@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, unwrap, type DnsRecord, type DomainInfo, type DomainsInfo } from '../api/client'
+import { CopyButton } from './CopyButton'
 import { RelaySettings } from './RelaySettings'
 
 const STATUS_TEXT: Record<DnsRecord['status'], string> = {
@@ -329,20 +330,28 @@ function RecordTable({ records }: { records: DnsRecord[] }) {
           {records.map((r) => (
             <tr key={`${r.name} ${r.type} ${r.value}`}>
               <td>
-                <code>{r.name}</code>
+                <span className="dns-copyable">
+                  <code>{r.name}</code>
+                  <CopyButton text={r.name} label={`Copy name ${r.name}`} />
+                </span>
                 <div className="muted small">{r.purpose}</div>
               </td>
               <td>{r.type}</td>
               <td>
-                <code className="dns-value">{r.value}</code>{' '}
-                <button className="link small" onClick={() => void navigator.clipboard?.writeText(r.value)}>
-                  Copy
-                </button>
+                <span className="dns-copyable">
+                  <code className="dns-value">{r.value}</code>
+                  <CopyButton text={r.value} label={`Copy ${r.type} value for ${r.name}`} />
+                </span>
                 {r.status !== 'ok' && r.found.length > 0 && (
-                  <div className="muted small">Found: {r.found.join(' | ')}</div>
+                  <div className="muted small">
+                    Found{r.found_at ? ` at ${r.found_at}` : ''}: {r.found.join(' | ')}
+                  </div>
                 )}
               </td>
-              <td className={`dns-status ${r.status}`}>{STATUS_TEXT[r.status]}</td>
+              <td className={`dns-status ${r.status}`}>
+                {STATUS_TEXT[r.status]}
+                {r.hint && <div className="dns-hint small">{r.hint}</div>}
+              </td>
             </tr>
           ))}
         </tbody>

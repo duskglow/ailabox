@@ -3753,6 +3753,18 @@ export interface components {
              * @description What DNS returned, after a check.
              */
             found: string[];
+            /**
+             * Hint
+             * @description What to do about the record, after a check.
+             * @default
+             */
+            hint: string;
+            /**
+             * Found At
+             * @description Another name it was found under, usually the domain typed twice.
+             * @default
+             */
+            found_at: string;
         };
         /** DomainIn */
         DomainIn: {

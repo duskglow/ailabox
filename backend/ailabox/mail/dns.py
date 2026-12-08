@@ -34,6 +34,8 @@ class Record:
     need: Need
     status: Status = "unchecked"
     found: list[str] = field(default_factory=list)
+    hint: str = ""  # what to do about it, after a check
+    found_at: str = ""  # another name it was found under (the domain typed twice)
 
 
 def _bare(name: str) -> str:
@@ -117,10 +119,16 @@ def _squash(s: str) -> str:
     return re.sub(r"\s+", "", s).lower()
 
 
+def _is_spf(value: str) -> bool:
+    return value.lower().split(" ", 1)[0] == "v=spf1"
+
+
 def _compare(r: Record, found: list[str]) -> Status:
     if not found:
         return "missing"
     if r.type == "TXT":
+        if _is_spf(r.value) and sum(_is_spf(f) for f in found) > 1:
+            return "different"  # more than one SPF record is an error for receivers
         if any(_squash(f) == _squash(r.value) for f in found):
             return "ok"
         if "._domainkey." in r.name:
@@ -135,42 +143,124 @@ def _compare(r: Record, found: list[str]) -> Status:
         host = r.value.split()[-1].lower()
         return "ok" if any(f.split()[-1].lower() == host for f in found) else "different"
     if r.type == "SRV":
-        parts = r.value.split()
-        for f in found:
-            got = f.split()
-            if got[2:] == [x.lower() for x in parts[2:]]:  # port and target
-                return "ok"
+        target = [x.lower() for x in r.value.split()[2:]]  # port and target
+        if any([x.lower() for x in f.split()[2:]] == target for f in found):
+            return "ok"
         return "different"
     return "ok" if any(f.lower() == r.value.lower() for f in found) else "different"
 
 
-async def _lookup(resolver: dns.asyncresolver.Resolver, r: Record) -> None:
-    try:
-        answer = await resolver.resolve(r.name, r.type, lifetime=LOOKUP_TIMEOUT)
-    except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
-        r.found, r.status = [], "missing"
-        return
-    except (dns.exception.DNSException, OSError) as e:
-        r.found, r.status = [f"lookup failed: {e.__class__.__name__}"], "error"
-        return
+def _relative(name: str, domain: str) -> str:
+    """The name as most DNS providers want it typed: ``@``, or the part before the domain."""
+    if name == domain:
+        return "@"
+    if name.endswith("." + domain):
+        return name[: -len(domain) - 1]
+    return name
+
+
+def _article(rtype: str) -> str:
+    return "an" if rtype in ("A", "AAAA", "MX", "SRV") else "a"
+
+
+def hint(r: Record, domain: str = "") -> str:
+    """A short note on what to do about a checked record."""
+    short = _relative(r.name, domain) if domain else r.name
+    if r.found_at:
+        return (
+            f"Found at {r.found_at} instead: your DNS provider added the domain to the name. "
+            f"Enter the name as {short}."
+        )
+    if r.status == "error":
+        return (
+            "The lookup failed or timed out. Try again; if it keeps failing, check that the "
+            "server can reach a DNS resolver."
+        )
+    if r.status == "missing":
+        return (
+            f"Add {_article(r.type)} {r.type} record named {short} with the value shown. "
+            "New records can take a few minutes, sometimes hours, to appear."
+        )
+    if r.status == "ok":
+        if r.type == "MX":
+            want = r.value.split()[-1].lower()
+            others = [f.split()[-1] for f in r.found if f.split()[-1].lower() != want]
+            if others:
+                return (
+                    f"Other MX records ({', '.join(others)}) can receive mail for the domain "
+                    "too. Remove them unless you mean to use them."
+                )
+        return ""
+    # different
+    if r.type == "TXT" and _is_spf(r.value):
+        if sum(_is_spf(f) for f in r.found) > 1:
+            return (
+                "There's more than one SPF record, so receivers ignore them all. Merge them "
+                "into a single record."
+            )
+        return (
+            "A different SPF record is published. Replace it with this one, keeping any "
+            "include: entries for other services that send mail for you."
+        )
+    if r.type == "TXT" and "._domainkey." in r.name:
+        return "A different key is published under this name. Replace it with the value shown."
+    if r.type == "TXT" and r.name.startswith("_dmarc."):
+        return (
+            "A different DMARC policy is published. That's fine if you chose it; "
+            "otherwise replace it with the value shown."
+        )
+    if r.type == "MX":
+        return (
+            "Mail for the domain goes to another server. Replace those MX records with this "
+            "one, or mail won't reach Ailabox."
+        )
+    return f"The {r.type} record has a different value. Change it to the value shown."
+
+
+async def _resolve(resolver: dns.asyncresolver.Resolver, name: str, rtype: str) -> list[str]:
+    """The values published for a name, as text; raises the resolver's exceptions."""
+    answer = await resolver.resolve(name, rtype, lifetime=LOOKUP_TIMEOUT)
     found = []
     for rdata in answer:
-        if r.type == "TXT":
+        if rtype == "TXT":
             found.append(b"".join(rdata.strings).decode("utf-8", "replace"))
-        elif r.type == "MX":
-            found.append(f"{rdata.preference} {str(rdata.exchange).rstrip('.')}")
-        elif r.type == "SRV":
+        elif rtype == "MX":
+            found.append(f"{rdata.preference} {str(rdata.exchange).rstrip('.') or '.'}")
+        elif rtype == "SRV":
             found.append(
                 f"{rdata.priority} {rdata.weight} {rdata.port} {str(rdata.target).rstrip('.')}"
             )
         else:
             found.append(rdata.to_text().rstrip("."))
-    r.found = found
-    r.status = _compare(r, found)
+    return found
 
 
-async def check(records: list[Record]) -> list[Record]:
-    """Look every record up in DNS and set its status."""
+async def _lookup(resolver: dns.asyncresolver.Resolver, r: Record, domain: str) -> None:
+    try:
+        r.found = await _resolve(resolver, r.name, r.type)
+        r.status = _compare(r, r.found)
+    except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+        r.found, r.status = [], "missing"
+    except (dns.exception.DNSException, OSError) as e:
+        r.found, r.status = [f"lookup failed: {e.__class__.__name__}"], "error"
+    if r.status == "missing" and domain:
+        # A common slip: the full name typed where the provider adds the domain itself.
+        doubled = f"{r.name}.{domain}"
+        try:
+            found = await _resolve(resolver, doubled, r.type)
+        except (dns.exception.DNSException, OSError):
+            found = []
+        if _compare(r, found) == "ok":
+            r.found, r.found_at = found, doubled
+    r.hint = hint(r, domain)
+
+
+async def check(records: list[Record], domain: str = "") -> list[Record]:
+    """Look every record up in DNS and set its status and hint.
+
+    With ``domain``, a missing record is also looked for under its name with the domain
+    added again, what you get by typing the full name where a provider wants it short.
+    """
     resolver = dns.asyncresolver.Resolver()
-    await asyncio.gather(*(_lookup(resolver, r) for r in records))
+    await asyncio.gather(*(_lookup(resolver, r, domain) for r in records))
     return records

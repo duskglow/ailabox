@@ -2099,6 +2099,41 @@ mark {
   color: var(--accent);
 }
 
+.dns-hint {
+  white-space: normal;
+  min-width: 12rem;
+  max-width: 18rem;
+  margin-top: 0.2rem;
+  color: var(--muted);
+}
+
+.dns-copyable {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.copy-button {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+button.icon.copy {
+  padding: 0.15rem 0.25rem;
+  color: var(--muted);
+  display: inline-flex;
+}
+
+button.icon.copy:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.copy-note:not(:empty) {
+  color: var(--ok);
+  margin-left: 0.2rem;
+}
+
 @media (max-width: 640px) {
   .addresses th:nth-child(2),
   .addresses td:nth-child(2) {

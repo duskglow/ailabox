@@ -66,6 +66,11 @@ All notable changes to this project are documented here. The format follows
   Mail claiming to be from your own domain that fails its DMARC check is a likely scam.
 
 ### Fixed
+- The Copy links in Administration → Domains and Addresses did nothing when Ailabox
+  was opened over plain HTTP. They're now copy icon buttons that work over HTTP and
+  HTTPS and say "Copied". Each DNS record's name has one too, and Check DNS gives a
+  short hint per record: what to change, more than one SPF record, extra MX hosts, or
+  a name published with the domain added twice.
 - Scam checks misread DMARC results whenever the sender's domain publishes a DMARC
   policy, so forged mail wasn't caught and genuine mail wasn't recognised as authentic.
   Mail claiming to be from your own address wasn't checked at all. All mail is scored

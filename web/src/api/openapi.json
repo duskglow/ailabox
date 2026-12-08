@@ -9562,6 +9562,18 @@
             "type": "array",
             "title": "Found",
             "description": "What DNS returned, after a check."
+          },
+          "hint": {
+            "type": "string",
+            "title": "Hint",
+            "description": "What to do about the record, after a check.",
+            "default": ""
+          },
+          "found_at": {
+            "type": "string",
+            "title": "Found At",
+            "description": "Another name it was found under, usually the domain typed twice.",
+            "default": ""
           }
         },
         "type": "object",

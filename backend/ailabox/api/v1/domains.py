@@ -53,6 +53,10 @@ class DnsRecordOut(BaseModel):
     need: Literal["required", "recommended", "optional"]
     status: Literal["unchecked", "ok", "different", "missing", "error"]
     found: list[str] = Field(description="What DNS returned, after a check.")
+    hint: str = Field("", description="What to do about the record, after a check.")
+    found_at: str = Field(
+        "", description="Another name it was found under, usually the domain typed twice."
+    )
 
 
 class DomainOut(BaseModel):
@@ -169,6 +173,8 @@ def _domain_out(d: StalwartDomain, usage: dict[str, int], records: list[dns.Reco
                 need=r.need,
                 status=r.status,
                 found=r.found,
+                hint=r.hint,
+                found_at=r.found_at,
             )
             for r in records
         ],
@@ -271,7 +277,7 @@ async def check_domain(domain_id: str, principal: AdminPrincipal, jmap: Jmap) ->
         spf = await _relay_spf(jmap)
     except JmapError as e:
         raise _stalwart_error(e) from e
-    records = await dns.check(_records(domain, spf))
+    records = await dns.check(_records(domain, spf), domain.name)
     return _domain_out(domain, usage, records)
 
 

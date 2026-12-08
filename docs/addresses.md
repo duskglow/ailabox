@@ -38,10 +38,16 @@ administrators.
 
 - **Add a domain** to receive and send mail for it. Ailabox creates its DKIM signing
   keys and lists the DNS records to publish. See [DNS and deliverability](dns.md) for
-  what each record does.
-- **Check DNS** looks up every record in public DNS and marks each one **Published**,
-  **Different** (something is there, but not what's expected), or **Missing**. The
-  optional records only help mail apps find your server.
+  what each record does. The copy buttons next to each record's name and value put
+  them on the clipboard, over HTTPS or plain HTTP. Most DNS providers want the name
+  without your domain (`_dmarc`, or `@` for the domain itself).
+- **Check DNS** looks up every record from the Ailabox server and marks each one
+  **Published**, **Different** (something is there, but not what's expected), or
+  **Missing**, with what was found instead and a short hint on what to change. It
+  notices common slips: more than one SPF record, extra MX hosts, and a name
+  published with the domain added twice (`_dmarc.example.com.example.com`), which
+  happens when a provider adds the domain to a full name. Lookups give up after five
+  seconds each. The optional records only help mail apps find your server.
 - **Catch-all** delivers mail for any address at the domain, including addresses that
   don't exist, to your mailbox. It's convenient for making up addresses on the spot,
   but it attracts spam. Turn it off if that happens.
