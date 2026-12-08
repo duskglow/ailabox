@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- Administration → Mail server lists your own systems: networks whose mail is trusted
+  whatever it says it's from, and domains you run. Alerts from your own servers (RAID,
+  backups) that can't pass DMARC are then treated as real alerts, not unknown senders.
+  Mail from those networks is moved out of Junk and never counted as junk unless you
+  put it there yourself.
 - Administration → AI has a Test button for each model, to see that it's reachable
   and answering (for example after restarting the machine it runs on). The language
   model test shows a one-sentence saying from the model; `ailabox ai-check` shows it too.

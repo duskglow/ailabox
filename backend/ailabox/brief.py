@@ -114,6 +114,7 @@ ITEM_SQL = """
            m.sender_email, m.sender_domain, m.received_at, m.ai_digest, m.ai_note, m.ai_tags,
            m.is_flagged, m.is_seen, m.is_answered, m.list_id, m.mailbox_ids, m.keywords,
            coalesce(r.level, 'ok') AS risk_level, r.reasons AS risk_reasons,
+           r.trusted_source AS trusted_source,
            m.ai_kind, d.decision, d.category
     FROM message m
     LEFT JOIN message_risk r ON r.message_id = m.id
@@ -222,11 +223,15 @@ async def sections(
                 scams_shown.append(_item(r))
             continue
         in_junk = bool(set(r.mailbox_ids) & set(ctx["junk"])) or "$junk" in (r.keywords or [])
-        if (
-            in_junk
-            or r.decision == "spam"
-            or r.category in JUNK_CATEGORIES
-            or junk_prob.get(r.id, 0.0) >= learned.JUNK_AT
+        # Mail from a trusted network is yours even if it looks like junk: only your
+        # putting it in Junk hides it (ailabox/risk/sources.py).
+        if in_junk or (
+            r.trusted_source != "network"
+            and (
+                r.decision == "spam"
+                or r.category in JUNK_CATEGORIES
+                or junk_prob.get(r.id, 0.0) >= learned.JUNK_AT
+            )
         ):
             junk += 1
             continue

@@ -24,8 +24,9 @@ Action = Literal[
     "read", "unread", "flag", "unflag", "archive", "inbox", "trash", "spam", "not_spam",
     "add_label", "remove_label", "move",
 ]  # fmt: skip
-# Moves used by snooze (ailabox/mail/later.py); not offered by the actions endpoint.
-InternalAction = Literal["snooze", "unsnooze"]
+# Moves used by snooze (ailabox/mail/later.py) and by the scam checks for mail from your
+# own systems (ailabox/risk/scorer.py); not offered by the actions endpoint.
+InternalAction = Literal["snooze", "unsnooze", "out_of_junk"]
 
 # Folders Ailabox creates when they're first needed: role -> name.
 CREATABLE = {"archive": "Archive", "snoozed": "Snoozed", "scheduled": "Scheduled"}
@@ -322,6 +323,19 @@ async def apply_action(
                 continue
             p[f"mailboxIds/{snoozed}"] = None
             p[f"mailboxIds/{inbox}"] = True
+        elif action == "out_of_junk":
+            # Like not_spam, but labels stay: only Junk is swapped for the inbox.
+            try:
+                junk = await role("junk")
+            except MailError:
+                junk = ""  # no Junk folder: only the keyword can say junk
+            if junk and junk in m.mailbox_ids:
+                p[f"mailboxIds/{junk}"] = None
+                p[f"mailboxIds/{inbox}"] = True
+            elif "$junk" not in (m.keywords or []):
+                continue
+            p["keywords/$junk"] = None
+            p["keywords/$notjunk"] = True
         if action == "not_spam":
             p["keywords/$junk"] = None
             p["keywords/$notjunk"] = True

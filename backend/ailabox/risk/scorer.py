@@ -19,10 +19,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from ailabox import stalwart
 from ailabox.config import Settings
-from ailabox.db.models import Account, Mailbox, Message, MessageRisk, utcnow
+from ailabox.db.models import Account, Mailbox, Message, MessageRecord, MessageRisk, utcnow
 from ailabox.jmap.client import JmapClient, JmapError
+from ailabox.mail import service
 from ailabox.mail.compose import html_to_text
-from ailabox.risk import checks, history, ocr
+from ailabox.risk import checks, history, ocr, sources
 from ailabox.risk.score import VERSION, Result, combine, model_finding
 from ailabox.safe import clean
 
@@ -31,6 +32,7 @@ log = logging.getLogger(__name__)
 BATCH = 100
 MAX_BODY_BYTES = 256 * 1024
 HOSTNAME_TTL = 3600.0
+RECEIVED = "header:Received:asRaw:all"  # every one: without :all, JMAP gives the last
 
 _hostname: tuple[float, str] | None = None
 
@@ -91,8 +93,10 @@ def message_findings(
     region: str,
     own_domains: frozenset[str] = frozenset(),
     image_text: str = "",
+    from_own_systems: bool = False,
 ) -> list[checks.Finding]:
-    """image_text: what OCR read in the message's pictures (ailabox/risk/ocr.py)."""
+    """image_text: what OCR read in the message's pictures (ailabox/risk/ocr.py).
+    from_own_systems: a trusted network or domain (ailabox/risk/sources.py)."""
     sender = (message.from_ or [{}])[0] if message.from_ else {}
     from_email = clean(sender.get("email"), 320).lower()
     from_name = clean(sender.get("name"), 200)
@@ -101,8 +105,9 @@ def message_findings(
     sender_reg = checks.registrable(domain) if domain else ""
     auth = (email or {}).get("header:Authentication-Results:asText:all") or []
     verdicts = checks.authentication([clean(h, 4000) for h in auth[:10]], trusted)
-    # DMARC passing means the mail really is from the domain in From.
-    authenticated = bool(verdicts and verdicts.get("dmarc") == "pass")
+    # DMARC passing means the mail really is from the domain in From. Mail from your own
+    # systems is vouched for by where it came from instead.
+    authenticated = bool(verdicts and verdicts.get("dmarc") == "pass") or from_own_systems
     subject = clean(message.subject, 500)
     found: list[checks.Finding] = []
     found += checks.sender_findings(from_name, from_email, reply_to, known, authenticated)
@@ -112,8 +117,11 @@ def message_findings(
     found += checks.recipient_findings(addressees, bool(message.list_id))
     found += checks.reply_findings(subject, message.in_reply_to or [], message.references or [])
     if email:
-        found += checks.auth_findings(verdicts, sender_reg or domain)
-        found += checks.own_domain_findings(verdicts, domain, own_domains)
+        # Mail from a trusted network often fails the From domain's DMARC (a RAID card
+        # sending as you@yourdomain without signing). Where it came from vouches for it.
+        if not from_own_systems:
+            found += checks.auth_findings(verdicts, sender_reg or domain)
+            found += checks.own_domain_findings(verdicts, domain, own_domains)
         html, plain = _bodies(email)
         links = checks.extract_links(html, plain)
         found += checks.link_findings(links, known, sender_reg, authenticated)
@@ -171,7 +179,8 @@ async def score_pending(
                         "accountId": jmap_account,
                         "ids": [m.jmap_id for m in theirs],
                         "properties": [
-                            "id", "header:Authentication-Results:asText:all", "htmlBody",
+                            "id", "header:Authentication-Results:asText:all",
+                            RECEIVED, "htmlBody",
                             "textBody", "bodyValues", "attachments",
                         ],
                         "fetchTextBodyValues": True,
@@ -184,7 +193,22 @@ async def score_pending(
                 log.exception("Scam checks: Email/get failed for account %s", account_id)
                 return 0
         known = await history.known_domains(db, account_id)
-        trusted = {await _server_hostname(jmap), *settings.risk.trusted_authserv_ids} - {""}
+        hostname = await _server_hostname(jmap)
+        trusted = {hostname, *settings.risk.trusted_authserv_ids} - {""}
+        own_systems = await sources.load(db)
+        # Trust as scored before: a record made with different trust is made again.
+        before: dict[uuid.UUID, tuple[bool | None, str | None]] = {
+            row.message_id: (row.authenticated, row.trusted_source)
+            for row in (
+                await db.execute(
+                    select(
+                        MessageRisk.message_id,
+                        MessageRisk.authenticated,
+                        MessageRisk.trusted_source,
+                    ).where(MessageRisk.message_id.in_([m.id for m in batch]))
+                )
+            ).all()
+        }
         past = await history.history_findings(
             db,
             account_id,
@@ -214,6 +238,7 @@ async def score_pending(
         }
         now = utcnow()
         theirs_ids = {m.id for m in theirs}
+        rescue: list[Message] = []
         ocr_since = now - timedelta(days=settings.risk.ocr_days)
         for m in batch:
             try:
@@ -229,11 +254,24 @@ async def score_pending(
                     image_text = await ocr.text_in_pictures(
                         jmap, jmap_account, pictures, settings.risk.ocr_languages
                     )
+                dmarc = is_authenticated(email, trusted) if email else None
+                source = (
+                    sources.trusted_by(
+                        own_systems,
+                        [clean(h, 2000) for h in (email.get(RECEIVED) or [])[:1]],
+                        hostname,
+                        (m.sender_domain or "").lower(),
+                        bool(dmarc),
+                    )
+                    if email and m.id in theirs_ids
+                    else None
+                )
+                authenticated = (dmarc or bool(source)) if email else None
                 async with db.begin_nested():
                     if m.id in theirs_ids:
                         found = message_findings(
                             m, email, known, trusted, settings.risk.phone_region,
-                            own_domains, image_text,
+                            own_domains, image_text, from_own_systems=bool(source),
                         )  # fmt: skip
                         found += past.get(m.id, [])
                         # Scored again (new checks): the language model's view stays.
@@ -250,9 +288,24 @@ async def score_pending(
                         result_ = Result(0, "ok", [])  # your own mail
                     await _store(
                         db, m, result_, now, image_text or None,
-                        authenticated=is_authenticated(email, trusted) if email else None,
+                        authenticated=authenticated, trusted_source=source,
                         model_score=earlier[m.id][0] if m.id in earlier else None,
                     )  # fmt: skip
+                    was = before.get(m.id)
+                    # From a trusted network for the first time: it's yours, junk or
+                    # not, so it comes out of Junk. Only the first time, so a message you
+                    # put back in Junk yourself stays there.
+                    if source == "network" and (not was or was[1] != "network"):
+                        rescue.append(m)
+                    if was and (bool(was[0]), was[1]) != (bool(authenticated), source):
+                        await db.execute(
+                            update(Message)
+                            .where(
+                                Message.id == m.id,
+                                Message.id.in_(select(MessageRecord.message_id)),
+                            )
+                            .values(record_pending=True)
+                        )
             except Exception:
                 log.exception("Scam checks: message %s can't be scored; skipping it", m.id)
                 async with db.begin_nested():
@@ -260,7 +313,30 @@ async def score_pending(
                         update(Message).where(Message.id == m.id).values(risk_pending=False)
                     )
         await db.commit()
+        if rescue:
+            await _out_of_junk(db, sessionmaker, jmap, account_id, jmap_account, rescue)
         return len(batch)
+
+
+async def _out_of_junk(
+    db: AsyncSession,
+    sessionmaker: async_sessionmaker[AsyncSession],
+    jmap: JmapClient,
+    account_id: uuid.UUID,
+    jmap_account: str,
+    messages: list[Message],
+) -> None:
+    """Move mail from your own systems out of Junk: you want to see it even if it looks
+    like junk, because your own machine sending junk is worth knowing about."""
+    try:
+        moved = await service.apply_action(
+            db, sessionmaker, jmap, account_id, jmap_account, messages, "out_of_junk"
+        )
+    except Exception:
+        log.exception("Scam checks: can't move own-system mail out of Junk for %s", account_id)
+        return
+    if moved:
+        log.info("Moved %d messages from your own systems out of Junk", moved)
 
 
 async def _store(
@@ -271,6 +347,7 @@ async def _store(
     image_text: str | None = None,
     *,
     authenticated: bool | None = None,
+    trusted_source: str | None = None,
     model_score: float | None = None,
 ) -> None:
     stmt = insert(MessageRisk).values(
@@ -283,6 +360,7 @@ async def _store(
         scored_at=now,
         image_text=image_text,
         authenticated=authenticated,
+        trusted_source=trusted_source,
         model_score=model_score,
     )
     await db.execute(
@@ -296,6 +374,7 @@ async def _store(
                 "scored_at": stmt.excluded.scored_at,
                 "image_text": stmt.excluded.image_text,
                 "authenticated": stmt.excluded.authenticated,
+                "trusted_source": stmt.excluded.trusted_source,
                 "model_score": stmt.excluded.model_score,
             },
         )

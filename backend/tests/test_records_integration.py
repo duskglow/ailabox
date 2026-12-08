@@ -100,7 +100,7 @@ async def test_records(app_client: AsyncClient) -> None:
 
         def add(key: str, sender: str, *, box: str = "in", risk: str | None = "ok",
                 authenticated: bool | None = True, age: timedelta = timedelta(minutes=5),
-                **fields: Any) -> Message:  # fmt: skip
+                trusted_source: str | None = None, **fields: Any) -> Message:  # fmt: skip
             columns: dict[str, Any] = {
                 "to": [],
                 "cc": [],
@@ -120,7 +120,8 @@ async def test_records(app_client: AsyncClient) -> None:
             if risk:
                 db.add(MessageRisk(message_id=m.id, account_id=aid, score=0, level=risk,
                                    reasons=[], checks_version=3,
-                                   authenticated=authenticated))  # fmt: skip
+                                   authenticated=authenticated,
+                                   trusted_source=trusted_source))  # fmt: skip
             return m
 
         # bank.example is a sender you know: three older messages.
@@ -139,9 +140,16 @@ async def test_records(app_client: AsyncClient) -> None:
         add("stranger", "alex@freemail.example")
         add("sus", "billing@odd.example", risk="suspicious")
         add("filed", "receipts@shop.example", box="lb", record_pending=True)
+        add("raid", "raid@nas.home.example", trusted_source="network")
+        add("noisy", "cron@nas.home.example", trusted_source="network")
+        add("bulk", "offers@deals.example")
+        add("putback", "cron@nas.home.example", box="sp", trusted_source="network")
         await db.commit()
 
         ctx = await records.context(db, settings, aid, list(msgs.values()), None)
+        # Looks like junk to the learned filter.
+        for key in ("noisy", "bulk"):
+            ctx.junk_probability[msgs[key].id] = 0.99
 
         async def build(key: str, a: dict[str, Any] | None) -> dict[str, Any]:
             m = msgs[key]
@@ -175,6 +183,19 @@ async def test_records(app_client: AsyncClient) -> None:
         assert "authenticated" in v["notes"]
         assert v["entity_key"] == "bank.example:checking-balance"
         assert v["entity_label"] == "Checking balance"  # the key's own name, not "x"
+        # Your own systems (a trusted network) can be monitors from a sender you've never
+        # written to, and a firing alert from them needs you.
+        v = await build("raid", answer(
+            "monitor", event_state="firing", payload="Disk 3 failed",
+            entity={"choice": "new", "label": "RAID array", "type": "device"},
+        ))  # fmt: skip
+        assert (v["kind"], v["trust"], v["needs_you"]) == ("monitor", "trusted", True)
+        assert "trusted network" in v["notes"] and "unverified" not in v["notes"]
+        # Your own systems' mail comes through even if it looks like junk; only your
+        # putting it in Junk makes it spam.
+        assert (await build("noisy", answer("monitor")))["status"] == "classified"
+        assert (await build("bulk", answer("promotional")))["status"] == "spam"
+        assert (await build("putback", answer("monitor")))["status"] == "spam"
         # Marketing has no entity, even one the model names, never needs you, and its
         # "ends Sunday" is no deadline.
         deal = answer(
@@ -218,7 +239,7 @@ async def test_records(app_client: AsyncClient) -> None:
 
         lines: list[str] = []
         counts = await records.report(db, aid, now.date(), "UTC", lines.append)
-        assert counts["scam"] == 1 and counts["spam"] == 1 and counts["self"] == 1
+        assert counts["scam"] == 1 and counts["spam"] == 3 and counts["self"] == 1
         assert "missing" not in counts  # every message received that day has a record
         assert lines[-1].startswith(" ─ ") and "likely scam" in lines[-1]
 

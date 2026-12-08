@@ -2140,6 +2140,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/mailserver/trusted-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Trusted Sources */
+        get: operations["get_trusted_sources_api_v1_admin_mailserver_trusted_sources_get"];
+        /**
+         * Save Trusted Sources
+         * @description Save the list. Recent mail is checked again, so Today and Day View see the change.
+         */
+        put: operations["save_trusted_sources_api_v1_admin_mailserver_trusted_sources_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/ai": {
         parameters: {
             query?: never;
@@ -6407,6 +6428,41 @@ export interface components {
             /** Engine */
             engine: string;
         };
+        /**
+         * TrustedSourcesIO
+         * @description Mail from your own systems (ailabox/risk/sources.py).
+         */
+        TrustedSourcesIO: {
+            /**
+             * Networks
+             * @description Mail arriving from these addresses counts as authenticated, whatever its From says.
+             */
+            networks?: string[];
+            /**
+             * Domains
+             * @description Mail from these domains (and subdomains) that passes DMARC counts as from your own systems.
+             */
+            domains?: string[];
+        };
+        /** TrustedSourcesOut */
+        TrustedSourcesOut: {
+            /**
+             * Networks
+             * @description Mail arriving from these addresses counts as authenticated, whatever its From says.
+             */
+            networks?: string[];
+            /**
+             * Domains
+             * @description Mail from these domains (and subdomains) that passes DMARC counts as from your own systems.
+             */
+            domains?: string[];
+            /**
+             * Rescoring
+             * @description Recent messages being checked again after a change.
+             * @default 0
+             */
+            rescoring: number;
+        };
         /** UnsnoozeIn */
         UnsnoozeIn: {
             /** Thread Ids */
@@ -10606,6 +10662,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trusted_sources_api_v1_admin_mailserver_trusted_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrustedSourcesOut"];
+                };
+            };
+        };
+    };
+    save_trusted_sources_api_v1_admin_mailserver_trusted_sources_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrustedSourcesIO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrustedSourcesOut"];
                 };
             };
             /** @description Validation Error */

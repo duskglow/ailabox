@@ -240,12 +240,17 @@ async def build(
     sender = _sender(message)
     category, decision = await _sender_view(db, ctx.account_id, sender)
     level = risk.level if risk else None
-    junk = (
-        bool(set(message.mailbox_ids) & ctx.junk)
-        or "$junk" in (message.keywords or [])
-        or decision == "spam"
-        or category == "spam"
-        or ctx.junk_probability.get(message.id, 0.0) >= learned.JUNK_AT
+    in_junk = bool(set(message.mailbox_ids) & ctx.junk) or "$junk" in (message.keywords or [])
+    # Mail from a trusted network is yours even if it looks like junk (the scam checks move
+    # it out of Junk); only your putting it back in Junk makes it spam.
+    internal = bool(risk and risk.trusted_source == "network")
+    junk = in_junk or (
+        not internal
+        and (
+            decision == "spam"
+            or category == "spam"
+            or ctx.junk_probability.get(message.id, 0.0) >= learned.JUNK_AT
+        )
     )
     if level == "scam":
         return {**values, "status": "scam"}
@@ -258,15 +263,20 @@ async def build(
         return {**values, "status": "unread", "notes": reason}
 
     authenticated = bool(risk and risk.authenticated)
+    # A trusted network or domain (Administration → Mail server) is your own system:
+    # authenticated, and known even if you've never written to it.
+    own_system = bool(risk and risk.trusted_source)
     domain = entity_domain(sender)
     notes: list[str] = []
+    if own_system and risk:
+        notes.append(f"from your own systems (trusted {risk.trusted_source})")
     kind = _one_of(answer.get("day_kind"), DAY_KINDS)
     try:
         confidence = float(answer.get("kind_confidence") or 0)
     except (TypeError, ValueError):
         confidence = 0.0
     confidence = max(0.0, min(1.0, confidence))
-    if kind == "monitor" and not (authenticated and domain in ctx.known_domains):
+    if kind == "monitor" and not (authenticated and (own_system or domain in ctx.known_domains)):
         kind = "account"
         notes.append(
             "not a monitor: "

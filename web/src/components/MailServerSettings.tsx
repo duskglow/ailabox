@@ -37,6 +37,7 @@ export function MailServerSettings() {
       <RelayTrust />
       <Blocked onShowLog={setLogIp} />
       <Allowed />
+      <OwnSystems />
       <BanRulesForm />
       <ServerLog ip={logIp} onIp={setLogIp} />
     </>
@@ -504,6 +505,97 @@ function Allowed() {
       )}
       <AddressForm label="Add" busy={add.isPending} onAdd={(address, hours) => add.mutate({ address, hours })} />
       {(add.error || remove.error) && <p className="error small">{String(add.error ?? remove.error)}</p>}
+    </section>
+  )
+}
+
+type OwnSystemsIn = components['schemas']['TrustedSourcesIO']
+
+function OwnSystems() {
+  const q = useQuery({
+    queryKey: ['mailserver-trusted-sources'],
+    queryFn: async () => unwrap(await api.GET('/api/v1/admin/mailserver/trusted-sources')),
+  })
+  if (!q.data) return null
+  return <OwnSystemsEditor key={JSON.stringify([q.data.networks, q.data.domains])} saved={q.data} />
+}
+
+const lines = (text: string) =>
+  text
+    .split(/[\s,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+
+function OwnSystemsEditor({ saved }: { saved: OwnSystemsIn }) {
+  const qc = useQueryClient()
+  const [networks, setNetworks] = useState((saved.networks ?? []).join('\n'))
+  const [domains, setDomains] = useState((saved.domains ?? []).join('\n'))
+  const [notice, setNotice] = useState('')
+  const save = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.PUT('/api/v1/admin/mailserver/trusted-sources', {
+          body: { networks: lines(networks), domains: lines(domains) },
+        }),
+      ),
+    onSuccess: (out) => {
+      setNotice(
+        out.rescoring
+          ? `Saved. ${out.rescoring.toLocaleString()} messages from the last 30 days are being checked again.`
+          : 'Saved.',
+      )
+      qc.setQueryData(['mailserver-trusted-sources'], out)
+    },
+  })
+  return (
+    <section className="settings-section">
+      <h3>Your own systems</h3>
+      <p className="muted small">
+        Alerts from your own servers, such as a RAID controller, a backup job or a router, often can't pass the
+        checks that prove who sent a message. Without them, Ailabox treats those alerts like any unknown sender.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          setNotice('')
+          save.mutate()
+        }}
+      >
+        <div className="ai-grid">
+          <label className="field">
+            <span>Networks: mail arriving from these addresses is trusted, whatever it says it's from</span>
+            <textarea
+              rows={3}
+              value={networks}
+              onChange={(e) => setNetworks(e.target.value)}
+              placeholder={'192.168.1.0/24\n203.0.113.7'}
+            />
+          </label>
+          <label className="field">
+            <span>Domains you run: their mail is trusted when it passes DMARC</span>
+            <textarea
+              rows={3}
+              value={domains}
+              onChange={(e) => setDomains(e.target.value)}
+              placeholder="home.example"
+            />
+          </label>
+        </div>
+        <p className="muted small">
+          One per line. The address is the one this mail server saw, so it can't be faked by the sender; anything on
+          those networks can send trusted mail, so keep them narrow. A home internet address that changes needs
+          updating when it does.
+        </p>
+        {notice && (
+          <p className="notice small" role="status">
+            {notice}
+          </p>
+        )}
+        {save.error && <p className="error small">{save.error.message}</p>}
+        <button type="submit" disabled={save.isPending}>
+          Save
+        </button>
+      </form>
     </section>
   )
 }

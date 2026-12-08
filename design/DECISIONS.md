@@ -190,3 +190,35 @@ a bank still counts as an account.
     they disagreed on (newsletters, follower notices and deliveries that Qwen3 called
     conversations or monitors). With thinking on, Qwen4 ran past the answer limit in 4
     of 32. Either model is good enough; which one runs is a setting.
+
+## 2026-12-06: your own systems
+
+The RAID controller's alerts (about 14 a day) never became monitors: they carry no DKIM
+and their domain has no DMARC record, so they never count as authenticated. Looking at
+the topmost Received header of recent mail showed that Stalwart records the real
+connecting address of internet mail (no forwarder in front hides it), and that the
+RAID mail arrives over the internet from the home connection's address, not from the
+local network.
+
+39. **Administrators list their own networks and domains** (Administration → Mail
+    server → Your own systems). Mail from a listed network counts as authenticated
+    whatever its From says; mail from a listed domain counts as from your own systems
+    only when it passes DMARC (a domain alone proves nothing).
+40. **The address comes only from the topmost Received header, and only if Stalwart
+    wrote it** (its "by" names this server and "(Stalwart SMTP)"). The HELO name is
+    the sender's choice and is ignored; imported mail, whose topmost header is the old
+    provider's, never matches. Networks broader than /8 (/32 for IPv6) and loopback are
+    refused.
+41. **Own systems are authenticated and known**: the scam checks treat them as
+    authenticated, and Day View lets them be monitors even from an address you've
+    never written to. Saving rescores the last 30 days; a record whose trust changed is
+    made again, others are left alone.
+42. **Mail from a trusted network is never junk unless you say so.** Stalwart's spam
+    filter put every RAID alert in Junk (unsigned mail from a home address), and an
+    internal machine sending junk is itself worth knowing about. The first time a
+    message is seen as from a trusted network it is moved out of Junk (through JMAP,
+    labels kept, `$notjunk` set); the learned junk filter and sender categories don't
+    apply to it in Today or Day View. Only the first time, so a message you put back in
+    Junk stays there. The DMARC and "forged own domain" findings don't apply to it
+    either: where it came from vouches for it. Trusted domains aren't moved: DMARC
+    proves who sent it, not that it isn't junk.

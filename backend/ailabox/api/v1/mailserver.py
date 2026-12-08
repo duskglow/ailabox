@@ -2,7 +2,8 @@
 
 Administrators only. Everything here is Stalwart's own state (see ailabox/stalwart.py),
 except the logs, which are Stalwart's log files shared with Ailabox (ailabox/mail/
-serverlog.py), and the connection tests (ailabox/mail/porttest.py).
+serverlog.py), the connection tests (ailabox/mail/porttest.py), and the networks and
+domains of your own systems (ailabox/risk/sources.py).
 """
 
 from __future__ import annotations
@@ -19,9 +20,10 @@ from pydantic import BaseModel, Field
 from ailabox import stalwart
 from ailabox.api.v1.domains import _stalwart_error
 from ailabox.api.v1.mail import Jmap
-from ailabox.auth.sessions import AdminPrincipal, AppSettings
+from ailabox.auth.sessions import DB, AdminPrincipal, AppSettings
 from ailabox.jmap.client import JmapError
 from ailabox.mail import server, serverlog
+from ailabox.risk import sources
 
 router = APIRouter(prefix="/admin/mailserver", tags=["mail server"])
 
@@ -381,4 +383,55 @@ async def logs(
         cursor=page.cursor,
         scanned_all=page.scanned_all,
         available=bool(serverlog.log_files(directory)),
+    )
+
+
+# --- your own systems ---------------------------------------------------------------------
+
+
+class TrustedSourcesIO(BaseModel):
+    """Mail from your own systems (ailabox/risk/sources.py)."""
+
+    networks: list[str] = Field(
+        default_factory=list,
+        max_length=sources.MAX_ENTRIES,
+        description="Mail arriving from these addresses counts as authenticated, "
+        "whatever its From says.",
+    )
+    domains: list[str] = Field(
+        default_factory=list,
+        max_length=sources.MAX_ENTRIES,
+        description="Mail from these domains (and subdomains) that passes DMARC counts as "
+        "from your own systems.",
+    )
+
+
+class TrustedSourcesOut(TrustedSourcesIO):
+    rescoring: int = Field(0, description="Recent messages being checked again after a change.")
+
+
+@router.get("/trusted-sources", response_model=TrustedSourcesOut)
+async def get_trusted_sources(principal: AdminPrincipal, db: DB) -> TrustedSourcesOut:
+    found = await sources.load(db)
+    return TrustedSourcesOut(networks=list(found.networks), domains=list(found.domains))
+
+
+@router.put("/trusted-sources", response_model=TrustedSourcesOut)
+async def save_trusted_sources(
+    body: TrustedSourcesIO, principal: AdminPrincipal, db: DB
+) -> TrustedSourcesOut:
+    """Save the list. Recent mail is checked again, so Today and Day View see the change."""
+    try:
+        networks = list(dict.fromkeys(sources.network(n) for n in body.networks if n.strip()))
+        domains = list(dict.fromkeys(sources.domain(d) for d in body.domains if d.strip()))
+    except ValueError as e:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)) from e
+    new = sources.TrustedSources.of(networks, domains)
+    rescoring = 0
+    if new != await sources.load(db):
+        await sources.save(db, new)
+        rescoring = await sources.rescore_recent(db)
+        await db.commit()
+    return TrustedSourcesOut(
+        networks=list(new.networks), domains=list(new.domains), rescoring=rescoring
     )

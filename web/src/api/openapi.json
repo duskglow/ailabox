@@ -5586,6 +5586,67 @@
         }
       }
     },
+    "/api/v1/admin/mailserver/trusted-sources": {
+      "get": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Get Trusted Sources",
+        "operationId": "get_trusted_sources_api_v1_admin_mailserver_trusted_sources_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrustedSourcesOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Save Trusted Sources",
+        "description": "Save the list. Recent mail is checked again, so Today and Day View see the change.",
+        "operationId": "save_trusted_sources_api_v1_admin_mailserver_trusted_sources_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrustedSourcesIO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrustedSourcesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/ai": {
       "get": {
         "tags": [
@@ -15779,6 +15840,61 @@
           "engine"
         ],
         "title": "TranslationOut"
+      },
+      "TrustedSourcesIO": {
+        "properties": {
+          "networks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Networks",
+            "description": "Mail arriving from these addresses counts as authenticated, whatever its From says."
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Domains",
+            "description": "Mail from these domains (and subdomains) that passes DMARC counts as from your own systems."
+          }
+        },
+        "type": "object",
+        "title": "TrustedSourcesIO",
+        "description": "Mail from your own systems (ailabox/risk/sources.py)."
+      },
+      "TrustedSourcesOut": {
+        "properties": {
+          "networks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Networks",
+            "description": "Mail arriving from these addresses counts as authenticated, whatever its From says."
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Domains",
+            "description": "Mail from these domains (and subdomains) that passes DMARC counts as from your own systems."
+          },
+          "rescoring": {
+            "type": "integer",
+            "title": "Rescoring",
+            "description": "Recent messages being checked again after a change.",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "TrustedSourcesOut"
       },
       "UnsnoozeIn": {
         "properties": {

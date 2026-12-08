@@ -13,6 +13,7 @@ messages into it, and deletes it afterwards.
 from __future__ import annotations
 
 import secrets
+import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
@@ -272,3 +273,31 @@ async def test_sync_read_and_act(
     lunch_emails = [e for e in emails["list"] if "Lunch" in e["subject"]]
     assert all(e["mailboxIds"] == {archive_id: True} for e in lunch_emails)
     assert any(b["role"] == "archive" for b in boxes)
+
+    # Mail from your own systems comes out of Junk (ailabox/risk/scorer.py).
+    from ailabox.db.models import Message
+    from ailabox.mail.service import apply_action
+
+    r = await c.post(
+        "/api/v1/messages/actions",
+        json={"action": "spam", "message_ids": [receipt["message_id"]]},
+        headers=_csrf(c),
+    )
+    assert r.json()["updated"] == 1
+    sessions = db_engine.session_factory()
+    async with sessions() as db:
+        msg = await db.get(Message, uuid.UUID(receipt["message_id"]))
+        assert msg is not None and "$junk" in msg.keywords
+        moved = await apply_action(
+            db, sessions, jmap, account.id, jmap_account, [msg], "out_of_junk"
+        )
+        assert moved == 1
+        jmap_id = msg.jmap_id
+    got = await jmap.call(
+        "Email/get",
+        {"accountId": jmap_account, "ids": [jmap_id], "properties": ["mailboxIds", "keywords"]},
+    )
+    inbox_jmap = next(b["id"] for b in archive_jmap["list"] if b.get("role") == "inbox")
+    assert got["list"][0]["mailboxIds"] == {inbox_jmap: True}
+    assert "$junk" not in got["list"][0]["keywords"]
+    assert got["list"][0]["keywords"].get("$notjunk") is True

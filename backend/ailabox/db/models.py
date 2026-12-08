@@ -318,6 +318,9 @@ class MessageRisk(Base):
     # Whether the sender's domain passed DMARC (None: not known, e.g. scored before this
     # was kept). Day View trusts monitors and accounts only when it did.
     authenticated: Mapped[bool | None] = mapped_column(Boolean)
+    # From your own systems (ailabox/risk/sources.py): "network" or "domain". Such mail
+    # also counts as authenticated, and as a known sender for Day View's monitors.
+    trusted_source: Mapped[str | None] = mapped_column(String(12))
     scored_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )

@@ -107,6 +107,36 @@ problem with an **Unblock** button: everyone behind that address is shut out.
 through it would never be stopped. Trust it under Relay in front instead, so bans apply
 to the real senders.
 
+## Your own systems
+
+Alerts from your own servers (a RAID controller, a backup job, a router) are often sent
+without the DKIM signature and DMARC record that prove who sent a message. Ailabox then
+treats them like mail from any unknown sender: the scam checks are stricter, and Today
+won't treat them as alerts that need you.
+
+**Your own systems** lists where they come from:
+
+- **Networks**: mail that reaches this server from one of these addresses counts as
+  authenticated, whatever its From says. The address is the one Stalwart saw, read
+  from the Received header Stalwart itself adds, so a sender can't fake it. A single
+  address (your home's internet address, if the alerts go out through it) or a range
+  (`192.168.1.0/24`) both work; ranges broader than /8 (/32 for IPv6) are refused.
+  Anything on those networks can send trusted mail, so keep them narrow, and update a
+  home address when your provider changes it.
+
+  Mail from these networks comes through even if it looks like junk: if Stalwart's
+  spam filter put it in Junk, Ailabox moves it to the inbox, and Today doesn't count it
+  as junk. One of your machines sending junk is worth knowing about. If you move such a
+  message back to Junk yourself, it stays there.
+- **Domains you run**: mail from these domains (and their subdomains) that passes DMARC
+  counts as from your own systems, even if you've never written to that address.
+
+If a relay sits in front of Stalwart without passing on senders' addresses (see A relay
+in front), Stalwart sees every message as coming from the relay: never list the relay's
+address here, or all mail would be trusted.
+
+Saving checks the last 30 days of mail again, so the change shows there too.
+
 ## The log
 
 Stalwart writes a log file a day into a folder shared with Ailabox (the `stalwart_logs`
