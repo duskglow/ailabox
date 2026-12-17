@@ -145,6 +145,14 @@ export function editorToMail(html: string): { html: string; cids: Set<string> } 
   return { html: doc.body.innerHTML, cids }
 }
 
+/** A random id. `crypto.randomUUID` exists only on HTTPS and localhost pages, and
+ * Ailabox can be served over plain HTTP behind another proxy, so this uses
+ * `getRandomValues`, which works everywhere. */
+export function randomId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
 export function newCid(): string {
-  return `${crypto.randomUUID()}@ailabox`
+  return `${randomId()}@ailabox`
 }

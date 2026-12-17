@@ -17,6 +17,7 @@ import {
   editorToMail,
   initialState,
   newCid,
+  randomId,
   type ComposeInit,
   type InitialState,
 } from '../lib/compose'
@@ -174,7 +175,7 @@ function ComposerForm({
 
   const addFiles = useCallback(async (files: File[], editor: Editor | null, inline: boolean) => {
     for (const file of files) {
-      const key = crypto.randomUUID()
+      const key = randomId()
       const isImage = /^image\/(png|jpeg|gif|webp)$/.test(file.type)
       const cid = inline && isImage ? newCid() : null
       setAttachments((xs) => [
