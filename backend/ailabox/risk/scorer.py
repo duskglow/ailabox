@@ -13,7 +13,7 @@ import uuid
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import select, text, update
+from sqlalchemy import case, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -24,7 +24,7 @@ from ailabox.jmap.client import JmapClient, JmapError
 from ailabox.mail import service
 from ailabox.mail.compose import html_to_text
 from ailabox.risk import checks, history, ocr, sources
-from ailabox.risk.score import VERSION, Result, combine, model_finding
+from ailabox.risk.score import VERSION, Result, combine, model_finding, with_verdict
 from ailabox.safe import clean
 
 log = logging.getLogger(__name__)
@@ -368,7 +368,12 @@ async def _store(
             index_elements=["message_id"],
             set_={
                 "score": stmt.excluded.score,
-                "level": stmt.excluded.level,
+                # Your verdict outlasts scoring again.
+                "level": case(
+                    (MessageRisk.verdict == "scam", "scam"),
+                    (MessageRisk.verdict == "ok", "ok"),
+                    else_=stmt.excluded.level,
+                ),
                 "reasons": stmt.excluded.reasons,
                 "checks_version": stmt.excluded.checks_version,
                 "scored_at": stmt.excluded.scored_at,
@@ -399,7 +404,8 @@ async def add_model_view(
     if extra is not None:
         found.append(extra.as_dict())
     r = combine(found)
-    row.score, row.level, row.reasons, row.model_score = r.score, r.level, r.reasons, likelihood
+    row.score, row.reasons, row.model_score = r.score, r.reasons, likelihood
+    row.level = with_verdict(r.level, row.verdict)
     return row
 
 

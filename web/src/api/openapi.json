@@ -3,7 +3,7 @@
   "info": {
     "title": "Ailabox API",
     "description": "REST API for Ailabox. Browser clients authenticate with a session cookie and send the `X-CSRF-Token` header on unsafe requests; scripts use `Authorization: Bearer <api token>`.",
-    "version": "0.1.0a3"
+    "version": "0.1.0.dev0"
   },
   "paths": {
     "/api/v1/health": {
@@ -893,6 +893,60 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ActionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/messages/{message_id}/verdict": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Message Verdict",
+        "description": "Say whether a message is a scam. Yours decides its warning from now on, and is\nkept beside the checks' own view to tune them. A scam also goes to Junk.",
+        "operationId": "message_verdict_api_v1_messages__message_id__verdict_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerdictIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerdictOut"
                 }
               }
             }
@@ -8628,7 +8682,6 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           },
@@ -8649,7 +8702,6 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -8664,7 +8716,6 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -13751,6 +13802,22 @@
             "type": "array",
             "title": "Reasons",
             "description": "What the checks found, strongest first."
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "scam",
+                  "ok"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict",
+            "description": "What you said: \"scam\" or \"ok\" (not a scam). It decides the level."
           }
         },
         "type": "object",
@@ -16421,6 +16488,56 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VerdictIn": {
+        "properties": {
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "scam",
+                  "ok"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict",
+            "description": "\"scam\": it is one (it also goes to Junk). \"ok\": it isn't. None: undo."
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict"
+        ],
+        "title": "VerdictIn"
+      },
+      "VerdictOut": {
+        "properties": {
+          "risk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moved_to_junk": {
+            "type": "boolean",
+            "title": "Moved To Junk",
+            "description": "Whether it was moved to Junk just now."
+          }
+        },
+        "type": "object",
+        "required": [
+          "risk",
+          "moved_to_junk"
+        ],
+        "title": "VerdictOut"
       },
       "ViewIn": {
         "properties": {

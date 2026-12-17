@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import uuid
 from collections.abc import AsyncIterator
 from datetime import datetime
@@ -34,12 +35,14 @@ from ailabox.mail.service import (
 from ailabox.pgp import reading as pgp_reading
 from ailabox.pgp.core import PgpError
 from ailabox.pgp.store import load_keyring
+from ailabox.risk import verdict as risk_verdict
 from ailabox.search.engine import matching_messages
 from ailabox.smime.core import SmimeError
 from ailabox.smime.store import load_store, remember_signer
 from ailabox.stalwart import StalwartAccount, find_account, shared_client
 from ailabox.translate import service as translate_service
 
+log = logging.getLogger(__name__)
 router = APIRouter(tags=["mail"])
 
 MAX_BULK = 10_000
@@ -204,6 +207,21 @@ class RiskOut(BaseModel):
     level: Literal["ok", "suspicious", "scam"]
     score: int
     reasons: list[str] = Field(description="What the checks found, strongest first.")
+    verdict: Literal["scam", "ok"] | None = Field(
+        default=None,
+        description='What you said: "scam" or "ok" (not a scam). It decides the level.',
+    )
+
+
+class VerdictIn(BaseModel):
+    verdict: Literal["scam", "ok"] | None = Field(
+        description='"scam": it is one (it also goes to Junk). "ok": it isn\'t. None: undo.'
+    )
+
+
+class VerdictOut(BaseModel):
+    risk: RiskOut | None
+    moved_to_junk: bool = Field(description="Whether it was moved to Junk just now.")
 
 
 class MessageDetail(MessageSummary):
@@ -299,12 +317,16 @@ def _summary(m: Message, ids: dict[str, uuid.UUID]) -> dict[str, Any]:
 
 async def _risk_out(db: DB, message_id: uuid.UUID) -> RiskOut | None:
     row = await db.get(MessageRisk, message_id)
-    if row is None or row.level == "ok":
+    if row is None or (row.level == "ok" and row.verdict is None):
         return None
+    reasons = [str(f.get("detail", "")) for f in row.reasons][:6]
+    if row.verdict == "scam":
+        reasons = [risk_verdict.YOURS, *reasons][:6]
     return RiskOut(
         level=row.level,
         score=row.score,
-        reasons=[str(f.get("detail", "")) for f in row.reasons][:6],
+        reasons=reasons,
+        verdict=row.verdict,
     )
 
 
@@ -946,6 +968,34 @@ async def message_action(
     except JmapError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=f"Stalwart error: {e}") from e
     return ActionOut(updated=updated, capped=capped)
+
+
+@router.post("/messages/{message_id}/verdict", response_model=VerdictOut)
+async def message_verdict(
+    message_id: uuid.UUID, body: VerdictIn, principal: WritePrincipal, db: DB, jmap: Jmap
+) -> VerdictOut:
+    """Say whether a message is a scam. Yours decides its warning from now on, and is
+    kept beside the checks' own view to tune them. A scam also goes to Junk."""
+    account = await linked_account(principal, db)
+    assert account.jmap_account_id
+    m = await _own_message(db, account, message_id)
+    await risk_verdict.set_verdict(db, m, body.verdict)
+    await db.commit()
+    moved = False
+    junk = await db.scalar(
+        select(Mailbox.jmap_id).where(Mailbox.account_id == account.id, Mailbox.role == "junk")
+    )
+    if body.verdict == "scam" and not (junk and junk in m.mailbox_ids):
+        sessions = db_engine.session_factory()
+        try:
+            n = await apply_action(
+                db, sessions, jmap, account.id, account.jmap_account_id, [m], "spam"
+            )
+            moved = bool(n)
+        except (MailError, JmapError):
+            # The verdict stands; the message just stays where it is.
+            log.warning("Couldn't move message %s to Junk", m.id, exc_info=True)
+    return VerdictOut(risk=await _risk_out(db, m.id), moved_to_junk=moved)
 
 
 # --- live updates ----------------------------------------------------------------------

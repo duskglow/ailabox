@@ -35,6 +35,9 @@ All notable changes to this project are documented here. The format follows
   are kept for administrators.
 
 ### Added
+- **It's a scam / It's not a scam** on a message's scam warning, and **Report scam** on
+  mail without one. Your answer decides the warning from then on (a scam also goes to
+  Junk), and `ailabox risk-report` sets your answers beside what the checks said.
 - **Days**, in the sidebar: a card for each day's mail, newest first, for the last 30
   days. Each card has what needs you first, then alerts (one line per thing watched,
   with its latest reading), accounts, conversations, a one-line ticker for marketing and

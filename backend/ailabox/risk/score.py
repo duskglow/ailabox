@@ -46,6 +46,15 @@ def model_finding(likelihood: float | None, reason: str) -> Finding | None:
     return None
 
 
+def with_verdict(level: str, verdict: str | None) -> str:
+    """The level to show: yours, if you gave one (ailabox/risk/verdict.py)."""
+    if verdict == "scam":
+        return "scam"
+    if verdict == "ok":
+        return "ok"
+    return level
+
+
 def combine(findings: list[Finding] | list[dict[str, Any]]) -> Result:
     items = [f.as_dict() if isinstance(f, Finding) else dict(f) for f in findings]
     # One finding per code: the strongest.

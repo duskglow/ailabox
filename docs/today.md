@@ -99,6 +99,16 @@ Each message ends up **ok**, **suspicious** (shown, with a warning) or a **likel
 (left out of Today, and shown with a warning when you open it). The warning lists what
 was found. Search with `risk:scam`, `risk:suspicious` or `risk:any`.
 
+### Telling Ailabox it's wrong (or right)
+
+The warning has two buttons: **It's a scam** and **It's not a scam**. Mail with no
+warning has a **Report scam** link beside Reply and Forward. What you say decides
+the message's warning from then on, in Today, Days and `risk:` searches, even when the
+checks look at it again. A scam also goes to Junk. **Undo** takes your answer back.
+
+Your answers are kept beside what the checks found, so `ailabox risk-report` (below)
+shows where you and the checks disagree: the examples the checks are tuned against.
+
 ### A junk detector that learns from you
 
 Ailabox also learns what junk looks like in your mailbox: mail in your spam folder
@@ -118,4 +128,5 @@ docker compose exec api ailabox risk-report
 It compares the checks with what your mailbox already says: how often mail you kept is
 flagged (false alarms, which matter most), how much of your junk is caught, which checks
 fire how often, and a few kept messages called scams, with the reasons, so you can see
-what's going wrong.
+what's going wrong. It also counts your own answers (It's a scam, It's not a scam)
+against what the checks said, and lists the latest ones where you disagree.

@@ -321,6 +321,11 @@ class MessageRisk(Base):
     # From your own systems (ailabox/risk/sources.py): "network" or "domain". Such mail
     # also counts as authenticated, and as a known sender for Day View's monitors.
     trusted_source: Mapped[str | None] = mapped_column(String(12))
+    # What you said (ailabox/risk/verdict.py): "scam" or "ok". It decides ``level``
+    # whatever the checks find, now or when the mail is scored again; ``score`` and
+    # ``reasons`` stay what the checks found, so the two can be compared.
+    verdict: Mapped[str | None] = mapped_column(String(8))
+    verdict_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     scored_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )

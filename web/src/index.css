@@ -4008,6 +4008,27 @@ a.link:hover {
   padding-left: 1.2rem;
 }
 
+/* Your verdict: "It's a scam" / "It's not a scam", or what you said and Undo. */
+.risk-warning .risk-verdict {
+  display: block;
+  margin: 0.5rem 0 0;
+}
+
+.risk-warning .risk-verdict button:not(.link) {
+  font-size: 0.85rem;
+  padding: 0.2rem 0.7rem;
+}
+
+p.risk-verdict {
+  margin: 0 0 0.75rem;
+}
+
+.reply-bar .risk-report {
+  margin-left: auto;
+  padding: 0;
+  color: var(--muted);
+}
+
 /* Translation */
 
 .translate-bar {

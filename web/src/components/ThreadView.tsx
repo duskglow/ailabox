@@ -263,7 +263,7 @@ function MessageBody({
       {detail.isError && <p className="error">{detail.error.message}</p>}
       {detail.data && (
         <>
-          {detail.data.risk && (
+          {detail.data.risk && detail.data.risk.level !== 'ok' && (
             <div className={`risk-warning ${detail.data.risk.level}`} role="alert">
               <strong>
                 {detail.data.risk.level === 'scam'
@@ -276,7 +276,14 @@ function MessageBody({
                   <li key={r}>{r}</li>
                 ))}
               </ul>
+              <ScamVerdict messageId={m.id} verdict={detail.data.risk.verdict ?? null} onNotice={onNotice} />
             </div>
+          )}
+          {detail.data.risk?.verdict === 'ok' && (
+            <p className="small muted risk-verdict">
+              You said this isn't a scam.{' '}
+              <ScamVerdict messageId={m.id} verdict="ok" onNotice={onNotice} />
+            </p>
           )}
           {detail.data.security && <MessageSecurity security={detail.data.security} />}
           {detail.data.has_invitation && <InvitationCard messageId={m.id} />}
@@ -346,10 +353,81 @@ function MessageBody({
             <button onClick={() => onCompose('forward', m, detail.data)} title="Forward (f)">
               ↪ Forward
             </button>
+            {!detail.data.risk && !m.is_draft && (
+              <ScamVerdict messageId={m.id} verdict={null} onNotice={onNotice} quiet />
+            )}
           </div>
         </>
       )}
     </div>
+  )
+}
+
+/** Your say on whether a message is a scam: it decides the warning, goes into the checks'
+ * report, and a scam goes to Junk. `quiet`: just a "Report scam" link, for mail the
+ * checks didn't flag. */
+function ScamVerdict(props: {
+  messageId: string
+  verdict: 'scam' | 'ok' | null
+  onNotice: Props['onNotice']
+  quiet?: boolean
+}) {
+  const qc = useQueryClient()
+  const save = useMutation({
+    mutationFn: async (verdict: 'scam' | 'ok' | null) =>
+      unwrap(
+        await api.POST('/api/v1/messages/{message_id}/verdict', {
+          params: { path: { message_id: props.messageId } },
+          body: { verdict },
+        }),
+      ),
+    onSuccess: (r, verdict) => {
+      refreshMail(qc)
+      void qc.invalidateQueries({ queryKey: ['message'] })
+      props.onNotice(
+        verdict === 'scam'
+          ? r.moved_to_junk
+            ? 'Reported as a scam and moved to Junk'
+            : 'Reported as a scam'
+          : verdict === 'ok'
+            ? 'Marked as not a scam'
+            : 'Your verdict is withdrawn',
+      )
+    },
+    onError: (e) => props.onNotice(e.message),
+  })
+  const busy = save.isPending
+  if (props.verdict !== null) {
+    return (
+      <span className="risk-verdict small">
+        {props.verdict === 'scam' && 'You reported this as a scam. '}
+        <button className="link small" disabled={busy} onClick={() => save.mutate(null)}>
+          Undo
+        </button>
+      </span>
+    )
+  }
+  if (props.quiet) {
+    return (
+      <button
+        className="link small risk-report"
+        disabled={busy}
+        title="Report this message as a scam; it goes to Junk"
+        onClick={() => save.mutate('scam')}
+      >
+        Report scam
+      </button>
+    )
+  }
+  return (
+    <p className="risk-verdict small">
+      <button disabled={busy} onClick={() => save.mutate('scam')} title="It goes to Junk">
+        It's a scam
+      </button>{' '}
+      <button disabled={busy} onClick={() => save.mutate('ok')}>
+        It's not a scam
+      </button>
+    </p>
   )
 }
 

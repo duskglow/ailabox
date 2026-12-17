@@ -413,6 +413,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/messages/{message_id}/verdict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Message Verdict
+         * @description Say whether a message is a scam. Yours decides its warning from now on, and is
+         *     kept beside the checks' own view to tune them. A scam also goes to Junk.
+         */
+        post: operations["message_verdict_api_v1_messages__message_id__verdict_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events": {
         parameters: {
             query?: never;
@@ -3337,10 +3358,7 @@ export interface components {
         };
         /** Body_import_cert_api_v1_smime_certs_import_post */
         Body_import_cert_api_v1_smime_certs_import_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /**
              * Password
@@ -3350,18 +3368,12 @@ export interface components {
         };
         /** Body_import_vcards_api_v1_contacts_import_post */
         Body_import_vcards_api_v1_contacts_import_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_api_v1_uploads_post */
         Body_upload_api_v1_uploads_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** CalendarIn */
@@ -5521,6 +5533,11 @@ export interface components {
              * @description What the checks found, strongest first.
              */
             reasons: string[];
+            /**
+             * Verdict
+             * @description What you said: "scam" or "ok" (not a scam). It decides the level.
+             */
+            verdict?: ("scam" | "ok") | null;
         };
         /** RsvpIn */
         RsvpIn: {
@@ -6679,6 +6696,23 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VerdictIn */
+        VerdictIn: {
+            /**
+             * Verdict
+             * @description "scam": it is one (it also goes to Junk). "ok": it isn't. None: undo.
+             */
+            verdict: ("scam" | "ok") | null;
+        };
+        /** VerdictOut */
+        VerdictOut: {
+            risk: components["schemas"]["RiskOut"] | null;
+            /**
+             * Moved To Junk
+             * @description Whether it was moved to Junk just now.
+             */
+            moved_to_junk: boolean;
+        };
         /** ViewIn */
         ViewIn: {
             /** Name */
@@ -7516,6 +7550,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    message_verdict_api_v1_messages__message_id__verdict_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerdictIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerdictOut"];
                 };
             };
             /** @description Validation Error */

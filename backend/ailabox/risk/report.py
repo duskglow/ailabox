@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ailabox.db.models import InstanceSetting
 from ailabox.risk import learned
+from ailabox.risk.score import combine
 
 LEVELS = ("ok", "suspicious", "scam")
 
@@ -99,6 +100,7 @@ async def report(
         for row in rows:
             details = "; ".join(str(f.get("detail", "")) for f in row.reasons[:3])
             echo(f"  [{row.score}] {row.sender_domain}: {details}")
+    out["verdicts"] = await _verdicts(db, account_id, echo, examples)
     model = await db.get(InstanceSetting, f"junk_model:{account_id}")
     if model is not None and model.value.get("w"):
         holdout: dict[str, Any] = dict(model.value.get("holdout") or {})  # type: ignore[call-overload]
@@ -112,3 +114,41 @@ async def report(
     else:
         echo("\nLearned junk detector: not trained yet (needs embeddings of junk and kept mail).")
     return out
+
+
+async def _verdicts(
+    db: AsyncSession, account_id: uuid.UUID, echo: Callable[[str], Any], examples: int
+) -> dict[str, dict[str, int]]:
+    """Your verdicts ("this is a scam", "not a scam") against what the checks said."""
+    rows = (
+        await db.execute(
+            text(
+                "SELECT m.sender_domain, r.verdict, r.reasons FROM message_risk r "
+                "JOIN message m ON m.id = r.message_id "
+                "WHERE r.account_id = :a AND r.verdict IS NOT NULL ORDER BY r.verdict_at DESC"
+            ),
+            {"a": account_id},
+        )
+    ).all()
+    table: dict[str, dict[str, int]] = {}
+    disagree: list[tuple[str, str, str, list[dict[str, Any]]]] = []
+    for row in rows:
+        checks = combine(row.reasons).level
+        by = table.setdefault(row.verdict, {})
+        by[checks] = by.get(checks, 0) + 1
+        if (row.verdict == "scam") != (checks == "scam"):
+            disagree.append((row.verdict, checks, row.sender_domain or "?", row.reasons))
+    if not rows:
+        echo("\nYour verdicts: none yet (This is a scam / Not a scam on a message).")
+        return table
+    echo("\nYour verdicts, and what the checks said:")
+    for verdict, by in sorted(table.items()):
+        said = ", ".join(f"{level} {by.get(level, 0)}" for level in LEVELS)
+        name = "scam" if verdict == "scam" else "not a scam"
+        echo(f"  {name:<11} {sum(by.values()):>6}  ({said})")
+    if disagree:
+        echo(f"\nWhere you and the checks disagree (latest {examples}):")
+        for verdict, checks, domain, reasons in disagree[:examples]:
+            details = "; ".join(str(f.get("detail", "")) for f in reasons[:3]) or "nothing found"
+            echo(f"  you: {verdict}, checks: {checks}  {domain}: {details}")
+    return table
