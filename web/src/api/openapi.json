@@ -3,7 +3,7 @@
   "info": {
     "title": "Ailabox API",
     "description": "REST API for Ailabox. Browser clients authenticate with a session cookie and send the `X-CSRF-Token` header on unsafe requests; scripts use `Authorization: Bearer <api token>`.",
-    "version": "0.1.0.dev0"
+    "version": "0.1.0a3"
   },
   "paths": {
     "/api/v1/health": {
@@ -8682,6 +8682,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           },
@@ -8702,6 +8703,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -8716,6 +8718,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
