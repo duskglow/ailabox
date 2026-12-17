@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { api, unwrap, type Mailbox, type Rule, type RuleAction } from '../api/client'
+import { labelOptions, labelPath } from '../lib/labels'
 import { refreshMail } from '../lib/mail'
 import { ACTION_LABELS, useMatchCount, useRules } from '../lib/views'
 
@@ -175,7 +176,8 @@ export function RulesDialog({ labels, initialQuery, initialActions, onShowMatche
 }
 
 function actionText(a: RuleAction, labels: Mailbox[]): string {
-  if (a.type === 'add_label') return `label ${labels.find((l) => l.id === a.mailbox_id)?.name ?? '?'}`
+  const box = a.type === 'add_label' ? labels.find((l) => l.id === a.mailbox_id) : undefined
+  if (a.type === 'add_label') return `label ${box ? labelPath(box, labels) : '?'}`
   return ACTION_LABELS[a.type].toLowerCase()
 }
 
@@ -268,9 +270,9 @@ function RuleEditor(props: {
           <span>Add label</span>
           <select value={labelId} onChange={(e) => setLabelId(e.target.value)}>
             <option value="">(none)</option>
-            {props.labels.map((l) => (
+            {labelOptions(props.labels, props.labels).map(({ box: l, path }) => (
               <option key={l.id} value={l.id}>
-                {l.name}
+                {path}
               </option>
             ))}
           </select>

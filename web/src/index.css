@@ -501,6 +501,40 @@ input:focus {
   font-weight: 600;
 }
 
+/* Labels inside labels: indented under them, with a toggle to collapse. */
+.label-row {
+  display: flex;
+  align-items: center;
+  padding-left: calc(var(--depth, 0) * 0.9rem);
+}
+
+.label-toggle {
+  flex: none;
+  width: 1.1rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 1.15rem;
+  line-height: 1;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.label-toggle.open {
+  transform: rotate(90deg);
+}
+
+.label-toggle:hover {
+  color: var(--text);
+}
+
+.label-row .view {
+  padding-left: 0.2rem;
+  min-width: 0;
+}
+
 .view.active .view-icon {
   color: var(--accent);
 }
@@ -619,6 +653,15 @@ input:focus {
 
   .views {
     flex-direction: row;
+  }
+
+  /* On a phone the rail is one row: no tree, every label shown. */
+  .label-row {
+    padding-left: 0;
+  }
+
+  .label-toggle {
+    display: none;
   }
 
   .view {

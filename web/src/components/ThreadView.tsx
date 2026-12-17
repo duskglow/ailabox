@@ -9,6 +9,7 @@ import {
   type RuleHint,
 } from '../api/client'
 import { addressList, displayName, fileSize, fullDate, shortDate } from '../lib/format'
+import { labelOptions, labelPath } from '../lib/labels'
 import { refreshMail, useMessage, useSnooze, useThread, type ActionRequest } from '../lib/mail'
 import { whenText } from '../lib/when'
 import type { ContactSeed } from './ContactsDialog'
@@ -108,9 +109,9 @@ function ThreadBody({
               }}
             >
               <option value="">Label…</option>
-              {labels.map((l) => (
+              {labelOptions(labels, mailboxes).map(({ box: l, path }) => (
                 <option key={l.id} value={l.id}>
-                  {inThread.has(l.id) ? `✓ ${l.name}` : l.name}
+                  {inThread.has(l.id) ? `✓ ${path}` : path}
                 </option>
               ))}
             </select>
@@ -144,7 +145,7 @@ function ThreadBody({
           {mailboxes
             .filter((b) => inThread.has(b.id) && !b.role)
             .map((b) => (
-              <span key={b.id} className="label-chip">
+              <span key={b.id} className="label-chip" title={labelPath(b, mailboxes)}>
                 {b.name}
               </span>
             ))}

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap, type Mailbox } from '../api/client'
+import { labelParts } from './labels'
 
 export function useViews() {
   return useQuery({
@@ -63,14 +64,7 @@ export function mailboxQuery(box: Mailbox, all: Mailbox[]): string {
     const roles: Record<string, string> = { junk: 'spam' }
     return `in:${roles[box.role] ?? box.role}`
   }
-  const byId = new Map(all.map((b) => [b.id, b]))
-  const parts: string[] = []
-  let cur: Mailbox | undefined = box
-  for (let i = 0; cur && i < 10; i++) {
-    parts.unshift(cur.name)
-    cur = cur.parent_id ? byId.get(cur.parent_id) : undefined
-  }
-  return `label:"${parts.join('/')}"`
+  return `label:"${labelParts(box, all).join('/')}"`
 }
 
 export const ACTION_LABELS: Record<string, string> = {

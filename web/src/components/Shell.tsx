@@ -53,6 +53,8 @@ import { SearchBar } from './SearchBar'
 import { ThreadView } from './ThreadView'
 import { TodayView } from './TodayView'
 import { DayView } from './DayView'
+import { LabelTree } from './LabelTree'
+import { labelOptions, labelPath } from '../lib/labels'
 import { WhenDialog } from './WhenDialog'
 import { syncPush, useOnline } from '../lib/pwa'
 
@@ -495,7 +497,7 @@ export function Shell({ user }: { user: User }) {
     { id: 'days', label: 'Days: a card for each day’s mail', group: 'Mailboxes', run: () => goToday('days') },
     ...[...system, ...labels].map((b) => ({
       id: `view:${b.id}`,
-      label: `Go to ${b.role ? ROLE_NAMES[b.role] ?? b.name : b.name}`,
+      label: `Go to ${b.role ? ROLE_NAMES[b.role] ?? b.name : labelPath(b, boxes)}`,
       group: 'Mailboxes',
       run: () => selectMailbox(b.id),
     })),
@@ -506,9 +508,9 @@ export function Shell({ user }: { user: User }) {
           { id: 'spam', label: 'Report spam', group: 'Actions', run: () => run({ action: 'spam', threadIds: [target] }) },
           { id: 'unread', label: 'Mark unread', group: 'Actions', run: () => run({ action: 'unread', threadIds: [target] }) },
           { id: 'snooze', label: 'Snooze conversation…', group: 'Actions', run: () => setSnoozeFor([target]) },
-          ...labels.map((l) => ({
+          ...labelOptions(labels, boxes).map(({ box: l, path }) => ({
             id: `label:${l.id}`,
-            label: `Label as ${l.name}`,
+            label: `Label as ${path}`,
             group: 'Actions',
             run: () => run({ action: 'add_label', threadIds: [target], mailboxId: l.id }),
           })),
@@ -694,7 +696,12 @@ export function Shell({ user }: { user: User }) {
           {labels.length > 0 && (
             <>
               <h3 className="rail-section">Labels</h3>
-              <ul className="views">{labels.map(renderBox)}</ul>
+              <LabelTree
+                labels={labels}
+                all={boxes}
+                activeId={mode === 'mail' ? mailboxId : null}
+                onSelect={selectMailbox}
+              />
             </>
           )}
         </div>
@@ -901,9 +908,9 @@ export function Shell({ user }: { user: User }) {
                   }
                 >
                   <option value="">Label…</option>
-                  {labels.map((l) => (
+                  {labelOptions(labels, boxes).map(({ box: l, path }) => (
                     <option key={l.id} value={l.id}>
-                      {l.name}
+                      {path}
                     </option>
                   ))}
                 </select>
