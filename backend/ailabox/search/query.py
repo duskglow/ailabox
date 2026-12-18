@@ -317,19 +317,28 @@ class Compiler:
             inner = node.node
             if self.ignore_text and isinstance(inner, Cond) and inner.field is None:
                 return "TRUE"
+            if isinstance(inner, Cond) and inner.field in (None, "body"):
+                return self._text(inner.value, inner.phrase, negate=True)
             return f"NOT ({self._node(inner)})"
         return self._cond(node)
 
-    def _text(self, value: str, phrase: bool) -> str:
+    def _text(self, value: str, phrase: bool, negate: bool = False) -> str:
+        """Words in the text. A stop word on its own ("on", "the") becomes an empty
+        query, which matches nothing, so it is left out rather than emptying the search,
+        and excluding one (-on) excludes nothing."""
         if self.ignore_text:
             return "TRUE"
         fn = "phraseto_tsquery" if phrase else "plainto_tsquery"
         v, like = self._p(value), self._p(self._like(value))
+        q = f"{fn}(CAST(:lang AS regconfig), {v})"
         # Messages not yet text-indexed still match on subject and preview.
-        return (
-            f"(m.search_tsv @@ {fn}(CAST(:lang AS regconfig), {v}) OR "
+        match = (
+            f"(m.search_tsv @@ {q} OR "
             f"(m.search_tsv IS NULL AND (m.subject ILIKE {like} OR m.preview ILIKE {like})))"
         )
+        if negate:
+            return f"NOT (numnode({q}) > 0 AND {match})"
+        return f"(numnode({q}) = 0 OR {match})"
 
     def _people(self, columns: str, value: str) -> str:
         p = self._p(self._like(value))

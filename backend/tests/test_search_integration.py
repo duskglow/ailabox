@@ -104,6 +104,10 @@ async def test_search(
     # Body text, phrases, fields.
     assert await subjects('"noon works"') == ["Re: Lunch on Friday?"]
     assert await subjects("thanks") == ["Your receipt"]  # only in the HTML part
+    # Stop words ("the", "on") are left out instead of emptying the search.
+    assert await subjects("thanks the") == ["Your receipt"]
+    assert await subjects("thanks -the") == ["Your receipt"]
+    assert await subjects("noon works on") == ["Re: Lunch on Friday?"]
     assert await subjects("from:ann") == ["Re: Lunch on Friday?"]
     assert await subjects("has:attachment") == ["Your receipt"]
     assert await subjects("filename:pdf") == ["Your receipt"]
