@@ -157,7 +157,7 @@ How often the worker checks each mailbox for changes. Changes made in Ailabox it
 - Default: `12`
 - Environment: `AILABOX_STALWART__QUIET_HOURS`
 
-Warn administrators when no mail has arrived for this many hours: a relay, DNS or the network in front of the mail server may be down. 0 turns the warning off.
+Warn administrators when no mail has arrived for this many hours: a relay, DNS or the network in front of the mail server may be down. 0 turns the warning off. A value set in Administration → Mail server takes precedence.
 
 
 ### `stalwart.log_dir`

@@ -4166,6 +4166,14 @@ p.risk-verdict {
   margin-left: 0;
 }
 
+.quiet-hours {
+  margin: 0.6rem 0 0;
+}
+
+.quiet-hours input {
+  width: 4.5rem;
+}
+
 .flow-services {
   list-style: none;
   margin: 0;

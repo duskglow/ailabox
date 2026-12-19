@@ -25,7 +25,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ailabox.config import Settings
-from ailabox.db.models import Account, Mailbox
+from ailabox.db.models import Account, InstanceSetting, Mailbox
 from ailabox.jmap.client import JmapClient
 
 # Mail Stalwart has but Ailabox hasn't synced, older than this, means sync is behind.
@@ -63,6 +63,7 @@ class Queue:
 @dataclass
 class Health:
     checked_at: datetime
+    quiet_hours: int = 12  # warn after this long without mail; 0: never
     accounts: list[AccountMail] = field(default_factory=list)
     services: list[Service] = field(default_factory=list)
     queues: list[Queue] = field(default_factory=list)
@@ -226,8 +227,40 @@ async def _services(settings: Settings) -> list[Service]:
     return sorted(out, key=lambda s: s.role)
 
 
+# --- how long is too quiet -------------------------------------------------------------
+# Set in Administration → Mail server and stored here; stalwart.quiet_hours in the
+# configuration file is the starting point until then.
+
+QUIET_KEY = "mail_flow"
+
+
+async def saved_quiet_hours(db: AsyncSession) -> int | None:
+    row = await db.get(InstanceSetting, QUIET_KEY)
+    value = row.value.get("quiet_hours") if row else None
+    return value if isinstance(value, int) and value >= 0 else None
+
+
+async def quiet_hours(db: AsyncSession, settings: Settings) -> int:
+    saved = await saved_quiet_hours(db)
+    return settings.stalwart.quiet_hours if saved is None else saved
+
+
+async def save_quiet_hours(db: AsyncSession, hours: int | None) -> None:
+    """Save the setting; None forgets it, so the configuration file's value applies."""
+    row = await db.get(InstanceSetting, QUIET_KEY)
+    if hours is None:
+        if row is not None:
+            await db.delete(row)
+    elif row is None:
+        db.add(InstanceSetting(key=QUIET_KEY, value={"quiet_hours": hours}))
+    else:
+        row.value = {**row.value, "quiet_hours": hours}
+    await db.commit()
+    forget()
+
+
 async def check(db: AsyncSession, jmap: JmapClient, settings: Settings) -> Health:
-    h = Health(checked_at=datetime.now(UTC))
+    h = Health(checked_at=datetime.now(UTC), quiet_hours=await quiet_hours(db, settings))
     h.accounts = await _accounts(db, jmap)
     model = settings.ai.embedding_model if settings.ai.embedding_provider != "none" else ""
     h.queues = await _queues(db, h.accounts, model)
@@ -235,10 +268,10 @@ async def check(db: AsyncSession, jmap: JmapClient, settings: Settings) -> Healt
     return h
 
 
-def problems(h: Health, settings: Settings) -> list[tuple[str, str]]:
+def problems(h: Health) -> list[tuple[str, str]]:
     """(code, message) for what needs an administrator."""
     found: list[tuple[str, str]] = []
-    quiet = settings.stalwart.quiet_hours
+    quiet = h.quiet_hours
     newest = h.newest_received
     if quiet and newest and h.checked_at - newest > timedelta(hours=quiet):
         hours = int((h.checked_at - newest).total_seconds() // 3600)

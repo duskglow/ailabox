@@ -31,8 +31,11 @@ it next starts).
 Things that stop mail quietly, checked every minute while the page is open:
 
 - **Newest mail in Stalwart**, for each mailbox, asked of Stalwart itself (Sent and
-  Drafts left out). When nothing has arrived for `stalwart.quiet_hours` hours (12 by
-  default; 0 turns it off), it's marked *Quiet* and the banner says so. Stalwart and
+  Drafts left out). When nothing has arrived for a while, it's marked *Quiet* and the
+  banner says so. Set how long under the table (**Warn when no mail has arrived for …
+  hours**; 0 never warns). Pick something a little longer than your quietest normal
+  stretch: a few hours for a busy mailbox, a day or more for a quiet one. Until it's set
+  there, `stalwart.quiet_hours` in the configuration file applies (12 by default). Stalwart and
   Ailabox can both be fine while mail stops before it reaches them: a relay or tunnel
   in front that went down, port forwarding, or DNS. Compare the time with when mail
   stopped, and check those first.

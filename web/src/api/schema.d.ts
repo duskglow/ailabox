@@ -1994,6 +1994,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/mailserver/quiet-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Quiet Hours
+         * @description How long without mail before administrators are warned.
+         */
+        put: operations["set_quiet_hours_api_v1_admin_mailserver_quiet_hours_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/mailserver/test": {
         parameters: {
             query?: never;
@@ -4460,8 +4480,16 @@ export interface components {
              * Format: date-time
              */
             checked_at: string;
-            /** Quiet Hours */
+            /**
+             * Quiet Hours
+             * @description Warn after this many hours without mail; 0: never.
+             */
             quiet_hours: number;
+            /**
+             * Quiet Hours Saved
+             * @description Set in the app; otherwise the configuration file's value applies.
+             */
+            quiet_hours_saved: boolean;
             /** Accounts */
             accounts: components["schemas"]["AccountMailOut"][];
             /** Services */
@@ -5441,6 +5469,14 @@ export interface components {
              * @description When the oldest waiting message arrived.
              */
             oldest: string | null;
+        };
+        /** QuietHoursIn */
+        QuietHoursIn: {
+            /**
+             * Hours
+             * @description Warn after this many hours without mail; 0: never. Null goes back to the configuration file's value (stalwart.quiet_hours).
+             */
+            hours: number | null;
         };
         /** RecipientCert */
         RecipientCert: {
@@ -10663,6 +10699,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_quiet_hours_api_v1_admin_mailserver_quiet_hours_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuietHoursIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

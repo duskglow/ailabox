@@ -120,7 +120,7 @@ class StalwartSettings(BaseModel):
         description=(
             "Warn administrators when no mail has arrived for this many hours: a relay, "
             "DNS or the network in front of the mail server may be down. 0 turns the "
-            "warning off."
+            "warning off. A value set in Administration → Mail server takes precedence."
         ),
     )
     log_dir: str = Field(

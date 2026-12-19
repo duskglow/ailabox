@@ -38,8 +38,8 @@ All notable changes to this project are documented here. The format follows
 - **Mail flow** in Administration → Mail server: when each mailbox last got mail
   (asked of Stalwart), whether Ailabox has synced it, whether the AI models answer, and
   how much work waits for each background step. Administrators get a banner when no
-  mail has arrived for `stalwart.quiet_hours` hours (12 by default), when sync falls
-  behind, or when an AI model can't be reached.
+  mail has arrived for a while (set on the same page; 12 hours until then, from
+  `stalwart.quiet_hours`), when sync falls behind, or when an AI model can't be reached.
 - **It's a scam / It's not a scam** on a message's scam warning, and **Report scam** on
   mail without one. Your answer decides the warning from then on (a scam also goes to
   Junk), and `ailabox risk-report` sets your answers beside what the checks said.

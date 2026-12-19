@@ -208,6 +208,8 @@ function MailFlow() {
         </tbody>
       </table>
 
+      <QuietHours key={h.quiet_hours} hours={h.quiet_hours} saved={h.quiet_hours_saved} />
+
       <h4>AI models</h4>
       {h.services.length === 0 ? (
         <p className="muted small">No AI models are set up (Administration → AI).</p>
@@ -249,6 +251,58 @@ function MailFlow() {
         is normal; one that only grows means a step is stuck.
       </p>
     </section>
+  )
+}
+
+/** How long without mail before administrators are warned. */
+function QuietHours({ hours, saved }: { hours: number; saved: boolean }) {
+  const qc = useQueryClient()
+  const [value, setValue] = useState(String(hours))
+  const save = useMutation({
+    mutationFn: async (h: number | null) =>
+      unwrap(await api.PUT('/api/v1/admin/mailserver/quiet-hours', { body: { hours: h } })),
+    onSuccess: (out) => {
+      setValue(String(out.quiet_hours))
+      qc.setQueryData(['mailserver-health'], out)
+      void qc.invalidateQueries({ queryKey: ['mailserver-status'] })
+    },
+  })
+  const n = Number(value)
+  const valid = value.trim() !== '' && Number.isInteger(n) && n >= 0 && n <= 720
+  return (
+    <form
+      className="quiet-hours small"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (valid) save.mutate(n)
+      }}
+    >
+      <label htmlFor="quiet-hours">Warn when no mail has arrived for</label>{' '}
+      <input
+        id="quiet-hours"
+        type="number"
+        min={0}
+        max={720}
+        step={1}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />{' '}
+      hours{' '}
+      <button type="submit" disabled={!valid || n === hours || save.isPending}>
+        Save
+      </button>{' '}
+      {saved && (
+        <button type="button" className="link" disabled={save.isPending} onClick={() => save.mutate(null)}>
+          Use the configuration file's value
+        </button>
+      )}
+      <span className="muted">
+        {' '}
+        0 never warns.{' '}
+        {saved ? 'Set here.' : 'From the configuration file (stalwart.quiet_hours).'}
+      </span>
+      {save.error && <span className="error"> {String(save.error)}</span>}
+    </form>
   )
 }
 

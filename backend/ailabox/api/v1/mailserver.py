@@ -105,7 +105,7 @@ async def mail_server_status(
             ProblemOut(
                 code=code, message=message, address=None, ids=[], listener_id=None, port=None
             )
-            for code, message in health.problems(h, settings)
+            for code, message in health.problems(h)
         ]
     return StatusOut(problems=out)
 
@@ -138,10 +138,25 @@ class QueueOut(BaseModel):
 
 class HealthOut(BaseModel):
     checked_at: datetime
-    quiet_hours: int
+    quiet_hours: int = Field(description="Warn after this many hours without mail; 0: never.")
+    quiet_hours_saved: bool = Field(
+        description="Set in the app; otherwise the configuration file's value applies."
+    )
     accounts: list[AccountMailOut]
     services: list[ServiceOut]
     queues: list[QueueOut]
+
+
+async def _health_out(db: DB, jmap: Jmap, settings: AppSettings) -> HealthOut:
+    h = await health.cached(db, jmap, settings)
+    return HealthOut(
+        checked_at=h.checked_at,
+        quiet_hours=h.quiet_hours,
+        quiet_hours_saved=await health.saved_quiet_hours(db) is not None,
+        accounts=[AccountMailOut.model_validate(a, from_attributes=True) for a in h.accounts],
+        services=[ServiceOut.model_validate(s, from_attributes=True) for s in h.services],
+        queues=[QueueOut.model_validate(q, from_attributes=True) for q in h.queues],
+    )
 
 
 @router.get("/health", response_model=HealthOut)
@@ -152,14 +167,25 @@ async def mail_flow_health(
     dates only. Checked at most once a minute unless fresh is set."""
     if fresh:
         health.forget()
-    h = await health.cached(db, jmap, settings)
-    return HealthOut(
-        checked_at=h.checked_at,
-        quiet_hours=settings.stalwart.quiet_hours,
-        accounts=[AccountMailOut.model_validate(a, from_attributes=True) for a in h.accounts],
-        services=[ServiceOut.model_validate(s, from_attributes=True) for s in h.services],
-        queues=[QueueOut.model_validate(q, from_attributes=True) for q in h.queues],
+    return await _health_out(db, jmap, settings)
+
+
+class QuietHoursIn(BaseModel):
+    hours: int | None = Field(
+        ge=0,
+        le=24 * 30,
+        description="Warn after this many hours without mail; 0: never. Null goes back "
+        "to the configuration file's value (stalwart.quiet_hours).",
     )
+
+
+@router.put("/quiet-hours", response_model=HealthOut)
+async def set_quiet_hours(
+    body: QuietHoursIn, principal: AdminPrincipal, db: DB, jmap: Jmap, settings: AppSettings
+) -> HealthOut:
+    """How long without mail before administrators are warned."""
+    await health.save_quiet_hours(db, body.hours)
+    return await _health_out(db, jmap, settings)
 
 
 # --- connection tests ---------------------------------------------------------------------

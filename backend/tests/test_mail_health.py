@@ -25,18 +25,19 @@ def _health(received: datetime | None, synced: datetime | None) -> health.Health
     return h
 
 
-def _codes(h: health.Health, settings: Settings | None = None) -> list[str]:
-    return [code for code, _ in health.problems(h, settings or Settings())]
+def _codes(h: health.Health) -> list[str]:
+    return [code for code, _ in health.problems(h)]
 
 
 def test_quiet_mail_server() -> None:
     assert _codes(_health(NOW - timedelta(hours=2), NOW - timedelta(hours=2))) == []
     quiet = _health(NOW - timedelta(hours=20), NOW - timedelta(hours=20))
     assert _codes(quiet) == ["no_mail"]
-    assert "20 hours" in health.problems(quiet, Settings())[0][1]
-    off = Settings()
-    off.stalwart.quiet_hours = 0
-    assert _codes(quiet, off) == []
+    assert "20 hours" in health.problems(quiet)[0][1]
+    quiet.quiet_hours = 0
+    assert _codes(quiet) == []
+    quiet.quiet_hours = 24
+    assert _codes(quiet) == []
     assert _codes(_health(None, None)) == []  # a new server with no mail yet
 
 
@@ -56,7 +57,7 @@ def test_unreachable_model() -> None:
         health.Service("language", "anthropic", "", "api.anthropic.com", None, "cloud"),
     ]  # fmt: skip
     h.queues = [health.Queue("embedding", "Search index (meaning)", 37, NOW)]
-    [(code, message)] = health.problems(h, Settings())
+    [(code, message)] = health.problems(h)
     assert code == "ai_unreachable"
     assert "37 waiting" in message and "search by meaning" in message
 
@@ -65,7 +66,7 @@ def test_unreachable_model() -> None:
         "language", "openai_compatible", "qwen", "10.0.0.36:9931", False, "Can't connect."
     )
     h.queues.append(health.Queue("classify", "Classification", 5, NOW))
-    [(_, message)] = health.problems(h, Settings())
+    [(_, message)] = health.problems(h)
     assert "embedding model (nomic) and the language model (qwen)" in message
     assert "42 waiting" in message
 
@@ -131,6 +132,19 @@ async def test_health_api(
 
     status = (await c.get("/api/v1/admin/mailserver/status", params={"fresh": True})).json()
     assert not {p["code"] for p in status["problems"]} & {"no_mail", "sync_behind"}
+
+    # How long is too quiet: the configuration file's value until it's set in the app.
+    assert out["quiet_hours"] == 12 and out["quiet_hours_saved"] is False
+    url = "/api/v1/admin/mailserver/quiet-hours"
+    assert (await c.put(url, json={"hours": 3})).status_code == 403  # no CSRF token
+    assert (await c.put(url, json={"hours": -1}, headers=_csrf(c))).status_code == 422
+    r = await c.put(url, json={"hours": 3}, headers=_csrf(c))
+    assert r.status_code == 200, r.text
+    assert (r.json()["quiet_hours"], r.json()["quiet_hours_saved"]) == (3, True)
+    r = await c.put(url, json={"hours": 0}, headers=_csrf(c))
+    assert (r.json()["quiet_hours"], r.json()["quiet_hours_saved"]) == (0, True)
+    r = await c.put(url, json={"hours": None}, headers=_csrf(c))
+    assert (r.json()["quiet_hours"], r.json()["quiet_hours_saved"]) == (12, False)
 
     # Ailabox loses the newest message: it's behind Stalwart.
     async with sessions() as db:

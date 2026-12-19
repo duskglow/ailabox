@@ -5196,6 +5196,48 @@
         }
       }
     },
+    "/api/v1/admin/mailserver/quiet-hours": {
+      "put": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Set Quiet Hours",
+        "description": "How long without mail before administrators are warned.",
+        "operationId": "set_quiet_hours_api_v1_admin_mailserver_quiet_hours_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuietHoursIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/mailserver/test": {
       "post": {
         "tags": [
@@ -11167,7 +11209,13 @@
           },
           "quiet_hours": {
             "type": "integer",
-            "title": "Quiet Hours"
+            "title": "Quiet Hours",
+            "description": "Warn after this many hours without mail; 0: never."
+          },
+          "quiet_hours_saved": {
+            "type": "boolean",
+            "title": "Quiet Hours Saved",
+            "description": "Set in the app; otherwise the configuration file's value applies."
           },
           "accounts": {
             "items": {
@@ -11195,6 +11243,7 @@
         "required": [
           "checked_at",
           "quiet_hours",
+          "quiet_hours_saved",
           "accounts",
           "services",
           "queues"
@@ -13632,6 +13681,29 @@
           "oldest"
         ],
         "title": "QueueOut"
+      },
+      "QuietHoursIn": {
+        "properties": {
+          "hours": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 720.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours",
+            "description": "Warn after this many hours without mail; 0: never. Null goes back to the configuration file's value (stalwart.quiet_hours)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "hours"
+        ],
+        "title": "QuietHoursIn"
       },
       "RecipientCert": {
         "properties": {
