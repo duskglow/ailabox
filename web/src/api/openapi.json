@@ -5114,7 +5114,7 @@
           "mail server"
         ],
         "summary": "Mail Server Status",
-        "description": "What's wrong with the mail server, if anything. Checked at most once a minute\nunless fresh is set.",
+        "description": "What's wrong with the mail server, if anything: Stalwart's setup, and whether mail\nis arriving, syncing and being processed. Checked at most once a minute unless fresh\nis set.",
         "operationId": "mail_server_status_api_v1_admin_mailserver_status_get",
         "parameters": [
           {
@@ -5135,6 +5135,50 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/mailserver/health": {
+      "get": {
+        "tags": [
+          "mail server"
+        ],
+        "summary": "Mail Flow Health",
+        "description": "Whether mail is arriving, Ailabox keeps up, and the AI models answer. Counts and\ndates only. Checked at most once a minute unless fresh is set.",
+        "operationId": "mail_flow_health_api_v1_admin_mailserver_health_get",
+        "parameters": [
+          {
+            "name": "fresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Fresh"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
                 }
               }
             }
@@ -8122,6 +8166,59 @@
         ],
         "title": "AbilitiesOut"
       },
+      "AccountMailOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "newest_received": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest Received",
+            "description": "The newest mail Stalwart holds."
+          },
+          "newest_synced": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest Synced",
+            "description": "The newest mail Ailabox has synced."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "newest_received",
+          "newest_synced",
+          "error"
+        ],
+        "title": "AccountMailOut"
+      },
       "ActionIn": {
         "properties": {
           "action": {
@@ -11061,6 +11158,49 @@
         ],
         "title": "Health"
       },
+      "HealthOut": {
+        "properties": {
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          },
+          "quiet_hours": {
+            "type": "integer",
+            "title": "Quiet Hours"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountMailOut"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceOut"
+            },
+            "type": "array",
+            "title": "Services"
+          },
+          "queues": {
+            "items": {
+              "$ref": "#/components/schemas/QueueOut"
+            },
+            "type": "array",
+            "title": "Queues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checked_at",
+          "quiet_hours",
+          "accounts",
+          "services",
+          "queues"
+        ],
+        "title": "HealthOut"
+      },
       "IdentityOut": {
         "properties": {
           "id": {
@@ -13347,7 +13487,10 @@
               "relayed_without_proxy",
               "proxy_error",
               "no_submission",
-              "no_logs"
+              "no_logs",
+              "no_mail",
+              "sync_behind",
+              "ai_unreachable"
             ],
             "title": "Code"
           },
@@ -13452,6 +13595,43 @@
           "details"
         ],
         "title": "PushSettings"
+      },
+      "QueueOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          },
+          "oldest": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest",
+            "description": "When the oldest waiting message arrived."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "waiting",
+          "oldest"
+        ],
+        "title": "QueueOut"
       },
       "RecipientCert": {
         "properties": {
@@ -14993,6 +15173,56 @@
           "placeholder_in_records"
         ],
         "title": "ServerOut"
+      },
+      "ServiceOut": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "embedding",
+              "language"
+            ],
+            "title": "Role"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "reachable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reachable",
+            "description": "Null: not checked (a cloud service)."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "provider",
+          "model",
+          "host",
+          "reachable",
+          "message"
+        ],
+        "title": "ServiceOut"
       },
       "SettingOut": {
         "properties": {

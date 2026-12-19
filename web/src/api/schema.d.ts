@@ -1960,10 +1960,32 @@ export interface paths {
         };
         /**
          * Mail Server Status
-         * @description What's wrong with the mail server, if anything. Checked at most once a minute
-         *     unless fresh is set.
+         * @description What's wrong with the mail server, if anything: Stalwart's setup, and whether mail
+         *     is arriving, syncing and being processed. Checked at most once a minute unless fresh
+         *     is set.
          */
         get: operations["mail_server_status_api_v1_admin_mailserver_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mailserver/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mail Flow Health
+         * @description Whether mail is arriving, Ailabox keeps up, and the AI models answer. Counts and
+         *     dates only. Checked at most once a minute unless fresh is set.
+         */
+        get: operations["mail_flow_health_api_v1_admin_mailserver_health_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3131,6 +3153,23 @@ export interface components {
              * @description Domains you may create addresses on: "all", or a list (maybe empty).
              */
             alias_domains: "all" | string[];
+        };
+        /** AccountMailOut */
+        AccountMailOut: {
+            /** Name */
+            name: string;
+            /**
+             * Newest Received
+             * @description The newest mail Stalwart holds.
+             */
+            newest_received: string | null;
+            /**
+             * Newest Synced
+             * @description The newest mail Ailabox has synced.
+             */
+            newest_synced: string | null;
+            /** Error */
+            error: string | null;
         };
         /** ActionIn */
         ActionIn: {
@@ -4414,6 +4453,22 @@ export interface components {
             /** Database */
             database: string;
         };
+        /** HealthOut */
+        HealthOut: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Quiet Hours */
+            quiet_hours: number;
+            /** Accounts */
+            accounts: components["schemas"]["AccountMailOut"][];
+            /** Services */
+            services: components["schemas"]["ServiceOut"][];
+            /** Queues */
+            queues: components["schemas"]["QueueOut"][];
+        };
         /** IdentityOut */
         IdentityOut: {
             /** Id */
@@ -5337,7 +5392,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "blocked_internal" | "relayed_without_proxy" | "proxy_error" | "no_submission" | "no_logs";
+            code: "blocked_internal" | "relayed_without_proxy" | "proxy_error" | "no_submission" | "no_logs" | "no_mail" | "sync_behind" | "ai_unreachable";
             /** Message */
             message: string;
             /** Address */
@@ -5372,6 +5427,20 @@ export interface components {
              * @description Show the sender and subject. Off: just "New mail", also on the lock screen.
              */
             details: boolean;
+        };
+        /** QueueOut */
+        QueueOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Waiting */
+            waiting: number;
+            /**
+             * Oldest
+             * @description When the oldest waiting message arrived.
+             */
+            oldest: string | null;
         };
         /** RecipientCert */
         RecipientCert: {
@@ -6033,6 +6102,27 @@ export interface components {
              * @description The records name a container id instead of a real host: set the hostname.
              */
             placeholder_in_records: boolean;
+        };
+        /** ServiceOut */
+        ServiceOut: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "embedding" | "language";
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Host */
+            host: string;
+            /**
+             * Reachable
+             * @description Null: not checked (a cloud service).
+             */
+            reachable: boolean | null;
+            /** Message */
+            message: string;
         };
         /** SettingOut */
         SettingOut: {
@@ -10550,6 +10640,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mail_flow_health_api_v1_admin_mailserver_health_get: {
+        parameters: {
+            query?: {
+                fresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthOut"];
                 };
             };
             /** @description Validation Error */

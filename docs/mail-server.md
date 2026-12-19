@@ -6,6 +6,8 @@ without going into Stalwart itself:
 
 - **Problems** at the top, each with its fix. Administrators also see a red banner in
   the app while a serious one lasts.
+- **Mail flow**: whether mail is arriving, whether Ailabox keeps up, and whether the AI
+  models answer.
 - **Test connections** to every mail port.
 - **Relay in front**: which relays each port trusts, and adding port 587.
 - **Blocked addresses**, **Never banned**, and **When to ban**.
@@ -23,6 +25,30 @@ without going into Stalwart itself:
 Ailabox's own web app needs none of these: it reads and sends through Ailabox. Stalwart's
 first setup has no listener on 587; **Add port 587** creates one (Stalwart opens it when
 it next starts).
+
+## Mail flow
+
+Things that stop mail quietly, checked every minute while the page is open:
+
+- **Newest mail in Stalwart**, for each mailbox, asked of Stalwart itself (Sent and
+  Drafts left out). When nothing has arrived for `stalwart.quiet_hours` hours (12 by
+  default; 0 turns it off), it's marked *Quiet* and the banner says so. Stalwart and
+  Ailabox can both be fine while mail stops before it reaches them: a relay or tunnel
+  in front that went down, port forwarding, or DNS. Compare the time with when mail
+  stopped, and check those first.
+- **Ailabox**: *In step* when Ailabox has synced everything Stalwart has. *Behind* means
+  Stalwart has mail more than ten minutes old that Ailabox doesn't; check that the
+  worker is running (`docker compose ps`).
+- **AI models**: whether the embedding and language models answer, from the API's side
+  of the network. *Unreachable* names the host and the error. A model server that only
+  listens on its own machine (`127.0.0.1`) is refused from everywhere else. Cloud
+  services aren't checked.
+- **Waiting to be processed**: how many messages each background step still has to do
+  (search indexing, scam checks, classification, Day View records), and when the
+  oldest arrived. While a model is unreachable its work waits and catches up once it
+  answers, so nothing is lost; a queue that only grows means a step is stuck.
+
+Everything here is counts and dates, never what's in the mail.
 
 ## Testing connections
 

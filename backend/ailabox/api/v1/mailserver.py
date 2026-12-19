@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+import logging
 import time
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -22,9 +23,10 @@ from ailabox.api.v1.domains import _stalwart_error
 from ailabox.api.v1.mail import Jmap
 from ailabox.auth.sessions import DB, AdminPrincipal, AppSettings
 from ailabox.jmap.client import JmapError
-from ailabox.mail import server, serverlog
+from ailabox.mail import health, server, serverlog
 from ailabox.risk import sources
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/admin/mailserver", tags=["mail server"])
 
 RESTART_HINT = (
@@ -59,7 +61,14 @@ def _expiry(hours: int | None) -> str | None:
 
 class ProblemOut(BaseModel):
     code: Literal[
-        "blocked_internal", "relayed_without_proxy", "proxy_error", "no_submission", "no_logs"
+        "blocked_internal",
+        "relayed_without_proxy",
+        "proxy_error",
+        "no_submission",
+        "no_logs",
+        "no_mail",
+        "sync_behind",
+        "ai_unreachable",
     ]
     message: str
     address: str | None
@@ -74,17 +83,83 @@ class StatusOut(BaseModel):
 
 @router.get("/status", response_model=StatusOut)
 async def mail_server_status(
-    principal: AdminPrincipal, jmap: Jmap, settings: AppSettings, fresh: bool = False
+    principal: AdminPrincipal, db: DB, jmap: Jmap, settings: AppSettings, fresh: bool = False
 ) -> StatusOut:
-    """What's wrong with the mail server, if anything. Checked at most once a minute
-    unless fresh is set."""
+    """What's wrong with the mail server, if anything: Stalwart's setup, and whether mail
+    is arriving, syncing and being processed. Checked at most once a minute unless fresh
+    is set."""
     try:
         if fresh:
             server.forget_problems()
+            health.forget()
         found = await server.cached_problems(jmap, settings)
     except JmapError as e:
         raise _stalwart_error(e) from e
-    return StatusOut(problems=[ProblemOut.model_validate(p, from_attributes=True) for p in found])
+    out = [ProblemOut.model_validate(p, from_attributes=True) for p in found]
+    try:
+        h = await health.cached(db, jmap, settings)
+    except Exception:
+        log.exception("Checking mail flow failed")
+    else:
+        out += [
+            ProblemOut(
+                code=code, message=message, address=None, ids=[], listener_id=None, port=None
+            )
+            for code, message in health.problems(h, settings)
+        ]
+    return StatusOut(problems=out)
+
+
+# --- mail flow ------------------------------------------------------------------------------
+
+
+class AccountMailOut(BaseModel):
+    name: str
+    newest_received: datetime | None = Field(description="The newest mail Stalwart holds.")
+    newest_synced: datetime | None = Field(description="The newest mail Ailabox has synced.")
+    error: str | None
+
+
+class ServiceOut(BaseModel):
+    role: Literal["embedding", "language"]
+    provider: str
+    model: str
+    host: str
+    reachable: bool | None = Field(description="Null: not checked (a cloud service).")
+    message: str
+
+
+class QueueOut(BaseModel):
+    key: str
+    label: str
+    waiting: int
+    oldest: datetime | None = Field(description="When the oldest waiting message arrived.")
+
+
+class HealthOut(BaseModel):
+    checked_at: datetime
+    quiet_hours: int
+    accounts: list[AccountMailOut]
+    services: list[ServiceOut]
+    queues: list[QueueOut]
+
+
+@router.get("/health", response_model=HealthOut)
+async def mail_flow_health(
+    principal: AdminPrincipal, db: DB, jmap: Jmap, settings: AppSettings, fresh: bool = False
+) -> HealthOut:
+    """Whether mail is arriving, Ailabox keeps up, and the AI models answer. Counts and
+    dates only. Checked at most once a minute unless fresh is set."""
+    if fresh:
+        health.forget()
+    h = await health.cached(db, jmap, settings)
+    return HealthOut(
+        checked_at=h.checked_at,
+        quiet_hours=settings.stalwart.quiet_hours,
+        accounts=[AccountMailOut.model_validate(a, from_attributes=True) for a in h.accounts],
+        services=[ServiceOut.model_validate(s, from_attributes=True) for s in h.services],
+        queues=[QueueOut.model_validate(q, from_attributes=True) for q in h.queues],
+    )
 
 
 # --- connection tests ---------------------------------------------------------------------

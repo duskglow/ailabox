@@ -4158,6 +4158,24 @@ p.risk-verdict {
   margin-left: 0.4rem;
 }
 
+.mail-flow h4 {
+  margin: 1rem 0 0.4rem;
+}
+
+.mail-flow .badge.warn {
+  margin-left: 0;
+}
+
+.flow-services {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.flow-services li {
+  margin: 0.3rem 0;
+}
+
 .port-tests td {
   min-width: 12rem;
 }

@@ -114,6 +114,15 @@ class StalwartSettings(BaseModel):
             "changes made in other mail apps."
         ),
     )
+    quiet_hours: int = Field(
+        12,
+        ge=0,
+        description=(
+            "Warn administrators when no mail has arrived for this many hours: a relay, "
+            "DNS or the network in front of the mail server may be down. 0 turns the "
+            "warning off."
+        ),
+    )
     log_dir: str = Field(
         "/var/log/stalwart",
         description=(

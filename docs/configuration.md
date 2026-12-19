@@ -151,6 +151,15 @@ Public host name of the mail server (MX target, IMAP and SMTP host).
 How often the worker checks each mailbox for changes. Changes made in Ailabox itself show up immediately; this sets the delay for new mail and changes made in other mail apps.
 
 
+### `stalwart.quiet_hours`
+
+- Type: `int`
+- Default: `12`
+- Environment: `AILABOX_STALWART__QUIET_HOURS`
+
+Warn administrators when no mail has arrived for this many hours: a relay, DNS or the network in front of the mail server may be down. 0 turns the warning off.
+
+
 ### `stalwart.log_dir`
 
 - Type: `str`

@@ -33,6 +33,7 @@ export function MailServerSettings() {
   return (
     <>
       <Problems />
+      <MailFlow />
       <ConnectionTest />
       <RelayTrust />
       <Blocked onShowLog={setLogIp} />
@@ -127,6 +128,128 @@ function ProblemFix({
   if (problem.code === 'relayed_without_proxy')
     return <p className="muted small">Set it up under “Relay in front” below, after turning on the relay's PROXY header.</p>
   return null
+}
+
+/** "5 minutes ago", "3 hours ago", "2 days ago". */
+function ago(iso: string | null | undefined, now: number): string {
+  if (!iso) return 'never'
+  const ms = now - new Date(iso).getTime()
+  if (Number.isNaN(ms)) return iso
+  if (ms < 2 * 60_000) return 'just now'
+  if (ms < 2 * HOUR) return `${Math.round(ms / 60_000)} minutes ago`
+  if (ms < 2 * DAY) return `${Math.round(ms / HOUR)} hours ago`
+  if (ms < 60 * DAY) return `${Math.round(ms / DAY)} days ago`
+  return new Date(iso).toLocaleDateString()
+}
+
+const ROLES: Record<string, string> = { embedding: 'Embedding model', language: 'Language model' }
+
+/** Is mail arriving, is Ailabox keeping up, and do the AI models answer? */
+function MailFlow() {
+  const q = useQuery({
+    queryKey: ['mailserver-health'],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/admin/mailserver/health', { params: { query: { fresh: true } } })),
+    refetchInterval: 60_000,
+  })
+  if (q.isPending) return <p className="muted">Checking mail flow…</p>
+  if (q.error) return <p className="error small">{String(q.error)}</p>
+  const h = q.data
+  const now = new Date(h.checked_at).getTime()
+  const quietMs = h.quiet_hours * HOUR
+  return (
+    <section className="settings-section mail-flow">
+      <h3>Mail flow</h3>
+      <p className="muted small">
+        Checked {when(h.checked_at)}.{' '}
+        <button className="link" disabled={q.isFetching} onClick={() => void q.refetch()}>
+          {q.isFetching ? 'Checking…' : 'Check again'}
+        </button>
+      </p>
+      <table className="dns-records">
+        <thead>
+          <tr>
+            <th>Mailbox</th>
+            <th>Newest mail in Stalwart</th>
+            <th>Ailabox</th>
+          </tr>
+        </thead>
+        <tbody>
+          {h.accounts.map((a) => {
+            const received = a.newest_received ? new Date(a.newest_received).getTime() : null
+            const quiet = quietMs > 0 && received !== null && now - received > quietMs
+            const behind =
+              received !== null &&
+              (a.newest_synced === null || received - new Date(a.newest_synced).getTime() > 10 * 60_000)
+            return (
+              <tr key={a.name}>
+                <td>{a.name}</td>
+                <td title={when(a.newest_received)}>
+                  {a.error ? (
+                    <span className="error">{a.error}</span>
+                  ) : (
+                    <>
+                      {quiet && <span className="badge warn">Quiet</span>} {ago(a.newest_received, now)}
+                    </>
+                  )}
+                </td>
+                <td title={when(a.newest_synced)}>
+                  {behind ? (
+                    <>
+                      <span className="badge warn">Behind</span> has mail up to {ago(a.newest_synced, now)}
+                    </>
+                  ) : (
+                    <span className="badge ok">In step</span>
+                  )}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+
+      <h4>AI models</h4>
+      {h.services.length === 0 ? (
+        <p className="muted small">No AI models are set up (Administration → AI).</p>
+      ) : (
+        <ul className="flow-services">
+          {h.services.map((s) => (
+            <li key={s.role} className="small">
+              {s.reachable === true && <span className="badge ok">Answers</span>}
+              {s.reachable === false && <span className="badge warn">Unreachable</span>}
+              {s.reachable === null && <span className="badge">Not checked</span>}{' '}
+              <strong>{ROLES[s.role] ?? s.role}</strong> {s.model && <code>{s.model}</code>}{' '}
+              <span className="muted">{s.message}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h4>Waiting to be processed</h4>
+      <table className="dns-records">
+        <thead>
+          <tr>
+            <th>Step</th>
+            <th>Messages waiting</th>
+            <th>Oldest arrived</th>
+          </tr>
+        </thead>
+        <tbody>
+          {h.queues.map((w) => (
+            <tr key={w.key}>
+              <td>{w.label}</td>
+              <td>{w.waiting.toLocaleString()}</td>
+              <td title={when(w.oldest)}>{w.waiting ? ago(w.oldest, now) : ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted small">
+        Work waits while an AI model can't be reached and catches up when it answers. A short queue that comes and goes
+        is normal; one that only grows means a step is stuck.
+      </p>
+    </section>
+  )
 }
 
 function ConnectionTest() {
